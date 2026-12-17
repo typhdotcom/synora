@@ -29,13 +29,15 @@ Unify `Anamnesis`'s quantum Petz recovery theorem (`Markov ρ ↔ cmi ρ = 0 ↔
    - Forward coarse-graining `natEnv → clEnv` erases explicit realizers via double negation.
    - Friedman's `A`-translation (`P ↦ P^A`, substituting drag payload `A` for `⊥`) is the logical transpose attempting to pull a classical proof back into a constructive witness.
    - Lossless recovery (`Δ_logic = 0`) holds precisely where drag-reversal commutes with the logical boundary (`Σ₁` targets via `bsigma_conservative_provC`, and boxed checker stacks of depth `≥ 1` via `CheckerStack.normalize`).
-   - Nonzero holonomy (`Δ_logic > 0`) turns on precisely where Friedman's `A`-translation stops: infinite recursive trees (`WKL₀` compactness), uniform `Π₁`-preconditioned recovery families, and unboxed depth-0 face disjunctions (`I⊥ ∨ ¬I⊥`).
+   - Nonzero holonomy (`Δ_logic > 0`) turns on precisely where Friedman's `A`-translation stops: `Π⁰₁` singletons in Baire space (`ℕ^{<ω}`), leftmost extremal paths of Kleene binary trees (`WKL₀` compactness), non-computable convergence moduli (Specker sequences), uniform `Π₁`-preconditioned recovery families, and unboxed depth-0 face disjunctions (`I⊥ ∨ ¬I⊥`).
 
 2. **The Four-Quadrant Horizon Theorem (Information Sufficiency ≠ Constructive Sufficiency):**
-   Exhibit all four regimes at the infinite horizon (`n → ∞`) across `F` with concrete Lean 4 models, targeting especially the **top-right quadrant (the Pure Logical Petz Channel)**:
+   Exhibit all four regimes at the infinite horizon (`n → ∞`) across `F` with concrete Lean 4 models, targeting especially the **top-right quadrant (the Pure Logical Petz Channel)** via four valid witnesses (note that a unique infinite path in a computable finitely branching tree `{0, 1}^{<ω}` is always computable by König dovetailing and is therefore excluded):
 
-   - **Purely logical realization:** a computable binary tree `T ⊆ {0, 1}^{<ω}` with a unique non-computable infinite branch `b*` emitted prefix-by-prefix across `F`. Zero conditional entropy (`ΔD_∞ = 0`, exact classical `∃!` and ZF Petz recovery in `clEnv`), yet zero bounded `natEnv` recovery functor via `Incomplete`'s internalized Kleene realizability compiler.
-   - **Holographic quantum–logical realization:** an infinite-depth discrete-tick `[[5,1,3]]` HaPPY tree channel (`Parallaxis.QuantumRadial.happyRG`) driven inside its coherent phase (`p < 1 - √(2/3)`) along a boundary freeze schedule encoding `b*`—asymptotically informationally lossless (`ΔD_∞ = 0`) yet constructively unrecoverable in `natEnv`.
+   - **Baire-space `Π⁰₁` singleton:** a computable infinitely branching tree `T ⊆ ℕ^{<ω}` with a unique non-computable infinite branch `b*` (streamed in unary/prefix-free binary across a finite face `F`): `ΔD_∞ = 0` and classical `∃!`, yet non-computable and unrecoverable in `natEnv`.
+   - **Kleene leftmost branch (binary Cantor space):** a computable binary tree `T ⊆ {0, 1}^{<ω}` with no computable infinite paths and its unique leftmost branch `b_left` (`∃! b, IsLeftmostPath T b` in `clEnv`, `ΔD_∞ = 0`, non-computable).
+   - **Holographic / Specker convergence-modulus channel:** a computable sequence of finite-depth channels (e.g., inside `Parallaxis.QuantumRadial.happyRG`'s coherent phase `p < 1 - √(2/3)`) whose Petz error satisfies `ΔD_n → 0` classically (`ΔD_∞ = 0`), yet with a non-computable convergence modulus so uniform error-bound certification (`∀ ε > 0, ∃ N, ∀ n ≥ N, ΔD_n < ε`) fails in `natEnv`.
+   - **Native `Incomplete` separation:** direct `clEnv` vs. `natEnv` recovery separation via `PL_nat_lem_imp_box2Bot` + `bdisj_property`, paired with lossless Friedman recovery on `Σ₁` (`bsigma_conservative_provC`) and boxed stacks (`CheckerStack.normalize`).
 
 ## 3. Pillar II: Participatory Interferometry & Stratum Transmutation
 
