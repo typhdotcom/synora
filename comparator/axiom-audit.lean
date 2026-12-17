@@ -1,0 +1,3 @@
+import comparator.Solution
+
+#print axioms Headline.face_bisimulation_sound_and_passive_separation

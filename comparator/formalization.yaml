@@ -1,0 +1,15 @@
+version: "v0.1"
+project:
+  name: synora
+  authors: [typh]
+  license: Apache-2.0
+sources:
+  - title: Participatory Horizon Tomography, Unified Adjoint Recovery, and Spacetime–Gauge Compaction
+    id: docs/proposal.md
+status:
+  scope: The solutions to comparator/Challenge.lean relative to Synora.Basic
+  axioms: [propext, Classical.choice, Quot.sound]
+automation:
+  description: AI-assisted formalization and documentation
+review:
+  status: self-assessed

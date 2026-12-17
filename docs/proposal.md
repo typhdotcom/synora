@@ -1,0 +1,75 @@
+# Participatory Horizon Tomography, Unified Adjoint Recovery, and Spacetime–Gauge Compaction
+
+This document specifies the starting object and three research pillars of `synora`. Every construction, theorem, and computational discovery sweep flows through a single interactive boundary interface rather than an ad-hoc product of separate repository invariants.
+
+## 1. The Starting Object: One Face, Zero Tuples
+
+Strip away multi-coordinate invariant tuples. Everything lives in one three-piece interactive diagram:
+
+```text
+R₀(M)  ⇌  F  ⇌  U
+```
+
+A finitary observer `R₀`, holding a bounded internal reference memory `M`, interacts with an unknown exterior universe `U` strictly across a finite **Face** `F` (formalized in [`Synora/Face.lean`](../Synora/Face.lean)). Across `F`, `R₀` emits local test pulses/queries (at coupling or tick schedule `λ`) and records returned face shadows. `R₀` is not told which category `U` inhabits—whether the bulk behind `F` is a directed graph of constructive/classical rooms with endogenous clocks, a finite group or Kac–Paljutkin Hopf fiber, an open quantum code channel, or an infinite recursive tree.
+
+- **Operational Equivalence (`U₁ ≡_F U₂`):** behavioral indistinguishability across `F` under all admissible local adaptive protocols of `(R₀, M)` (`Synora.FaceEquiv`).
+- **Derived Projections:** modal validity, isolated first-failure ordinals below `θ`, admissible witness-cover degrees, endogenous starvation horizons, and Petz/Friedman recovery deficits are **derived projections** of this single interaction monad. If `U₁ ≡_F U₂`, every projection matches automatically; no decoupled direct-sum trick can fake a Sunada pair.
+- **Canonical Embeddings:** the four corpus engines embed as native face coalgebras:
+  1. `Incomplete` (`BProvN` / `BProv` / `CheckerStack` + Kleene recursive trees),
+  2. `Holes` + `Parallaxis` (room-and-clock graphs, `Observer` / `Mutual`, endogenous clocks),
+  3. `Anamnesis` + `Parallaxis.QuantumRadial` (CPTP channels and discrete-tick `[[5,1,3]]` HaPPY bulk codes),
+  4. `Pege` + `diakrisis` (monomial vs. non-monomial group actions, `ChoiceCatalysis`, `ChoiceTwist`, and Hopf coactions).
+
+## 2. Pillar I: Unified Adjoint-Recovery Law & the Pure Logical Petz Channel
+
+Unify `Anamnesis`'s quantum Petz recovery theorem (`Markov ρ ↔ cmi ρ = 0 ↔ IsStarNormal (Theta d)`, `petzMap_apply_eq_of_relEntropy_eq`) with `Incomplete`'s constructive–classical boundary (`BProvN` vs. `BProv`, `bsigma_conservative_provC`, `Headline.stack_order`) as two instances of one law on **non-commuting adjoint reversals**:
+
+1. **Friedman's `A`-Translation as Logical Petz Transpose:**
+
+   - Forward coarse-graining `natEnv → clEnv` erases explicit realizers via double negation.
+   - Friedman's `A`-translation (`P ↦ P^A`, substituting drag payload `A` for `⊥`) is the logical transpose attempting to pull a classical proof back into a constructive witness.
+   - Lossless recovery (`Δ_logic = 0`) holds precisely where drag-reversal commutes with the logical boundary (`Σ₁` targets via `bsigma_conservative_provC`, and boxed checker stacks of depth `≥ 1` via `CheckerStack.normalize`).
+   - Nonzero holonomy (`Δ_logic > 0`) turns on precisely where Friedman's `A`-translation stops: infinite recursive trees (`WKL₀` compactness), uniform `Π₁`-preconditioned recovery families, and unboxed depth-0 face disjunctions (`I⊥ ∨ ¬I⊥`).
+
+2. **The Four-Quadrant Horizon Theorem (Information Sufficiency ≠ Constructive Sufficiency):**
+   Exhibit all four regimes at the infinite horizon (`n → ∞`) across `F` with concrete Lean 4 models, targeting especially the **top-right quadrant (the Pure Logical Petz Channel)**:
+
+   - **Purely logical realization:** a computable binary tree `T ⊆ {0, 1}^{<ω}` with a unique non-computable infinite branch `b*` emitted prefix-by-prefix across `F`. Zero conditional entropy (`ΔD_∞ = 0`, exact classical `∃!` and ZF Petz recovery in `clEnv`), yet zero bounded `natEnv` recovery functor via `Incomplete`'s internalized Kleene realizability compiler.
+   - **Holographic quantum–logical realization:** an infinite-depth discrete-tick `[[5,1,3]]` HaPPY tree channel (`Parallaxis.QuantumRadial.happyRG`) driven inside its coherent phase (`p < 1 - √(2/3)`) along a boundary freeze schedule encoding `b*`—asymptotically informationally lossless (`ΔD_∞ = 0`) yet constructively unrecoverable in `natEnv`.
+
+## 3. Pillar II: Participatory Interferometry & Stratum Transmutation
+
+Once `R₀` actively varies its probe coupling `λ` and internal reference memory `M`, the five gluing strata—(1) empty global fiber / contextuality, (2a) Sunada multiplicity, (2b) connected gauge gerbe, (3) Logical Petz Deficit, and (4) `Holes`'s universal r.e. intensional framing residue (`split_trace_of_re`)—act as coupled phases of one boundary obstruction:
+
+1. **Gödel–Heisenberg Read–Move Reciprocity:**
+   At passive coupling (`λ → 0`), conserved inner-flux subalgebras `Q_R` (`diakrisis` App. N, `bridge.jl`), `D₄ / Q₈ / H₈` distinctions, and depth-`≥ 1` constructive/classical splits are silent at `F`. Every active probe resolving a silent bulk split injects a matched disturbance into the face—physically as `O(λ)` object-algebra movement (`diakrisis` App. K.3) and clock-split resolution vs. deep-resonance inner-flux resolution (`App. N`), dynamically as endogenous clock starvation (`Parallaxis`), and logically as universal syntactic trace-splitting `D → B` vs. `D ∧ B` (`Holes.LevelRigidity`).
+2. **Universal Reference Catalysis & Stratum Transmutation:**
+   Track exact budget equations across all three distinct catalyst currencies:
+   - **Clock dilation** (`Parallaxis.RepairPrice`), lifting endogenous starvation;
+   - **Coprime-modulus catalysis** (`Pege.ChoiceCatalysis`: `3, 4 → 6` on order-192 `(SL(2,3) × C₁₆)/⟨(-I,8)⟩`, stripping pure-gauge `gcdField` down to `gapField`);
+   - **Non-commuting quantum reference `M`** (`diakrisis` App. P: classical memory saves nothing; abelian `M` is free; non-abelian `M` lowers the price via either Kirkwood–Dirac negativity [Thm 24] or non-tight Araki–Lieb–Thirring levels `L₆ < P` \[such as `SO(9)₂`\], splitting into ALT non-commutativity gains vs. maximally mixed double-trine gains [Thm 29]).
+
+## 4. Pillar III: Epistemic Kaluza–Klein Compaction & the Monomial/Hopf Horizon
+
+Map the complete compaction phase diagram trading exterior causal/clock topology for internal algebraic/cohomological/quantum twist across `F`:
+
+1. **Exact Abelian Compaction:**
+   Construct the compaction functor `K` collapsing commuting `Γ = 1` multi-room causal-clock cycles into 1-room synchronous interiors carrying cyclic Bockstein gerbes (`U ≡_F K(U)`), unifying `Parallaxis.RepairPrice`'s odd-twist repair period `2^{v_2(n)}` with `Hodos.CyclicIndex`'s splitting cover degree `2^{v_2(n)}`.
+2. **Cliff A — The Commutator Dichotomy (`[R, R] ≠ 1`):**
+   - Prove the abelian compaction wall: every commuting / single-clock `Γ = 1` causal graph satisfies `μ = ν` across `F` (via `Pege.ChoiceUniversal.hyperfocal_splitting`).
+   - Test and resolve whether **non-commuting multi-clock / bimodal `Γ = 1` causal graphs** (`MGSys`, 2D Heyting–GL `(□_i, □_c)`, `Holes.Mutual`) generate non-abelian causal holonomy face-equivalent to `Pege`'s `Q₈` anisotropic twist (`4 < 8`, Zarhin's 4/6/6 genus-2 partition in `ChoiceTwist`) and `SL(2,3)` coprime catalysis (`3, 4 → 6`).
+3. **Cliff B — The Monomial / Hopf Horizon:**
+   - **Intrinsic Epistemic Bell Inequality:** Prove a Face Pushforward Theorem (combining `Anamnesis` DPI and `Pege.QuantumLedger.dephase_monomialTwirl`) showing that every monomial exterior—every classical/transfinite clock graph and every permutation/phase-monomial finite group—obeys `C_F + A_F + S_F ≥ log f_F` at `F`, while an explicit non-monomial quantum bulk (starting from the rational `(3, 4, 5)` reflection) violates it strictly inside `R₀`.
+   - **Active vs. Passive Hopf Horizon (`D₄ / Q₈ / H₈`):** Pair `diakrisis`'s passive ontological blindness (`D₄ ≡_F^passive Q₈ ≡_F^passive H₈`, even with Frobenius–Schur indicators) with active adaptive protocols of `R₀(M)` (catalyst memory `M` and multi-copy replica queries) to either separate the non-group Kac–Paljutkin Hopf algebra `H₈` from `D₄` and `Q₈` or establish a sharp memory-dimension floor `d_M*` below which Hopf vs. group ontology remains Sunada-indistinguishable.
+
+## 5. Corpus Provenance
+
+Read directly in sibling repositories prior to creating `synora`:
+
+- `incomplete`: `README.md`, `comparator/Challenge.lean`, `Incomplete/Int/CheckerStack.lean` (`Headline.stack_order`, `own_checker_incomparability`, `bsigma_conservative_provC`, `bex_property`, `bdisj_property`, Kleene realizability compiler).
+- `holes`: `README.md`, `comparator/Challenge.lean`, `Holes/Observer.lean`, `Holes/Mutual.lean`, `Holes/Reading.lean`, `Holes/RankReflect.lean`, `Holes/LevelRigidity.lean`, `Holes/ReadingArithmetic.lean` (`exact_tower`, `holds_mutual_iff`, `W_first_flip_omega`, `stabilisation_reflects`, `Sound.split`, `canonical_iff_one_trace`, `samples_required`, `split_trace_of_re`).
+- `parallaxis`: `README.md`, `Parallaxis/TimeWarp.lean`, `Parallaxis/Repair.lean`, `Parallaxis/RepairPrice.lean`, `Parallaxis/Endogenous.lean`, `Parallaxis/QuantumRadial.lean` (`val_timeWarp`, `period_floor`, `mutual_rigidity_dichotomy`, `sawtooth_currency_transduction`, `happyRG`, `corrHappyTreeChannel`).
+- `pege`: `README.md`, `comparator/Challenge.lean`, `Pege/ChoiceCatalysis.lean`, `Pege/QuantumLedger.lean`, `Pege/ChoiceBiset.lean`, `Pege/ChoiceTwist.lean`, `Pege/ParallaxisGates.lean` (`hyperfocal_splitting`, `character_root_indices`, `nonmonomial_breaks_quantum_ledger`, `q8Sigma_eq_ite`, `twist384_cohomological_gap`).
+- `diakrisis`: `README.md`, `REPORT.md` (Abstract, §§1–2, Appendices H–R), `experiments/{transport,focusing,recordflow,parallaxis,history,bridge}.jl` (bare-face blindness, read–move reciprocity, `bridge.jl` clock vs. conserved inner-flux splits, `hopf.jl` `D₄ / Q₈ / H₈`, App. P ALT ladder & KD catalysis, App. Q focusing/clock form, App. R continuous Lindbladian failure & blind bulk tomography).
+- `hodos`: `README.md`, `src/Hodos/ConnectedChoice.agda`, `src/Hodos/Index.agda` (`connected-choice-truncation`, `extension-beats-transfer`, `connectivity-wall-boundary`, `subgroup-invisible-V4`, `superadditive-index-interference-V4`, `borromean-typeIII-V8`, `pauli-exponential-gap`, `mermin-peres-contextuality`).
+- `anamnesis`, `amalgam`, `descent`, `merismos`, `theaetetus`: indexed via `yang-mills/RELATED.md` (`petzMap_apply_eq_of_relEntropy_eq`, `Markov ρ ↔ cmi ρ = 0`, `Models/MiddleSplit`, diamond blindness, `e8sq_not_isometric_d16plus`, `Models/Multiplicity`).
