@@ -22,6 +22,11 @@ scope = "leanprover-community"
 rev = "v4.37.0-rc1"
 
 [[require]]
+name = "lean4lean"
+git = "https://github.com/typhdotcom/lean4lean"
+rev = "65d0c3f2c3a492dbc192b5b0a2c784ba19e34b56"
+
+[[require]]
 name = "incomplete"
 git = "https://github.com/typhdotcom/incomplete"
 rev = "1d3a9c282bde9eee974b45cc7253b57adf741122"

@@ -8,7 +8,7 @@ Proofs of the headline theorems from the `Synora` library.
 
 namespace Headline
 
-open Matrix Synora Merismos Anamnesis Pege NormedSpace Parallaxis.Quantum
+open Matrix Synora Merismos Anamnesis Pege NormedSpace Parallaxis.Quantum Incomplete Incomplete.Obj Lean4Lean
 
 theorem face_bisimulation_sound_and_passive_separation :
     (∀ (F : Face) (U₁ U₂ : FaceSystem F), Nonempty (Bisim U₁ U₂) → FullFaceEquiv U₁ U₂) ∧
@@ -292,5 +292,38 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
     exact hfq.2.2.1 T hcompT hT b ((hbr_iff _ _).mpr hb)
       (fun b' hb' => huniq b' ((hbr_iff _ _).mp hb'))
   · exact ⟨HorizonQuadrants.haltingDepth, HorizonQuadrants.primrec_haltingDepth, hfq.2.2.2⟩
+
+theorem incomplete_checker_stack_face_recovery :
+    let wrap : VExpr → Bool → VExpr := fun P b => ProvC (bchkT (if b then clT else natT)) P
+    let bStack : List Bool → VExpr → VExpr := fun w P => w.foldl wrap P
+    let boxN : VExpr → VExpr := fun P => ProvC (bchkT natT) P
+    let boxC : VExpr → VExpr := fun P => ProvC (bchkT clT) P
+    let transfer : VExpr → VExpr := fun P => imp (boxC P) (boxN P)
+    let lemBot : VExpr := disj (boxN falseS) (neg (boxN falseS))
+    let sys : VEnv → FaceSystem ⟨List Bool × VExpr, Bool⟩ := fun env =>
+      { State := Unit
+        init := ()
+        step := fun _ q => ((), @decide (BProvable env (bStack q.1 q.2)) (Classical.propDecidable _)) }
+    let BoxedSigma : ProtocolClass ⟨List Bool × VExpr, Bool⟩ :=
+      fun _ P => ∀ m, (P.query m).1 ≠ [] ∨ (∃ T R, (P.query m).2 = ProvC T R) ∨ (P.query m).2 = falseS
+    FaceEquiv BoxedSigma (sys natEnv) (sys clEnv) ∧
+    ¬ FullFaceEquiv (sys natEnv) (sys clEnv) ∧
+    (∀ P : VExpr, BDefEq natEnv [] P P (.sort .zero) →
+      ((∀ w : List Bool,
+          BProvable natEnv (Obj.iff (bStack w P) (Nat.rec P (fun _ Q => boxN Q) w.length))) ↔
+        BProvable natEnv (transfer P))) ∧
+    BProvable natEnv (Obj.iff (transfer lemBot) (boxN (boxN falseS))) ∧
+    ¬ BProvable clEnv (transfer lemBot) ∧
+    (∀ P : VExpr, BProvable natEnv (transfer (transfer P))) := by
+  have hiter : ∀ (n : Nat) (P : VExpr),
+      Nat.rec P (fun _ Q => ProvC (bchkT natT) Q) n = iterBProvN n P := fun n P => by
+    induction n with
+    | zero => rfl
+    | succ n ih => exact congrArg (ProvC (bchkT natT)) ih
+  have h := IncompleteFace.incomplete_checker_stack_recovery_law
+  have hwrap : IncompleteFace.wrapBool = fun P b => ProvC (bchkT (if b then clT else natT)) P := rfl
+  refine ⟨h.1, h.2.1, fun P hp => ?_, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩
+  simpa only [hiter, IncompleteFace.boolStack, hwrap,
+    CheckerStack.transfer, BProv, BProvN] using h.2.2.1 P hp
 
 end Headline

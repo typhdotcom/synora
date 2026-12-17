@@ -2,6 +2,8 @@ import Anamnesis.Entropy
 import Anamnesis.Marginal
 import Anamnesis.Markov
 import Anamnesis.Models.WState
+import Incomplete.ClEnv
+import Incomplete.Obj.BChecker
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import Mathlib.Computability.Partrec
 import Merismos.Family
@@ -20,7 +22,7 @@ Every challenged proof lives strictly outside `Challenge.lean`'s imports.
 
 namespace Headline
 
-open Matrix Synora Merismos Anamnesis Pege NormedSpace Parallaxis.Quantum
+open Matrix Synora Merismos Anamnesis Pege NormedSpace Parallaxis.Quantum Incomplete Incomplete.Obj Lean4Lean
 
 /-- Face bisimulation implies full operational equivalence across all adaptive
 protocols, equivalence is monotone under protocol restriction, and passive
@@ -260,6 +262,40 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
       FullFaceEquiv
           (stateSys (depolChannel Bool (unitMat false false)))
           (stateSys (depolChannel Bool (unitMat true true)))) := by
+  sorry
+
+/-- **Native `Incomplete` Checker-Stack Adjoint Recovery across `Synora.Face`:**
+1. `natEnv` and `clEnv` are operationally `FaceEquiv` across `⟨List Bool × VExpr, Bool⟩`
+   under all adaptive protocols querying nonempty checker stacks, `Σ₁` checker sentences
+   `ProvC T R`, or `falseS` (Friedman's `A`-translation).
+2. Unboxed `lemBot = BProvN ⊥ ∨ ¬BProvN ⊥` separates `natEnv` from `clEnv` across the face
+   (`¬ FullFaceEquiv`).
+3. Internally, mixed stack normalization above `P` is equivalent to constructive transfer
+   `BProv P → BProvN P`; single transfer at `lemBot` is constructively equivalent to
+   `BProvN (BProvN ⊥)` and fails even classically, while two transfers always commute
+   constructively. -/
+theorem incomplete_checker_stack_face_recovery :
+    let wrap : VExpr → Bool → VExpr := fun P b => ProvC (bchkT (if b then clT else natT)) P
+    let bStack : List Bool → VExpr → VExpr := fun w P => w.foldl wrap P
+    let boxN : VExpr → VExpr := fun P => ProvC (bchkT natT) P
+    let boxC : VExpr → VExpr := fun P => ProvC (bchkT clT) P
+    let transfer : VExpr → VExpr := fun P => imp (boxC P) (boxN P)
+    let lemBot : VExpr := disj (boxN falseS) (neg (boxN falseS))
+    let sys : VEnv → FaceSystem ⟨List Bool × VExpr, Bool⟩ := fun env =>
+      { State := Unit
+        init := ()
+        step := fun _ q => ((), @decide (BProvable env (bStack q.1 q.2)) (Classical.propDecidable _)) }
+    let BoxedSigma : ProtocolClass ⟨List Bool × VExpr, Bool⟩ :=
+      fun _ P => ∀ m, (P.query m).1 ≠ [] ∨ (∃ T R, (P.query m).2 = ProvC T R) ∨ (P.query m).2 = falseS
+    FaceEquiv BoxedSigma (sys natEnv) (sys clEnv) ∧
+    ¬ FullFaceEquiv (sys natEnv) (sys clEnv) ∧
+    (∀ P : VExpr, BDefEq natEnv [] P P (.sort .zero) →
+      ((∀ w : List Bool,
+          BProvable natEnv (Obj.iff (bStack w P) (Nat.rec P (fun _ Q => boxN Q) w.length))) ↔
+        BProvable natEnv (transfer P))) ∧
+    BProvable natEnv (Obj.iff (transfer lemBot) (boxN (boxN falseS))) ∧
+    ¬ BProvable clEnv (transfer lemBot) ∧
+    (∀ P : VExpr, BProvable natEnv (transfer (transfer P))) := by
   sorry
 
 end Headline
