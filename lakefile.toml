@@ -68,6 +68,7 @@ rev = "f7aa0018d9fa373a9b2327ed1b60e8eb5705bf17"
 
 [[lean_lib]]
 name = "Synora"
+moreLeanArgs = ["-DwarningAsError=true"]
 
 [[lean_lib]]
 name = "Headlines"
