@@ -5,3 +5,5 @@ import comparator.Solution
 #print axioms Headline.quantum_read_move_reciprocity
 #print axioms Headline.intrinsic_epistemic_bell_and_cliff_b
 #print axioms Headline.hopf_all_n_local_gauge_and_swap_horizon
+#print axioms Headline.unified_petz_and_friedman_adjoint_recovery
+#print axioms Headline.four_quadrant_horizon_and_pure_logical_petz

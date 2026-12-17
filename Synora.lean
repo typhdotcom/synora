@@ -7,3 +7,6 @@ public import Synora.ReadMove
 public import Synora.EpistemicBell
 public import Synora.HopfDefs
 public import Synora.HopfHorizon
+public import Synora.LogicDefs
+public import Synora.AdjointRecovery
+public import Synora.HorizonQuadrants

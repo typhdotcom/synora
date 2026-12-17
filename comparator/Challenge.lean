@@ -1,10 +1,15 @@
 import Anamnesis.Entropy
 import Anamnesis.Marginal
+import Anamnesis.Markov
+import Anamnesis.Models.WState
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+import Mathlib.Computability.Partrec
 import Merismos.Family
+import Parallaxis.QuantumRadial
 import Pege.QuantumLedger
 import Synora.Basic
 import Synora.HopfDefs
+import Synora.LogicDefs
 
 /-!
 # Headline theorems
@@ -15,7 +20,7 @@ Every challenged proof lives strictly outside `Challenge.lean`'s imports.
 
 namespace Headline
 
-open Matrix Synora Merismos Anamnesis Pege NormedSpace
+open Matrix Synora Merismos Anamnesis Pege NormedSpace Parallaxis.Quantum
 
 /-- Face bisimulation implies full operational equivalence across all adaptive
 protocols, equivalence is monotone under protocol restriction, and passive
@@ -154,6 +159,107 @@ theorem hopf_all_n_local_gauge_and_swap_horizon :
     (d4R 2 * swap2 = swap2 * d4R 2 ∧ d4S 2 * swap2 = swap2 * d4S 2) ∧
     (q8I 2 * swap2 = swap2 * q8I 2 ∧ q8J 2 * swap2 = swap2 * q8J 2) ∧
     h8Z 2 * swap2 ≠ swap2 * h8Z 2 := by
+  sorry
+
+/-- **Unified Petz & Friedman Adjoint-Recovery Law across `Synora.Face`:**
+1. **Quantum Petz face (`petzFace`):** for every tripartite state `ρ`, `Markov ρ ↔ cmi ρ = 0`,
+   `Markov ρ ↔ recover (compare ρ) = ρ`, and `recover (compare ρ)` is operationally
+   `FullFaceEquiv` to `ρ` across `petzFace` iff `Theta (compare ρ)` is star-normal; the 3-qubit
+   `W` state has `0 < cmi wState` and strictly separates `recover (compare wState)` from `wState`.
+2. **Logical Friedman face (`logicFace`):** Glivenko `CProv [] φ ↔ IProv [] (¬¬φ)`, exact
+   commutation criterion `CProv [] φ → (IProv [] φ ↔ DragRecoverable φ)`, lossless
+   `FaceEquiv` across `logicFace` on `DragRecoverableProtocols`, and strict depth-0 separation
+   across `logicFace` via `lem0`. -/
+theorem unified_petz_and_friedman_adjoint_recovery :
+    (∀ {ιA ιB ιC : Type} [Fintype ιA] [DecidableEq ιA]
+        [Fintype ιB] [DecidableEq ιB] [Fintype ιC] [DecidableEq ιC]
+        (ρ : Density (ιA × ιB × ιC)),
+      let petzSys : Density (ιA × ιB × ιC) →
+          FaceSystem ⟨Matrix (ιA × ιB) (ιA × ιB) ℂ ⊕ Matrix (ιB × ιC) (ιB × ιC) ℂ, ℂ⟩ :=
+        fun σ =>
+          { State := Unit
+            init := ()
+            step := fun _ q =>
+              Sum.elim
+                (fun O => ((), ((marginalAB σ).val * O).trace))
+                (fun O => ((), ((marginalBC σ).val * O).trace)) q }
+      (Markov ρ ↔ cmi ρ = 0) ∧
+      (Markov ρ ↔ recover (compare ρ) = ρ) ∧
+      (FullFaceEquiv (petzSys (recover (compare ρ))) (petzSys ρ) ↔
+        IsStarNormal (Theta (compare ρ)))) ∧
+    (0 < cmi Models.wState ∧
+      let petzSys2 : Density (Fin 2 × Fin 2 × Fin 2) →
+          FaceSystem ⟨Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ ⊕
+            Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ, ℂ⟩ :=
+        fun σ =>
+          { State := Unit
+            init := ()
+            step := fun _ q =>
+              Sum.elim
+                (fun O => ((), ((marginalAB σ).val * O).trace))
+                (fun O => ((), ((marginalBC σ).val * O).trace)) q }
+      ¬ FullFaceEquiv (petzSys2 (recover (compare Models.wState))) (petzSys2 Models.wState)) ∧
+    ((∀ φ : AdjointRecovery.Form,
+        AdjointRecovery.CProv [] φ ↔ AdjointRecovery.IProv [] φ.neg.neg) ∧
+      (∀ φ : AdjointRecovery.Form, AdjointRecovery.CProv [] φ →
+        (AdjointRecovery.IProv [] φ ↔ AdjointRecovery.DragRecoverable φ)) ∧
+      FaceEquiv AdjointRecovery.DragRecoverableProtocols
+        (AdjointRecovery.logicFaceSystem (AdjointRecovery.IProv []))
+        (AdjointRecovery.logicFaceSystem (AdjointRecovery.CProv [])) ∧
+      ¬ FullFaceEquiv
+        (AdjointRecovery.logicFaceSystem (AdjointRecovery.IProv []))
+        (AdjointRecovery.logicFaceSystem (AdjointRecovery.CProv []))) := by
+  sorry
+
+/-- **The Four-Quadrant Horizon Theorem & Pure Logical Petz Channels:**
+1. **Baire-space `Π⁰₁` singleton:** a primitive recursive tree `T ⊆ ℕ^{<ω}` with a unique
+   non-computable infinite branch.
+2. **Kleene binary tree leftmost branch:** a primitive recursive binary tree `T ⊆ {0, 1}^{<ω}`
+   with no computable infinite branch yet a unique leftmost infinite branch.
+3. **König's Computability Contrast:** every computable binary tree with a unique infinite
+   branch has a computable branch.
+4. **All Four Quadrants in the Holographic HaPPY RG Channel:** primitive recursive depth
+   schedule `L : ℕ → ℕ` realizing all four `(Δ_info, Δ_comp)` regimes in
+   `Parallaxis.Quantum.iidHappyTreeChannel` at `p = 1/10` (coherent unitary limit `conjMap
+   cliffordK`, separating orthogonal inputs across `qubitStateFace`) vs. `p = 1/2` (depolarizing
+   limit `depolChannel Bool`, collapsing orthogonal inputs to `FullFaceEquiv`). -/
+theorem four_quadrant_horizon_and_pure_logical_petz :
+    (∃ T : List ℕ → Bool, Primrec T ∧
+      (∀ w a, T (w ++ [a]) = true → T w = true) ∧
+      (∃! b : ℕ → ℕ, ∀ n, T ((List.range n).map b) = true) ∧
+      (∀ b : ℕ → ℕ, (∀ n, T ((List.range n).map b) = true) → ¬ Computable b)) ∧
+    (∃ T : List Bool → Bool, Primrec T ∧
+      (∀ w a, T (w ++ [a]) = true → T w = true) ∧
+      (∃! b : ℕ → Bool,
+        (∀ n, T ((List.range n).map b) = true) ∧
+        ∀ b', (∀ n, T ((List.range n).map b') = true) →
+          b = b' ∨ ∃ k, (∀ i < k, b i = b' i) ∧ b k = false ∧ b' k = true) ∧
+      (∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) → ¬ Computable b)) ∧
+    (∀ T : List Bool → Bool, Computable T →
+      (∀ w a, T (w ++ [a]) = true → T w = true) →
+      ∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) →
+        (∀ b', (∀ n, T ((List.range n).map b') = true) → b' = b) → Computable b) ∧
+    (∃ L : ℕ → ℕ, Primrec L ∧
+      (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n → 1 - happyRG^[n] (9 / 10) < 1 / ((m : ℝ) + 1)) ∧
+      (∀ X, Filter.Tendsto (fun n => iidHappyTreeChannel (1 / 10) (L n) X)
+        Filter.atTop (nhds (conjMap cliffordK X))) ∧
+      ¬ (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n → 1 - happyRG^[L n] (9 / 10) < 1 / ((m : ℝ) + 1)) ∧
+      (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n → happyRG^[n] (1 / 2) < 1 / ((m : ℝ) + 1)) ∧
+      (∀ X, Filter.Tendsto (fun n => iidHappyTreeChannel (1 / 2) (L n) X)
+        Filter.atTop (nhds (depolChannel Bool X))) ∧
+      ¬ (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n → happyRG^[L n] (1 / 2) < 1 / ((m : ℝ) + 1)) ∧
+      let stateSys : Matrix Bool Bool ℂ → FaceSystem ⟨Matrix Bool Bool ℂ, ℂ⟩ :=
+        fun ρ => { State := Unit, init := (), step := fun _ O => ((), (ρ * O).trace) }
+      ¬ FullFaceEquiv
+          (stateSys (conjMap cliffordK (unitMat false false)))
+          (stateSys (conjMap cliffordK (unitMat true true))) ∧
+      FullFaceEquiv
+          (stateSys (depolChannel Bool (unitMat false false)))
+          (stateSys (depolChannel Bool (unitMat true true)))) := by
   sorry
 
 end Headline

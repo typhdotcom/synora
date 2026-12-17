@@ -8,7 +8,7 @@ Proofs of the headline theorems from the `Synora` library.
 
 namespace Headline
 
-open Matrix Synora Merismos Anamnesis Pege NormedSpace
+open Matrix Synora Merismos Anamnesis Pege NormedSpace Parallaxis.Quantum
 
 theorem face_bisimulation_sound_and_passive_separation :
     (∀ (F : Face) (U₁ U₂ : FaceSystem F), Nonempty (Bisim U₁ U₂) → FullFaceEquiv U₁ U₂) ∧
@@ -185,5 +185,112 @@ theorem hopf_all_n_local_gauge_and_swap_horizon :
     comm_d4_iff.mpr swap2_mem_d4CommAlg,
     comm_q8_iff.mpr swap2_mem_d4CommAlg,
     swap2_not_comm_h8⟩
+
+theorem unified_petz_and_friedman_adjoint_recovery :
+    (∀ {ιA ιB ιC : Type} [Fintype ιA] [DecidableEq ιA]
+        [Fintype ιB] [DecidableEq ιB] [Fintype ιC] [DecidableEq ιC]
+        (ρ : Density (ιA × ιB × ιC)),
+      let petzSys : Density (ιA × ιB × ιC) →
+          FaceSystem ⟨Matrix (ιA × ιB) (ιA × ιB) ℂ ⊕ Matrix (ιB × ιC) (ιB × ιC) ℂ, ℂ⟩ :=
+        fun σ =>
+          { State := Unit
+            init := ()
+            step := fun _ q =>
+              Sum.elim
+                (fun O => ((), ((marginalAB σ).val * O).trace))
+                (fun O => ((), ((marginalBC σ).val * O).trace)) q }
+      (Markov ρ ↔ cmi ρ = 0) ∧
+      (Markov ρ ↔ recover (compare ρ) = ρ) ∧
+      (FullFaceEquiv (petzSys (recover (compare ρ))) (petzSys ρ) ↔
+        IsStarNormal (Theta (compare ρ)))) ∧
+    (0 < cmi Models.wState ∧
+      let petzSys2 : Density (Fin 2 × Fin 2 × Fin 2) →
+          FaceSystem ⟨Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ ⊕
+            Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ, ℂ⟩ :=
+        fun σ =>
+          { State := Unit
+            init := ()
+            step := fun _ q =>
+              Sum.elim
+                (fun O => ((), ((marginalAB σ).val * O).trace))
+                (fun O => ((), ((marginalBC σ).val * O).trace)) q }
+      ¬ FullFaceEquiv (petzSys2 (recover (compare Models.wState))) (petzSys2 Models.wState)) ∧
+    ((∀ φ : AdjointRecovery.Form,
+        AdjointRecovery.CProv [] φ ↔ AdjointRecovery.IProv [] φ.neg.neg) ∧
+      (∀ φ : AdjointRecovery.Form, AdjointRecovery.CProv [] φ →
+        (AdjointRecovery.IProv [] φ ↔ AdjointRecovery.DragRecoverable φ)) ∧
+      FaceEquiv AdjointRecovery.DragRecoverableProtocols
+        (AdjointRecovery.logicFaceSystem (AdjointRecovery.IProv []))
+        (AdjointRecovery.logicFaceSystem (AdjointRecovery.CProv [])) ∧
+      ¬ FullFaceEquiv
+        (AdjointRecovery.logicFaceSystem (AdjointRecovery.IProv []))
+        (AdjointRecovery.logicFaceSystem (AdjointRecovery.CProv []))) := by
+  have h := AdjointRecovery.unified_adjoint_recovery_law
+  simpa only [AdjointRecovery.petzFaceSystem] using h
+
+theorem four_quadrant_horizon_and_pure_logical_petz :
+    (∃ T : List ℕ → Bool, Primrec T ∧
+      (∀ w a, T (w ++ [a]) = true → T w = true) ∧
+      (∃! b : ℕ → ℕ, ∀ n, T ((List.range n).map b) = true) ∧
+      (∀ b : ℕ → ℕ, (∀ n, T ((List.range n).map b) = true) → ¬ Computable b)) ∧
+    (∃ T : List Bool → Bool, Primrec T ∧
+      (∀ w a, T (w ++ [a]) = true → T w = true) ∧
+      (∃! b : ℕ → Bool,
+        (∀ n, T ((List.range n).map b) = true) ∧
+        ∀ b', (∀ n, T ((List.range n).map b') = true) →
+          b = b' ∨ ∃ k, (∀ i < k, b i = b' i) ∧ b k = false ∧ b' k = true) ∧
+      (∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) → ¬ Computable b)) ∧
+    (∀ T : List Bool → Bool, Computable T →
+      (∀ w a, T (w ++ [a]) = true → T w = true) →
+      ∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) →
+        (∀ b', (∀ n, T ((List.range n).map b') = true) → b' = b) → Computable b) ∧
+    (∃ L : ℕ → ℕ, Primrec L ∧
+      (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n → 1 - happyRG^[n] (9 / 10) < 1 / ((m : ℝ) + 1)) ∧
+      (∀ X, Filter.Tendsto (fun n => iidHappyTreeChannel (1 / 10) (L n) X)
+        Filter.atTop (nhds (conjMap cliffordK X))) ∧
+      ¬ (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n → 1 - happyRG^[L n] (9 / 10) < 1 / ((m : ℝ) + 1)) ∧
+      (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n → happyRG^[n] (1 / 2) < 1 / ((m : ℝ) + 1)) ∧
+      (∀ X, Filter.Tendsto (fun n => iidHappyTreeChannel (1 / 2) (L n) X)
+        Filter.atTop (nhds (depolChannel Bool X))) ∧
+      ¬ (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n → happyRG^[L n] (1 / 2) < 1 / ((m : ℝ) + 1)) ∧
+      let stateSys : Matrix Bool Bool ℂ → FaceSystem ⟨Matrix Bool Bool ℂ, ℂ⟩ :=
+        fun ρ => { State := Unit, init := (), step := fun _ O => ((), (ρ * O).trace) }
+      ¬ FullFaceEquiv
+          (stateSys (conjMap cliffordK (unitMat false false)))
+          (stateSys (conjMap cliffordK (unitMat true true))) ∧
+      FullFaceEquiv
+          (stateSys (depolChannel Bool (unitMat false false)))
+          (stateSys (depolChannel Bool (unitMat true true)))) := by
+  have htake : ∀ {α : Type} (b : ℕ → α) (n : ℕ),
+      HorizonQuadrants.takeSeq b n = (List.range n).map b := fun b n => by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      rw [HorizonQuadrants.takeSeq, ih, List.range_succ, List.map_append, List.map_singleton]
+  have hfq := HorizonQuadrants.four_quadrant_horizon_theorem
+  have hbr_iff : ∀ {α : Type} (T : List α → Bool) (b : ℕ → α),
+      HorizonQuadrants.IsBranch T b ↔ ∀ n, T ((List.range n).map b) = true := fun T b => by
+    simp only [HorizonQuadrants.IsBranch, htake]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · refine ⟨HorizonQuadrants.baireTree, hfq.1.1, hfq.1.2.1, ?_, ?_⟩
+    · rcases hfq.1.2.2.1 with ⟨b, hb, huniq⟩
+      exact ⟨b, (hbr_iff _ _).mp hb, fun b' hb' => huniq b' ((hbr_iff _ _).mpr hb')⟩
+    · intro b hb
+      exact hfq.1.2.2.2.1 b ((hbr_iff _ _).mpr hb)
+  · refine ⟨HorizonQuadrants.kleeneTree, hfq.2.1.1, hfq.2.1.2.1, ?_, ?_⟩
+    · rcases hfq.2.1.2.2.1 with ⟨b, ⟨hb, hmin⟩, huniq⟩
+      refine ⟨b, ⟨(hbr_iff _ _).mp hb, fun b' hb' => hmin b' ((hbr_iff _ _).mpr hb')⟩, ?_⟩
+      rintro b' ⟨hb', hmin'⟩
+      exact huniq b' ⟨(hbr_iff _ _).mpr hb', fun b'' hb'' => hmin' b'' ((hbr_iff _ _).mp hb'')⟩
+    · intro b hb
+      exact HorizonQuadrants.kleeneTree_no_computable_branch b ((hbr_iff _ _).mpr hb)
+  · intro T hcompT hT b hb huniq
+    exact hfq.2.2.1 T hcompT hT b ((hbr_iff _ _).mpr hb)
+      (fun b' hb' => huniq b' ((hbr_iff _ _).mp hb'))
+  · exact ⟨HorizonQuadrants.haltingDepth, HorizonQuadrants.primrec_haltingDepth, hfq.2.2.2⟩
 
 end Headline
