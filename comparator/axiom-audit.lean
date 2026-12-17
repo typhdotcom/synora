@@ -1,6 +1,7 @@
 import comparator.Solution
 
 #print axioms Headline.face_bisimulation_sound_and_passive_separation
+#print axioms Headline.open_loop_bisim_and_feedback_memory_gap
 #print axioms Headline.quantum_read_move_reciprocity
 #print axioms Headline.intrinsic_epistemic_bell_and_cliff_b
 #print axioms Headline.hopf_all_n_local_gauge_and_swap_horizon

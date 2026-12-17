@@ -20,6 +20,35 @@ theorem face_bisimulation_sound_and_passive_separation :
     fun _ _ _ _ _ hsub h => faceEquiv_of_sub hsub h,
     passive_strictly_coarser_than_active⟩
 
+theorem open_loop_bisim_and_feedback_memory_gap :
+    let OpenLoop : ∀ F : Face, ProtocolClass F :=
+      fun _ _ P => ∀ m a b, P.update m a = P.update m b
+    let MemoryAtMost : ∀ F : Face, Nat → ProtocolClass F :=
+      fun _ k M _ => ∃ f : M → Fin k, ∀ x y, f x = f y → x = y
+    (∀ (F : Face) (U V : FaceSystem F),
+      (FaceEquiv (OpenLoop F) U V ↔ Nonempty (Bisim U V)) ∧
+      (FaceEquiv (OpenLoop F) U V ↔ FullFaceEquiv U V)) ∧
+    (∃ (F : Face) (U₁ U₂ : FaceSystem F),
+      FaceEquiv (PassiveProtocols F) U₁ U₂ ∧ ¬ FaceEquiv (OpenLoop F) U₁ U₂) ∧
+    (∀ k : Nat, 0 < k →
+      ∃ (U₁ U₂ : FaceSystem ⟨Bool, Bool⟩),
+        FaceEquiv (fun M P => OpenLoop ⟨Bool, Bool⟩ M P ∧ MemoryAtMost ⟨Bool, Bool⟩ k M P) U₁ U₂ ∧
+        FaceEquiv (MemoryAtMost ⟨Bool, Bool⟩ 1) U₁ U₂ ∧
+        ¬ FaceEquiv (MemoryAtMost ⟨Bool, Bool⟩ 2) U₁ U₂ ∧
+        ¬ FaceEquiv (fun M P => OpenLoop ⟨Bool, Bool⟩ M P ∧
+            MemoryAtMost ⟨Bool, Bool⟩ (k + 1) M P) U₁ U₂) := by
+  refine ⟨fun _ _ _ => ⟨Feedback.open_iff_bisim, Feedback.open_iff_full⟩,
+    Feedback.passive_strictly_coarser_than_openLoop, fun k hk => ?_⟩
+  obtain ⟨hbound, hfb⟩ := Feedback.feedback_beats_bounded_openLoop k hk
+  refine ⟨Feedback.deadline k true, Feedback.deadline k false, hbound, ?_, hfb, ?_⟩
+  · intro M P ⟨f, hfinj⟩ t
+    have : Subsingleton M := ⟨fun x y => hfinj x y (Subsingleton.elim (f x) (f y))⟩
+    exact Feedback.one_state_fails P k hk t
+  · intro hopen
+    exact Feedback.clock_wins k
+      (hopen (Fin (k + 1)) (Feedback.clock (Feedback.word k) k)
+        ⟨fun _ _ _ => rfl, ⟨id, fun _ _ h => h⟩⟩ k)
+
 theorem quantum_read_move_reciprocity
     {n : Type} [Fintype n] [DecidableEq n] [Nonempty n]
     (D : Alg n) (H : Matrix n n ℂ) (hH : H.IsHermitian) :
