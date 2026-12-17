@@ -16,7 +16,7 @@ def "main check" [] {
     nix flake check
     lake build Synora comparator.Solution --wfail
     lake build comparator.Challenge
-    lake env lean --trust=0 comparator/axiom-audit.lean
+    main axioms
 }
 
 # Compile the Lean library and Comparator modules
@@ -27,7 +27,7 @@ def "main build" [] {
 
 # Audit axioms of all headline theorems
 def "main axioms" [] {
-    lake env lean --trust=0 comparator/axiom-audit.lean
+    math-docs axioms
 }
 
 # Run independent Comparator verification

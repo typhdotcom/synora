@@ -62,9 +62,14 @@ git = "https://git.typh.com/typh/amalgam.git"
 rev = "875bd12f6dbc270e76c99365e3ca9b6200de6f69"
 
 [[require]]
+name = "meno"
+git = "https://github.com/typhdotcom/meno"
+rev = "b10cb504d4d8932d15a1207da8c90b236447c3a4"
+
+[[require]]
 name = "merismos"
 git = "https://git.typh.com/typh/merismos.git"
-rev = "f7aa0018d9fa373a9b2327ed1b60e8eb5705bf17"
+rev = "e1391803096837a17d8fa7bf710c0b0440c9d2ef"
 
 [[lean_lib]]
 name = "Synora"
