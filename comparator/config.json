@@ -3,5 +3,10 @@
   "solution_module": "comparator.Solution",
   "enable_nanoda": true,
   "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
-  "theorem_names": ["Headline.face_bisimulation_sound_and_passive_separation"]
+  "theorem_names": [
+    "Headline.face_bisimulation_sound_and_passive_separation",
+    "Headline.quantum_read_move_reciprocity",
+    "Headline.intrinsic_epistemic_bell_and_cliff_b",
+    "Headline.hopf_all_n_local_gauge_and_swap_horizon"
+  ]
 }

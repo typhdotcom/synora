@@ -1,0 +1,107 @@
+{
+  "D4_2site": {
+    "dim_commutant": 4,
+    "swap_in_commutant": true,
+    "swap_proj_error": 6.944781124799962e-16,
+    "channel_swap_expectations": [-1.0, 1.0, 1.0, 1.0]
+  },
+  "Q8_2site": {
+    "dim_commutant": 4,
+    "swap_in_commutant": true,
+    "swap_proj_error": 1.5700924586837752e-16,
+    "channel_swap_expectations": [-1.0, 1.0, 1.0, 1.0]
+  },
+  "H8_2site": {
+    "dim_commutant": 4,
+    "swap_in_commutant": false,
+    "swap_proj_error": 1.4142135623730951,
+    "channel_swap_expectations": [-0.0, 0.0, 1.0, 1.0]
+  },
+  "local_unitary_2site_H8_to_D4_err": 9.611985461290295e-16,
+  "D4_3site": {
+    "dim_commutant": 16,
+    "pair_subalg_dims": {
+      "(0, 1)": 4,
+      "(1, 2)": 4,
+      "(0, 2)": 4
+    },
+    "perms_in_commutant": {
+      "(01)": true,
+      "(12)": true,
+      "(02)": true,
+      "(012)": true
+    }
+  },
+  "Q8_3site": {
+    "dim_commutant": 16,
+    "pair_subalg_dims": {
+      "(0, 1)": 4,
+      "(1, 2)": 4,
+      "(0, 2)": 4
+    },
+    "perms_in_commutant": {
+      "(01)": true,
+      "(12)": true,
+      "(02)": true,
+      "(012)": true
+    }
+  },
+  "H8_3site": {
+    "dim_commutant": 16,
+    "pair_subalg_dims": {
+      "(0, 1)": 4,
+      "(1, 2)": 4,
+      "(0, 2)": 4
+    },
+    "perms_in_commutant": {
+      "(01)": false,
+      "(12)": false,
+      "(02)": true,
+      "(012)": false
+    }
+  },
+  "D4_3site_invariants": {
+    "ov01_12_unique": [0.5],
+    "ov01_02_unique": [0.5],
+    "ov12_02_unique": [0.5],
+    "triple_dist": {
+      "(-0.25, 0.0)": 16,
+      "(0.25, 0.0)": 48
+    }
+  },
+  "Q8_3site_invariants": {
+    "ov01_12_unique": [0.5],
+    "ov01_02_unique": [0.5],
+    "ov12_02_unique": [0.5],
+    "triple_dist": {
+      "(-0.25, 0.0)": 16,
+      "(0.25, 0.0)": 48
+    }
+  },
+  "H8_3site_invariants": {
+    "ov01_12_unique": [0.5],
+    "ov01_02_unique": [0.5],
+    "ov12_02_unique": [0.5],
+    "triple_dist": {
+      "(-0.25, 0.0)": 16,
+      "(0.25, 0.0)": 48
+    }
+  },
+  "all_n_local_gauge": {
+    "2": {
+      "dim": 4,
+      "err_h8_to_d4": 9.611985461290295e-16,
+      "err_d4_eq_q8": 8.929295071272934e-16
+    },
+    "3": {
+      "dim": 16,
+      "err_h8_to_d4": 8.90913648388186e-16,
+      "err_d4_eq_q8": 1.0151768980288879e-15
+    },
+    "4": {
+      "dim": 64,
+      "err_h8_to_d4": 8.372677272768742e-15,
+      "err_d4_eq_q8": 1.0674900667814636e-14
+    }
+  }
+}
