@@ -9,3 +9,4 @@ import comparator.Solution
 #print axioms Headline.four_quadrant_horizon_and_pure_logical_petz
 #print axioms Headline.incomplete_checker_stack_face_recovery
 #print axioms Headline.quantum_reference_catalysis_beats_unassisted
+#print axioms Headline.quantum_reference_gain_mechanisms

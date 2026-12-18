@@ -946,4 +946,166 @@ theorem quantum_reference_catalysis_beats_unassisted :
        refAccess_full_faceEquiv_iff ρ₁ ρ₂⟩,
     fun V hV => cliffU_refAccess_noncommuting_separation V hV⟩
 
+theorem quantum_reference_gain_mechanisms :
+    ((∀ {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
+        (U : Matrix α α ℂ) (hU : IsUnitary U)
+        (ψ : α × β → ℂ) (hψ : ∑ p : α × β, ‖ψ p‖ ^ 2 = 1),
+        refBudget U hU (pureDensity ψ hψ)
+          = noRefBudget U hU (traceRightDensity (pureDensity ψ hψ))) ∧
+      (∀ {α : Type} [Fintype α] [DecidableEq α] (U : Matrix α α ℂ) (hU : IsUnitary U)
+        (ρ : Density α), IsKDIndependent U hU ρ → IsKDNonneg U ρ) ∧
+      IsKDNonneg cliffU cliffKDNonnegWitness ∧
+      ¬ IsKDIndependent cliffU cliffU_isUnitary cliffKDNonnegWitness ∧
+      ¬ IsKDNonneg cliffU cliffKDNegWitness ∧
+      (∀ {α : Type} [Fintype α] [DecidableEq α] [Nonempty α]
+        (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ : Density α),
+        ((∃ G : Matrix α α ℂ,
+            (Gᴴ * ρ.val * G).trace.re = 1 ∧ (ρ.val * G).trace = 0 ∧
+            kdCurvature U hU ρ G < 0) ↔
+          ¬ IsKDIndependent U hU ρ) ∧
+        (¬ IsKDIndependent U hU ρ →
+          ∃ ρ_AB : Density (α × Fin 2), refBudget U hU ρ_AB < noRefBudget U hU ρ) ∧
+        (noRefBudget U hU ρ = unassistedPrice U hU → ¬ IsKDIndependent U hU ρ →
+          assistedPrice U hU (Fin 2) < unassistedPrice U hU))) ∧
+    ((∀ {α : Type} [Fintype α] [DecidableEq α] [Nonempty α]
+        (U : Matrix α α ℂ) (hU : IsUnitary U),
+        ladderLevel U 1 = -Real.log (maxOverlapSq U) ∧
+        (∀ {k m : ℕ}, 1 ≤ k → k ≤ m → ladderLevel U k ≤ ladderLevel U m) ∧
+        (∀ k : ℕ, 1 ≤ k → ladderLevel U k ≤ unassistedPrice U hU)) ∧
+      (∀ {α β : Type} [Fintype α] [DecidableEq α] [Nonempty α]
+        [Fintype β] [DecidableEq β] [Nonempty β]
+        (U : Matrix α α ℂ) (hU : IsUnitary U) (k : ℕ), 1 ≤ k →
+        (∀ B : ℝ, 0 < B → (∀ σ τ : CQBlock α β, τ.TraceOne → refLadderVal U σ τ k ≤ B) →
+          -Real.log B ≤ assistedPrice U hU β) ∧
+        (BddAbove { r : ℝ | ∃ σ τ : CQBlock α β, τ.TraceOne ∧ r = refLadderVal U σ τ k } →
+          0 < refLadderConst U β k → refLadderLevel U β k ≤ assistedPrice U hU β)) ∧
+      (∀ {α β : Type} [Fintype α] [DecidableEq α] [Nonempty α]
+        [Fintype β] [DecidableEq β] [Nonempty β]
+        (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ : Density (α × β))
+        (hB : (traceLeftDensity ρ).val.PosDef) (k : ℕ), 1 ≤ k →
+        0 < branchLadderVal U (cqBlockOfX ρ hB) (cqBlockOfY U hU ρ hB) k ∧
+        -Real.log (branchLadderVal U (cqBlockOfX ρ hB) (cqBlockOfY U hU ρ hB) k)
+            - vonNeumannEntropy (traceLeftDensity ρ) ≤ refBudget U hU ρ ∧
+        ∀ c : ℝ, 0 < c →
+          branchLadderVal U (cqBlockOfX ρ hB) (cqBlockOfY U hU ρ hB) k
+            ≤ c * ((traceLeftDensity ρ).val * (traceLeftDensity ρ).val).trace.re →
+          (-Real.log c) - refBudget U hU ρ
+            ≤ vonNeumannEntropy (traceLeftDensity ρ) - renyi2Entropy (traceLeftDensity ρ))) ∧
+    ((∀ {ι : Type} [Fintype ι] [DecidableEq ι]
+        (X₁ X₂ Y₁ Y₂ C : Matrix ι ι ℂ),
+        X₁.PosDef → X₂.PosDef → Y₁.PosDef → Y₂.PosDef →
+        ∀ p s : ℝ, 0 < p → p < 1 → 0 ≤ s → s ≤ 1 →
+        (1 - s) * (Cᴴ * matPow X₁ p * C * matPow Y₁ (1 - p)).trace.re
+          + s * (Cᴴ * matPow X₂ p * C * matPow Y₂ (1 - p)).trace.re
+        ≤ (Cᴴ * matPow (((1 - s : ℝ) : ℂ) • X₁ + ((s : ℝ) : ℂ) • X₂) p * C
+            * matPow (((1 - s : ℝ) : ℂ) • Y₁ + ((s : ℝ) : ℂ) • Y₂) (1 - p)).trace.re) ∧
+      (∀ {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+        (X₁ X₂ C : Matrix ι ι ℂ),
+        X₁.PosDef → X₂.PosDef → ∀ (k : ℕ) (s : ℝ), 1 ≤ k → 0 ≤ s → s ≤ 1 →
+        (1 - s) * (((Cᴴ * matPow X₁ ((1 : ℝ) / (k : ℝ)) * C) ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ))
+          + s * (((Cᴴ * matPow X₂ ((1 : ℝ) / (k : ℝ)) * C) ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ))
+        ≤ (((Cᴴ * matPow (((1 - s : ℝ) : ℂ) • X₁ + ((s : ℝ) : ℂ) • X₂) ((1 : ℝ) / (k : ℝ)) * C) ^ k).trace.re)
+            ^ ((1 : ℝ) / (k : ℝ))) ∧
+      (∀ {α β : Type} [Fintype α] [DecidableEq α] [Nonempty α]
+        [Fintype β] [DecidableEq β] [Nonempty β]
+        (U : Matrix α α ℂ), IsUnitary U → ∀ (k : ℕ), 1 ≤ k →
+        ∀ (σ τ : CQBlock α β), τ.TraceOne →
+        (∀ (p : Anamnesis.Dist α) (ω : Matrix β β ℂ), ω.PosDef →
+          (∀ x : α, σ.blocks x = ((p.val x : ℝ) : ℂ) • ω) →
+          refLadderVal U σ τ k ≤ ladderConst U k) ∧
+        (∀ (V : Matrix β β ℂ), IsUnitary V →
+          (∃ d : β → ℝ, V * σ.marginal * Vᴴ = Matrix.diagonal fun b => ((d b : ℝ) : ℂ)) →
+          (∀ y : α, ∃ d : β → ℝ, V * τ.blocks y * Vᴴ = Matrix.diagonal fun b => ((d b : ℝ) : ℂ)) →
+          refLadderVal U σ τ k ≤ ladderConst U k))) ∧
+    (ladderConst cliffU 3 ≤ (548 / 1000 : ℝ) ∧
+      renyi2Entropy (traceLeftDensity cliffRefWitness)
+        < vonNeumannEntropy (traceLeftDensity cliffRefWitness) ∧
+      ∃ hB : (traceLeftDensity cliffRefWitness).val.PosDef,
+        ladderConst cliffU 3
+          < refLadderVal cliffU (cqBlockOfX cliffRefWitness hB)
+              (cqBlockOfY cliffU cliffU_isUnitary cliffRefWitness hB) 3 ∧
+        branchLadderVal cliffU (cqBlockOfX cliffRefWitness hB)
+            (cqBlockOfY cliffU cliffU_isUnitary cliffRefWitness hB) 3
+          < ladderConst cliffU 3
+              * ((traceLeftDensity cliffRefWitness).val * (traceLeftDensity cliffRefWitness).val).trace.re) ∧
+    (ladderConst so3_5_S 3 ≤ (444 / 1000 : ℝ) ∧
+      (traceLeftDensity doubleTrineState).val
+        = ((2 : ℝ)⁻¹ : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) ∧
+      vonNeumannEntropy (traceLeftDensity doubleTrineState) = Real.log 2 ∧
+      renyi2Entropy (traceLeftDensity doubleTrineState) = Real.log 2 ∧
+      refBudget so3_5_S so3_5_isUnitary doubleTrineState = 2 * Real.log 3 - 2 * Real.log 2 ∧
+      refBudget so3_5_S so3_5_isUnitary doubleTrineState < ladderLevel so3_5_S 3 ∧
+      ladderLevel so3_5_S 3 ≤ unassistedPrice so3_5_S so3_5_isUnitary ∧
+      ∃ hB : (traceLeftDensity doubleTrineState).val.PosDef,
+        ladderConst so3_5_S 3
+            * ((traceLeftDensity doubleTrineState).val * (traceLeftDensity doubleTrineState).val).trace.re
+          < branchLadderVal so3_5_S (cqBlockOfX doubleTrineState hB)
+              (cqBlockOfY so3_5_S so3_5_isUnitary doubleTrineState hB) 3) ∧
+    ((∃ hB : (traceLeftDensity cliffLevelOnlyWitness).val.PosDef,
+        ladderConst cliffU 3
+          < refLadderVal cliffU (cqBlockOfX cliffLevelOnlyWitness hB)
+              (cqBlockOfY cliffU cliffU_isUnitary cliffLevelOnlyWitness hB) 3) ∧
+      unassistedPrice cliffU cliffU_isUnitary
+        < refBudget cliffU cliffU_isUnitary cliffLevelOnlyWitness ∧
+      (∃ hB : (traceLeftDensity cliffRefWitness).val.PosDef,
+        refLadderVal cliffU (cqBlockOfX cliffRefWitness hB)
+            (cqBlockOfY cliffU cliffU_isUnitary cliffRefWitness hB) 2
+          < ladderConst cliffU 2) ∧
+      refBudget cliffU cliffU_isUnitary cliffRefWitness < unassistedPrice cliffU cliffU_isUnitary) ∧
+    (IsKDIndependent so9_2_S so9_2_isUnitary so9_2_spinorState ∧
+      noRefBudget so9_2_S so9_2_isUnitary so9_2_spinorState = 2 * Real.log 2 ∧
+      ladderVal so9_2_S so9_2_level6_dist so9_2_level6_dist 3 = 192097 / 746496 ∧
+      ladderLevel so9_2_S 3 < 2 * Real.log 2 ∧
+      refBudget so9_2_S so9_2_isUnitary so9_2_qubitWitness
+        < noRefBudget so9_2_S so9_2_isUnitary so9_2_spinorState) :=
+  ⟨⟨fun U hU ψ hψ => refBudget_pure_eq_noRefBudget_marginal U hU ψ hψ,
+    fun U hU ρ h => isKDNonneg_of_isKDIndependent U hU ρ h,
+    cliffKDNonnegWitness_isKDNonneg,
+    cliffKDNonnegWitness_not_isKDIndependent,
+    cliffKDNegWitness_not_isKDNonneg,
+    fun U hU ρ =>
+      ⟨exists_neg_kdCurvature_iff_not_isKDIndependent U hU ρ,
+       qubit_gain_of_not_isKDIndependent U hU ρ,
+       assistedPrice_lt_unassistedPrice_of_minimizer_not_isKDIndependent U hU ρ⟩⟩,
+   ⟨fun U hU =>
+      ⟨ladderLevel_one_eq_mu U,
+       fun hk hkm => ladderLevel_mono U hU hk hkm,
+       fun k hk => ladderLevel_le_unassistedPrice U hU k hk⟩,
+    fun U hU k hk =>
+      ⟨fun _ hB_pos hB => neg_log_le_assistedPrice_of_refLadderVal_le U hU k hk hB_pos hB,
+       fun hbdd hpos => refLadderLevel_le_assistedPrice U hU k hk hbdd hpos⟩,
+    fun U hU ρ hB k hk =>
+      ⟨(neg_log_branchLadderVal_sub_SB_le_refBudget U hU ρ hB k hk).1,
+       (neg_log_branchLadderVal_sub_SB_le_refBudget U hU ρ hB k hk).2,
+       fun _ hc hf => saving_le_renyi2_gap_of_branchwise U hU ρ hB k hk hc hf⟩⟩,
+   ⟨fun _ _ _ _ C hX₁ hX₂ hY₁ hY₂ _ _ hp0 hp1 hs0 hs1 =>
+      lieb_concavity hX₁ hX₂ hY₁ hY₂ C hp0 hp1 hs0 hs1,
+    fun _ _ C hX₁ hX₂ _ _ hk hs0 hs1 =>
+      carlen_lieb_concavity hX₁ hX₂ C hk hs0 hs1,
+    fun U hU k hk σ τ hτ1 =>
+      ⟨fun p ω hω hσ => theorem29_product_sigma U hU k hk σ τ hτ1 p ω hω hσ,
+       fun V hV hσB hτ => theorem29_commuting_weights U hU k hk σ τ hτ1 V hV hσB hτ⟩⟩,
+   ⟨cliffU_ladderConst_3_le,
+    cliffRefWitness_renyi2_lt_vonNeumann,
+    ⟨cliffRefWitness_traceLeft_posDef,
+     cliffRefWitness_breaks_refLadder_6_and_keeps_branchwise_6⟩⟩,
+   ⟨so3_5_ladderConst_3_le,
+    doubleTrineState_traceLeft_val,
+    doubleTrineState_traceLeft_ent.1,
+    doubleTrineState_traceLeft_ent.2,
+    doubleTrineState_refBudget_eq,
+    doubleTrine_beats_unassistedPrice.1,
+    doubleTrine_beats_unassistedPrice.2,
+    ⟨doubleTrineState_traceLeft_posDef, doubleTrine_breaks_branchwise_6⟩⟩,
+   ⟨⟨cliffLevelOnlyWitness_traceLeft_posDef,
+     cliffLevelOnlyWitness_breaks_refLadder_6_without_price_gain.1⟩,
+    cliffLevelOnlyWitness_breaks_refLadder_6_without_price_gain.2,
+    ⟨cliffRefWitness_traceLeft_posDef, cliffRefWitness_keeps_refLadder_4⟩,
+    cliffU_quantum_reference_beats_unassisted⟩,
+   ⟨so9_2_spinorState_isKDIndependent,
+    so9_2_spinorState_noRefBudget,
+    so9_2_level6_dist_val,
+    so9_2_ladderLevel_3_lt,
+    so9_2_qubitWitness_beats_spinor⟩⟩
+
 end Headline

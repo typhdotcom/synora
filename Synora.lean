@@ -16,3 +16,10 @@ public import Synora.InternalHorizon
 public import Synora.QuantumCatalysisDefs
 public import Synora.QuantumCatalysis
 public import Synora.QuantumCatalysisCert
+public import Synora.QuantumGainDefs
+public import Synora.QuantumGainKD
+public import Synora.QuantumGainLadder
+public import Synora.QuantumGainLieb
+public import Synora.QuantumGainSOSData
+public import Synora.QuantumGainSOS
+public import Synora.QuantumGainWitnesses
