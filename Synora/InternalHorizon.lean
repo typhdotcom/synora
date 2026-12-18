@@ -45,12 +45,11 @@ decoupling:
    - **Kleene Leftmost-Branch Coordinate Task:** `BProvable clEnv` AND `¬ BProvable natEnv` for
      `pi03Sentence kleeneLeftmostRelPR`, compiled directly from the exact `evaln` diagonal of
      `kleeneTree` (zero output forces `true`, positive output forces `false`, unconstrained
-     divergent coordinate takes `false` on the leftmost branch). Because `natEnv`/`clEnv` are
-     first-order arithmetic over `ℕ` (without second-order quantification over arbitrary functions
-     `ℕ → Bool`), the internal sentence expresses first-order coordinate witness existence
-     (`∀ₒ e, ∃ₒ w, ∀ₒ s, ...`, syntactically `Π⁰₃` and classically equivalent per coordinate to
-     the `Σ⁰₁` zero-halting decision), while externally its Skolem functions determine the
-     unique leftmost infinite branch of `kleeneTree` via `e ↦ decide (w e ≠ 0)`.
+     divergent coordinate takes `false` on the leftmost branch). In both environments the
+     sentence quantifies over natural numbers (`∀ₒ e, ∃ₒ w, ∀ₒ s, ...`, syntactically `Π⁰₃`).
+     Each coordinate asks for a decision of the `Σ⁰₁` zero-halting predicate. Externally,
+     every Skolem function determines the unique leftmost infinite branch of `kleeneTree`
+     via `e ↦ decide (w e ≠ 0)`.
 -/
 
 @[expose] public section
@@ -1399,8 +1398,8 @@ in `natEnv`:**
 For the exact `Incomplete.PR` coordinate-witness relation `kleeneLeftmostRelPR` tied to Mathlib's
 `kleeneTree`:
 - `BProvable clEnv (pi03Sentence kleeneLeftmostRelPR)` holds (first-order coordinate witness
-  existence via classical excluded middle on `∃ₒ t, ev kleeneZeroHaltPR [e, t] =ₒ 0`, distinct
-  from second-order function quantification which first-order bounded arithmetic does not possess);
+  existence via classical excluded middle on `∃ₒ t, ev kleeneZeroHaltPR [e, t] =ₒ 0`).
+  The quantifier over branch functions occurs in the external characterization.
 - `¬ BProvable natEnv (pi03Sentence kleeneLeftmostRelPR)` holds (by `natEnv_pi03_skolem_computable`,
   since any computable Skolem function `w` produces the computable leftmost branch
   `e ↦ decide (w e ≠ 0)` of `kleeneTree`, contradicting `kleeneTree_no_computable_branch`). -/
