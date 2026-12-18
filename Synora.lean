@@ -13,3 +13,6 @@ public import Synora.IncompleteDefs
 public import Synora.IncompleteFace
 public import Synora.HorizonQuadrants
 public import Synora.InternalHorizon
+public import Synora.QuantumCatalysisDefs
+public import Synora.QuantumCatalysis
+public import Synora.QuantumCatalysisCert

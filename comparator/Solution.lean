@@ -858,4 +858,92 @@ theorem incomplete_checker_stack_face_recovery :
     rw [hbox_idem] at hne
     exact hne
 
+theorem quantum_reference_catalysis_beats_unassisted :
+    (∀ {α β : Type} [Fintype α] [DecidableEq α] [Nonempty α]
+        [Fintype β] [DecidableEq β] [Nonempty β]
+        (U : Matrix α α ℂ) (hU : IsUnitary U) (σ : Density α) (ρ : Density (α × β)),
+      -Real.log (maxOverlapSq U) ≤ noRefBudget U hU σ ∧
+      -Real.log (maxOverlapSq U) ≤ refBudget U hU ρ ∧
+      -Real.log (maxOverlapSq U) ≤ unassistedPrice U hU ∧
+      -Real.log (maxOverlapSq U) ≤ assistedPrice U hU β ∧
+      assistedPrice U hU β ≤ unassistedPrice U hU ∧
+      assistedPrice U hU Unit = unassistedPrice U hU) ∧
+    (∀ {α β₁ β₂ : Type} [Fintype α] [DecidableEq α] [Nonempty α]
+        [Fintype β₁] [DecidableEq β₁] [Nonempty β₁] [Fintype β₂] [DecidableEq β₂]
+        (U : Matrix α α ℂ) (hU : IsUnitary U) (f : β₁ → β₂),
+      Function.Injective f → assistedPrice U hU β₂ ≤ assistedPrice U hU β₁) ∧
+    (∀ {α β : Type} [Fintype α] [DecidableEq α] [Nonempty α]
+        [Fintype β] [DecidableEq β]
+        (U : Matrix α α ℂ) (hU : IsUnitary U)
+        (V : Matrix β β ℂ) (hV : IsUnitary V)
+        (p : Anamnesis.Dist β) (σ : β → Density α) (ρ : Density (α × β)),
+      refBudget U hU (basisClassicalBState V hV p σ) = ∑ b : β, p.val b * noRefBudget U hU (σ b) ∧
+      unassistedPrice U hU ≤ refBudget U hU (basisClassicalBState V hV p σ) ∧
+      unassistedPrice U hU ≤ refBudget U hU (dephaseRightDensity V hV ρ)) ∧
+    (refBudget hadamardU hadamardU_isUnitary bellPhiPlus = Real.log 2 ∧
+      noRefBudget hadamardU hadamardU_isUnitary (Density.uniform (Fin 2)) = Real.log 2 ∧
+      unassistedPrice hadamardU hadamardU_isUnitary = Real.log 2 ∧
+      ∀ (β : Type) [Fintype β] [DecidableEq β] [Nonempty β],
+        assistedPrice hadamardU hadamardU_isUnitary β = Real.log 2) ∧
+    ((6075 / 10000 : ℝ) ≤ unassistedPrice cliffU cliffU_isUnitary ∧
+      refBudget cliffU cliffU_isUnitary cliffRefWitness < (6075 / 10000 : ℝ) ∧
+      refBudget cliffU cliffU_isUnitary cliffRefWitness < unassistedPrice cliffU cliffU_isUnitary ∧
+      assistedPrice cliffU cliffU_isUnitary (Fin 2) < unassistedPrice cliffU cliffU_isUnitary ∧
+      ∀ {β : Type} [Fintype β] [DecidableEq β]
+        (V : Matrix β β ℂ) (hV : IsUnitary V) (p : Anamnesis.Dist β) (σ : β → Density (Fin 2)),
+        refBudget cliffU cliffU_isUnitary cliffRefWitness
+          < refBudget cliffU cliffU_isUnitary (basisClassicalBState V hV p σ)) ∧
+    (∀ {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
+        (V : Matrix β β ℂ) (hV : IsUnitary V) (ρ₁ ρ₂ : Density (α × β)),
+      trivialRefAlg β ⊆ diagRefAlg V ∧
+      diagRefAlg V ⊆ fullRefAlg β ∧
+      (FaceEquiv (RefAlgebraProtocols (α := α) (trivialRefAlg β))
+          (refAccessSystem ρ₁) (refAccessSystem ρ₂) ↔
+        traceRightDensity ρ₁ = traceRightDensity ρ₂) ∧
+      (FaceEquiv (RefAlgebraProtocols (α := α) (diagRefAlg V))
+          (refAccessSystem ρ₁) (refAccessSystem ρ₂) ↔
+        dephaseRightDensity V hV ρ₁ = dephaseRightDensity V hV ρ₂) ∧
+      (FaceEquiv (RefAlgebraProtocols (α := α) (fullRefAlg β))
+          (refAccessSystem ρ₁) (refAccessSystem ρ₂) ↔
+        ρ₁ = ρ₂)) ∧
+    (∀ (V : Matrix (Fin 2) (Fin 2) ℂ) (hV : IsUnitary V),
+      FaceEquiv (RefAlgebraProtocols (α := Fin 2) (diagRefAlg V))
+        (refAccessSystem cliffRefWitness)
+        (refAccessSystem (dephaseRightDensity V hV cliffRefWitness)) ∧
+      refBudget cliffU cliffU_isUnitary cliffRefWitness
+        < unassistedPrice cliffU cliffU_isUnitary ∧
+      unassistedPrice cliffU cliffU_isUnitary
+        ≤ refBudget cliffU cliffU_isUnitary (dephaseRightDensity V hV cliffRefWitness) ∧
+      ¬ FaceEquiv (RefAlgebraProtocols (α := Fin 2) (fullRefAlg (Fin 2)))
+        (refAccessSystem cliffRefWitness)
+        (refAccessSystem (dephaseRightDensity V hV cliffRefWitness))) :=
+  ⟨fun U hU σ ρ =>
+      ⟨mixed_maassen_uffink U hU σ,
+       berta_uncertainty_lower_bound U hU ρ,
+       neg_log_maxOverlapSq_le_unassistedPrice U hU,
+       neg_log_maxOverlapSq_le_assistedPrice U hU,
+       assistedPrice_le_unassistedPrice U hU,
+       assistedPrice_unit_eq_unassistedPrice U hU⟩,
+    fun U hU f hf => assistedPrice_le_of_injective U hU f hf,
+    fun U hU V hV p σ ρ =>
+      ⟨refBudget_basisClassicalBState U hU V hV p σ,
+       unassistedPrice_le_refBudget_basisClassicalBState U hU V hV p σ,
+       unassistedPrice_le_refBudget_dephaseRight U hU V hV ρ⟩,
+    ⟨refBudget_hadamardU_bellPhiPlus,
+     noRefBudget_hadamardU_uniform,
+     unassistedPrice_hadamardU,
+     fun β _ _ _ => assistedPrice_hadamardU β⟩,
+    ⟨cliffU_unassistedPrice_ge,
+     cliffU_refBudget_witness_lt,
+     cliffU_quantum_reference_beats_unassisted,
+     cliffU_assistedPrice_lt_unassistedPrice,
+     fun V hV p σ => cliffU_witness_beats_every_classical_ref V hV p σ⟩,
+    fun V hV ρ₁ ρ₂ =>
+      ⟨trivialRefAlg_subset_diagRefAlg V hV,
+       diagRefAlg_subset_fullRefAlg V,
+       refAccess_trivial_faceEquiv_iff ρ₁ ρ₂,
+       refAccess_diag_faceEquiv_iff V hV ρ₁ ρ₂,
+       refAccess_full_faceEquiv_iff ρ₁ ρ₂⟩,
+    fun V hV => cliffU_refAccess_noncommuting_separation V hV⟩
+
 end Headline
