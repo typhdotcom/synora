@@ -683,6 +683,88 @@ theorem existsUnique_leftmostBranch {T : List Bool → Bool} (hT : IsTree T)
   refine ⟨bLeft, ⟨hbLeft_branch, hbLeft_min⟩, fun b' ⟨hb', hmin'⟩ => ?_⟩
   exact lexLe_antisymm (hmin' bLeft hbLeft_branch) (hbLeft_min b' hb')
 
+/-- Explicit coordinate characterization of `kleeneTree`'s unique leftmost infinite branch:
+zero output forces `true`, positive output forces `false`, and an unconstrained (divergent)
+coordinate takes `false` on the leftmost path, so `b_left e = true ↔ ∃ s, evaln s c_e e = some 0`. -/
+theorem kleeneTree_isLeftmost_iff_zero_eval (b : ℕ → Bool) :
+    IsLeftmostBranch kleeneTree b ↔
+      ∀ e : ℕ, b e = true ↔ ∃ s : ℕ, evaln s (Denumerable.ofNat Code e) e = some 0 := by
+  classical
+  let bStar : ℕ → Bool := fun e => decide (0 ∈ eval (Denumerable.ofNat Code e) e)
+  have hbStar_br : IsBranch kleeneTree bStar := by
+    intro n
+    simp only [kleeneTree, List.all_eq_true, List.mem_range, takeSeq_length]
+    intro e he
+    rw [takeSeq_getElem?_lt _ he]
+    cases hv : evaln n (Denumerable.ofNat Code e) e with
+    | none => rfl
+    | some v =>
+      have hsound : v ∈ eval (Denumerable.ofNat Code e) e := evaln_sound (Option.mem_def.mpr hv)
+      cases v with
+      | zero => simp [bStar, hsound]
+      | succ k =>
+        have hne : 0 ∉ eval (Denumerable.ofNat Code e) e := fun h0 => by
+          have := Part.mem_unique h0 hsound
+          omega
+        simp [bStar, hne]
+  have hbStar_left : IsLeftmostBranch kleeneTree bStar := by
+    refine ⟨hbStar_br, fun b' hb' => ?_⟩
+    by_cases heq : bStar = b'
+    · exact Or.inl heq
+    · right
+      have hex : ∃ k, bStar k ≠ b' k := by
+        by_contra hall
+        apply heq
+        funext k
+        by_contra hne
+        exact hall ⟨k, hne⟩
+      let k := Nat.find hex
+      have hk_ne : bStar k ≠ b' k := Nat.find_spec hex
+      have hpre : ∀ i < k, bStar i = b' i := fun i hi => by
+        by_contra hne
+        exact Nat.find_min hex hi hne
+      cases hbk : bStar k with
+      | true =>
+        exfalso
+        have h0 : 0 ∈ eval (Denumerable.ofNat Code k) k := by
+          simpa [bStar] using hbk
+        rcases evaln_complete.mp h0 with ⟨L₀, hL₀⟩
+        let L := max L₀ (k + 1)
+        have hL : 0 ∈ evaln L (Denumerable.ofNat Code k) k := evaln_mono (le_max_left _ _) hL₀
+        have hbr := hb' L
+        simp only [kleeneTree, List.all_eq_true, List.mem_range, takeSeq_length] at hbr
+        have hkL := hbr k (by omega)
+        rw [takeSeq_getElem?_lt b' (by omega), Option.mem_def.mp hL] at hkL
+        cases hb'k : b' k with
+        | true => exact hk_ne (by rw [hbk, hb'k])
+        | false => simp [hb'k] at hkL
+      | false =>
+        have hb'k : b' k = true := by
+          cases hb'k : b' k
+          · exact False.elim (hk_ne (by rw [hbk, hb'k]))
+          · rfl
+        exact ⟨k, hpre, hbk, hb'k⟩
+  have hzero_iff : ∀ e : ℕ, bStar e = true ↔ ∃ s : ℕ, evaln s (Denumerable.ofNat Code e) e = some 0 := by
+    intro e
+    simp only [bStar, decide_eq_true_eq]
+    constructor
+    · intro h0
+      rcases evaln_complete.mp h0 with ⟨s, hs⟩
+      exact ⟨s, Option.mem_def.mp hs⟩
+    · rintro ⟨s, hs⟩
+      exact evaln_sound (Option.mem_def.mpr hs)
+  constructor
+  · intro hb e
+    have huniq := lexLe_antisymm (hb.2 bStar hbStar_br) (hbStar_left.2 b hb.1)
+    rw [huniq]
+    exact hzero_iff e
+  · intro hspec
+    have heq : b = bStar := by
+      funext e
+      have h1 := (hspec e).trans (hzero_iff e).symm
+      cases hb1 : b e <;> cases hb2 : bStar e <;> simp_all
+    rwa [heq]
+
 /-- **Witness 2 (Kleene binary tree leftmost branch):**
 `kleeneTree` is a primitive recursive binary tree with no computable infinite branch,
 yet a unique leftmost infinite branch `b_left` (which is therefore non-computable). -/

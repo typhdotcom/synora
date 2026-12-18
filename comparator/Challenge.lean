@@ -468,9 +468,13 @@ Internal `natEnv`/`clEnv` Separation:**
    adaptive `treeQueryFace ℕ` reconstruction protocol, AND an exact `Incomplete.PR` branch relation
    for the identical `T` whose syntactic `Π⁰₃` coordinate-existence sentence `∀ m, ∃ v, ∀ s, r(m,v,s)=0`
    is `BProvable clEnv` yet `¬ BProvable natEnv`.
-3. **Kleene binary tree leftmost branch:** a primitive recursive binary tree `T ⊆ {0, 1}^{<ω}`
-   with a unique leftmost infinite branch, no computable infinite branch, and no computable
-   adaptive `treeQueryFace Bool` reconstruction protocol.
+3. **Kleene binary tree leftmost branch & Zero-Decoupling Internal `clEnv \ natEnv` Coordinate
+   Separation:** a primitive recursive binary tree `T ⊆ {0, 1}^{<ω}` with a unique leftmost
+   infinite branch, no computable infinite branch, no computable adaptive `treeQueryFace Bool`
+   reconstruction protocol, AND an exact `Incomplete.PR` coordinate-witness relation for the
+   identical `T` whose Skolem functions determine `T`'s unique leftmost branch (`e ↦ decide (w e ≠ 0)`)
+   and whose first-order syntactic `Π⁰₃` coordinate-existence sentence is `BProvable clEnv` yet
+   `¬ BProvable natEnv`.
 4. **Universal `T`-Independent König Tree Decoder:** a single computable adaptive `treeQueryFace Bool`
    protocol `(M, P, done, readout)` (quantified outside `∀ T b`) terminates and reconstructs the
    unique infinite branch `b` of *every* unique-branch binary tree `T` (even non-computable `T`),
@@ -536,7 +540,16 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
         ∀ b', (∀ n, T ((List.range n).map b') = true) →
           b = b' ∨ ∃ k, (∀ i < k, b i = b' i) ∧ b k = false ∧ b' k = true) ∧
       (∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) →
-        ¬ Computable b ∧ ¬ TreeReconstructsB T b)) ∧
+        ¬ Computable b ∧ ¬ TreeReconstructsB T b) ∧
+      (∃ kleeneRelPR : Incomplete.PR,
+        (∀ b : ℕ → Bool,
+          ((∀ n, T ((List.range n).map b) = true) ∧
+            ∀ b', (∀ n, T ((List.range n).map b') = true) →
+              b = b' ∨ ∃ k, (∀ i < k, b i = b' i) ∧ b k = false ∧ b' k = true) ↔
+          ∃ w : ℕ → ℕ, (∀ e : ℕ, decide (w e ≠ 0) = b e) ∧
+            ∀ e s : ℕ, kleeneRelPR.eval (fun i => [e, w e, s].getD i 0) = 0) ∧
+        BProvable clEnv (pi03 kleeneRelPR) ∧
+        ¬ BProvable natEnv (pi03 kleeneRelPR))) ∧
     (∃ (M : Type) (_ : Primcodable M) (P : Protocol ⟨List Bool, Bool⟩ M)
         (done readout : ℕ → M → Bool),
       Computable P.query ∧ Computable₂ P.update ∧ Computable₂ done ∧ Computable₂ readout ∧

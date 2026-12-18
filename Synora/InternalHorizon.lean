@@ -42,6 +42,15 @@ decoupling:
    - **Baire Branch Task:** `BProvable clEnv` AND `¬ BProvable natEnv` for `pi03Sentence
      baireBranchRelPR`, whose external Skolem functions are *identically* the branches of
      `baireTree`.
+   - **Kleene Leftmost-Branch Coordinate Task:** `BProvable clEnv` AND `¬ BProvable natEnv` for
+     `pi03Sentence kleeneLeftmostRelPR`, compiled directly from the exact `evaln` diagonal of
+     `kleeneTree` (zero output forces `true`, positive output forces `false`, unconstrained
+     divergent coordinate takes `false` on the leftmost branch). Because `natEnv`/`clEnv` are
+     first-order arithmetic over `ℕ` (without second-order quantification over arbitrary functions
+     `ℕ → Bool`), the internal sentence expresses first-order coordinate witness existence
+     (`∀ₒ e, ∃ₒ w, ∀ₒ s, ...`, syntactically `Π⁰₃` and classically equivalent per coordinate to
+     the `Σ⁰₁` zero-halting decision), while externally its Skolem functions determine the
+     unique leftmost infinite branch of `kleeneTree` via `e ↦ decide (w e ≠ 0)`.
 -/
 
 @[expose] public section
@@ -1253,6 +1262,195 @@ theorem clEnv_vs_natEnv_baireBranch :
     rcases natEnv_pi03_skolem_computable baireBranchRelPR hp with ⟨b, hb_comp, hb_spec⟩
     have hb_branch : IsBranch baireTree b := (baireBranchRelPR_iff_isBranch b).mpr hb_spec
     exact baireTree_unique_noncomputable_branch.2.2.2 b hb_branch hb_comp
+
+/-! ### Internal Kleene Leftmost-Branch Coordinate Task (Same `kleeneTree`) -/
+
+def kleeneZeroNat (p : ℕ) : ℕ :=
+  match Nat.Partrec.Code.evaln p.unpair.2 (Denumerable.ofNat Nat.Partrec.Code p.unpair.1)
+      p.unpair.1 with
+  | some 0 => 0
+  | _ => 1
+
+theorem primrec_kleeneZeroNat : Nat.Primrec kleeneZeroNat := by
+  have hev : Primrec fun p : ℕ =>
+      Nat.Partrec.Code.evaln p.unpair.2 (Denumerable.ofNat Nat.Partrec.Code p.unpair.1)
+        p.unpair.1 :=
+    primrec_evaln.comp
+      (((Primrec.snd.comp Primrec.unpair).pair
+        ((Primrec.ofNat Nat.Partrec.Code).comp (Primrec.fst.comp Primrec.unpair))).pair
+        (Primrec.fst.comp Primrec.unpair))
+  have hinner : Primrec₂ fun (_ : ℕ) (v : ℕ) => Nat.casesOn (motive := fun _ => ℕ) v 0 (fun _ => 1) :=
+    Primrec.nat_casesOn Primrec.snd (Primrec.const 0) (Primrec.const 1).to₂
+  have h : Primrec kleeneZeroNat :=
+    (Primrec.option_casesOn hev (Primrec.const 1) hinner).of_eq fun p => by
+      simp only [kleeneZeroNat]
+      cases Nat.Partrec.Code.evaln p.unpair.2 (Denumerable.ofNat Nat.Partrec.Code p.unpair.1)
+          p.unpair.1 with
+      | none => rfl
+      | some v => cases v <;> rfl
+  exact Primrec.nat_iff.mp h
+
+/-- Exact `Incomplete.PR` code computing `kleeneZeroNat` (`0` iff `evaln s c_e e = some 0`). -/
+noncomputable def kleeneZero1 : PR :=
+  Classical.choose (exists_pr_of_nat_primrec_bnd primrec_kleeneZeroNat)
+
+private theorem bnd_kleeneZero1 : Obj.bnd kleeneZero1 ≤ 1 :=
+  (Classical.choose_spec (exists_pr_of_nat_primrec_bnd primrec_kleeneZeroNat)).2
+
+private theorem kleeneZero1_computes : Computes1 kleeneZero1 kleeneZeroNat :=
+  (Classical.choose_spec (exists_pr_of_nat_primrec_bnd primrec_kleeneZeroNat)).1
+
+/-- 2-variable `Incomplete.PR` code for `kleeneZeroHaltPR e s` (`0` iff `evaln s c_e e = some 0`). -/
+noncomputable def kleeneZeroHaltPR : PR :=
+  PR.push mathPairC kleeneZero1
+
+private theorem bnd_kleeneZeroHaltPR : Obj.bnd kleeneZeroHaltPR ≤ 2 := by
+  have hb := bnd_kleeneZero1
+  have h1 := bnd_mathPairC
+  simp only [kleeneZeroHaltPR, Obj.bnd]; omega
+
+theorem kleeneZeroHaltPR_computes :
+    Computes2 kleeneZeroHaltPR
+      (fun e s => match Nat.Partrec.Code.evaln s (Denumerable.ofNat Nat.Partrec.Code e) e with
+        | some 0 => 0
+        | _ => 1) := by
+  intro ρ
+  rw [kleeneZeroHaltPR, eval_push kleeneZero1_computes, mathPairC_computes, kleeneZeroNat,
+    Nat.unpair_pair]
+
+/-- `Incomplete.PR` coordinate-witness matrix for `kleeneTree`'s unique leftmost branch on
+`[e, w, s]` (yielding the syntactic `Π⁰₃` first-order coordinate sentence
+`pi03Sentence kleeneLeftmostRelPR`; classically each coordinate is determined by the `Σ⁰₁`
+zero-halting predicate `∃ t, evaln t c_e e = some 0`):
+- `w = 0`: asserts `b_left e = false`, checked via `∀ s, kleeneZeroHaltPR e s ≠ 0`
+  (covers both positive halting outputs and unconstrained divergent coordinates, which take
+  `false` on the leftmost path);
+- `w = t + 1`: asserts `b_left e = true` witnessed at stage `t`, checked via
+  `kleeneZeroHaltPR e t = 0` (`evaln t c_e e = some 0`, which forces `b e = true`). -/
+noncomputable def kleeneLeftmostRelPR : PR :=
+  ifz (.var 1)
+    (ifz (comp2 kleeneZeroHaltPR (.var 0) (.var 2)) (PR.num 1) PR.zero)
+    (comp2 kleeneZeroHaltPR (.var 0) (PR.push (.var 1) predC))
+
+theorem kleeneLeftmostRelPR_iff_isLeftmost (b : ℕ → Bool) :
+    IsLeftmostBranch kleeneTree b ↔
+      ∃ w : ℕ → ℕ, (∀ e : ℕ, decide (w e ≠ 0) = b e) ∧
+        ∀ e s : ℕ, kleeneLeftmostRelPR.eval (valOfList [e, w e, s]) = 0 := by
+  rw [kleeneTree_isLeftmost_iff_zero_eval]
+  have hrel : ∀ e w s : ℕ, kleeneLeftmostRelPR.eval (valOfList [e, w, s]) = 0 ↔
+      (w = 0 ∧ Nat.Partrec.Code.evaln s (Denumerable.ofNat Nat.Partrec.Code e) e ≠ some 0) ∨
+      (0 < w ∧ Nat.Partrec.Code.evaln (w - 1) (Denumerable.ofNat Nat.Partrec.Code e) e = some 0) := by
+    intro e w s
+    rw [kleeneLeftmostRelPR, eval_ifz, eval_var]
+    cases w with
+    | zero =>
+      simp only [↓reduceIte, eval_ifz, eval_comp2 kleeneZeroHaltPR_computes,
+        eval_num, PR.eval, valOfList, List.getD, List.getElem?_cons_zero,
+        List.getElem?_cons_succ, Option.getD_some, true_and, Nat.lt_irrefl, false_and, or_false]
+      cases Nat.Partrec.Code.evaln s (Denumerable.ofNat Nat.Partrec.Code e) e with
+      | none => simp
+      | some v => cases v <;> simp
+    | succ t =>
+      simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
+        eval_comp2 kleeneZeroHaltPR_computes, eval_push predC_computes, eval_var,
+        valOfList, List.getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some,
+        Nat.add_sub_cancel, false_and, Nat.succ_pos, true_and, false_or]
+      cases Nat.Partrec.Code.evaln t (Denumerable.ofNat Nat.Partrec.Code e) e with
+      | none => simp
+      | some v => cases v <;> simp
+  constructor
+  · intro hb
+    classical
+    let w : ℕ → ℕ := fun e =>
+      if h : ∃ s : ℕ, Nat.Partrec.Code.evaln s (Denumerable.ofNat Nat.Partrec.Code e) e = some 0
+      then Nat.find h + 1 else 0
+    refine ⟨w, fun e => ?_, fun e s => ?_⟩
+    · dsimp only [w]
+      split_ifs with h
+      · have hbe : b e = true := (hb e).mpr h
+        simp [hbe]
+      · have hbe : b e = false := Bool.eq_false_iff.mpr fun ht => h ((hb e).mp ht)
+        simp [hbe]
+    · rw [hrel]
+      dsimp only [w]
+      split_ifs with h
+      · right
+        exact ⟨Nat.succ_pos _, by simpa using Nat.find_spec h⟩
+      · left
+        exact ⟨rfl, fun hs => h ⟨s, hs⟩⟩
+  · rintro ⟨w, hwb, hspec⟩ e
+    constructor
+    · intro hbe
+      have hwne : w e ≠ 0 := by
+        have h := hwb e
+        rw [hbe] at h
+        exact of_decide_eq_true h
+      rcases (hrel e (w e) 0).mp (hspec e 0) with ⟨hz, _⟩ | ⟨_, h0⟩
+      · exact False.elim (hwne hz)
+      · exact ⟨w e - 1, h0⟩
+    · rintro ⟨s, hs⟩
+      rcases (hrel e (w e) s).mp (hspec e s) with ⟨_, hne⟩ | ⟨hpos, _⟩
+      · exact False.elim (hne hs)
+      · rw [← hwb e]
+        exact decide_eq_true (Nat.pos_iff_ne_zero.mp hpos)
+
+/-- **Kleene Leftmost-Branch Coordinate Existence inside `clEnv` vs. Constructive Unprovability
+in `natEnv`:**
+For the exact `Incomplete.PR` coordinate-witness relation `kleeneLeftmostRelPR` tied to Mathlib's
+`kleeneTree`:
+- `BProvable clEnv (pi03Sentence kleeneLeftmostRelPR)` holds (first-order coordinate witness
+  existence via classical excluded middle on `∃ₒ t, ev kleeneZeroHaltPR [e, t] =ₒ 0`, distinct
+  from second-order function quantification which first-order bounded arithmetic does not possess);
+- `¬ BProvable natEnv (pi03Sentence kleeneLeftmostRelPR)` holds (by `natEnv_pi03_skolem_computable`,
+  since any computable Skolem function `w` produces the computable leftmost branch
+  `e ↦ decide (w e ≠ 0)` of `kleeneTree`, contradicting `kleeneTree_no_computable_branch`). -/
+theorem clEnv_vs_natEnv_kleeneLeftmost :
+    BProvable clEnv (pi03Sentence kleeneLeftmostRelPR) ∧
+    ¬ BProvable natEnv (pi03Sentence kleeneLeftmostRelPR) := by
+  constructor
+  · show Thm (bounded clEnv) [] (pi03Sentence kleeneLeftmostRelPR)
+    ointro
+    -- Γ = [e:nat (0)]
+    ocases (clEnv_lem (P := ex (EqN (ev kleeneZeroHaltPR [.bvar 1, .bvar 0]) zero)) (by otype)) with hex hno
+    · -- Γ = [hex, e:nat (1)]
+      ocases hex with ht
+      -- Γ = [ht, t:nat (1), hex, e:nat (3)]
+      oexists (S (.bvar 1))
+      ointro
+      -- Γ = [s:nat (0), ht, t:nat (2), hex, e:nat (4)]
+      orw [ev_ifz_succ (f := kleeneLeftmostRelPR) rfl (by otype) (by otype) (Thm.refl (by otype))]
+      orw [ev_comp2_trim rfl bnd_kleeneZeroHaltPR (by otype), ev_push rfl (by otype),
+        ev_fn1 (f := predC) (by otype), pred_succ (by otype)]
+      olift ht
+      exact ht
+    · -- Γ = [hno, e:nat (1)]
+      oexists zero
+      ointro
+      -- Γ = [s:nat (0), hno, e:nat (2)]
+      orw [ev_ifz_zero (f := kleeneLeftmostRelPR) rfl (by otype) (Thm.refl zeroTy)]
+      ocases (zero_or_succ (n := ev (comp2 kleeneZeroHaltPR (.var 0) (.var 2)) [.bvar 2, zero, .bvar 0])
+          (by otype)) with hz hs
+      · -- Γ = [hz, s:nat (1), hno, e:nat (3)]
+        oexfalso
+        orw [ev_comp2_trim rfl bnd_kleeneZeroHaltPR (by otype)] at hz
+        olift hno
+        ohave hex_w : ∃ₒ t, ev kleeneZeroHaltPR [.bvar 4, t] =ₒ zero := by
+          oexists (.bvar 1)
+          exact hz
+        exact hno.mp hex_w
+      · ocases hs with hsc
+        orw [ev_ifz_succ rfl (by otype) (by otype) hsc]
+  · intro hp
+    rcases natEnv_pi03_skolem_computable kleeneLeftmostRelPR hp with ⟨w, hw_comp, hw_spec⟩
+    let b : ℕ → Bool := fun e => decide (w e ≠ 0)
+    have hb_comp : Computable b := by
+      have hne0 : Primrec fun n : ℕ => decide (n ≠ 0) :=
+        (Primrec.nat_casesOn Primrec.id (Primrec.const false) (Primrec.const true).to₂).of_eq fun n => by
+          cases n <;> simp
+      exact hne0.to_comp.comp hw_comp
+    have hb_left : IsLeftmostBranch kleeneTree b :=
+      (kleeneLeftmostRelPR_iff_isLeftmost b).mpr ⟨w, fun _ => rfl, hw_spec⟩
+    exact kleeneTree_no_computable_branch b hb_left.1 hb_comp
 
 end InternalProofs
 

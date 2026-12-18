@@ -545,7 +545,16 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
         ∀ b', (∀ n, T ((List.range n).map b') = true) →
           b = b' ∨ ∃ k, (∀ i < k, b i = b' i) ∧ b k = false ∧ b' k = true) ∧
       (∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) →
-        ¬ Computable b ∧ ¬ TreeReconstructsB T b)) ∧
+        ¬ Computable b ∧ ¬ TreeReconstructsB T b) ∧
+      (∃ kleeneRelPR : Incomplete.PR,
+        (∀ b : ℕ → Bool,
+          ((∀ n, T ((List.range n).map b) = true) ∧
+            ∀ b', (∀ n, T ((List.range n).map b') = true) →
+              b = b' ∨ ∃ k, (∀ i < k, b i = b' i) ∧ b k = false ∧ b' k = true) ↔
+          ∃ w : ℕ → ℕ, (∀ e : ℕ, decide (w e ≠ 0) = b e) ∧
+            ∀ e s : ℕ, kleeneRelPR.eval (fun i => [e, w e, s].getD i 0) = 0) ∧
+        BProvable clEnv (pi03 kleeneRelPR) ∧
+        ¬ BProvable natEnv (pi03 kleeneRelPR))) ∧
     (∃ (M : Type) (_ : Primcodable M) (P : Protocol ⟨List Bool, Bool⟩ M)
         (done readout : ℕ → M → Bool),
       Computable P.query ∧ Computable₂ P.update ∧ Computable₂ done ∧ Computable₂ readout ∧
@@ -658,7 +667,7 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
         (hbr_iff _ _).symm.trans (InternalHorizon.baireBranchRelPR_iff_isBranch b),
         InternalHorizon.clEnv_vs_natEnv_baireBranch.1,
         InternalHorizon.clEnv_vs_natEnv_baireBranch.2⟩
-  · refine ⟨HorizonQuadrants.kleeneTree, hfq.2.1.1, hfq.2.1.2.1, ?_, ?_⟩
+  · refine ⟨HorizonQuadrants.kleeneTree, hfq.2.1.1, hfq.2.1.2.1, ?_, ?_, ?_⟩
     · rcases hfq.2.1.2.2.1 with ⟨b, ⟨hb, hmin⟩, huniq⟩
       refine ⟨b, ⟨(hbr_iff _ _).mp hb, fun b' hb' => hmin b' ((hbr_iff _ _).mpr hb')⟩, ?_⟩
       rintro b' ⟨hb', hmin'⟩
@@ -668,6 +677,17 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
       have hnc := HorizonQuadrants.kleeneTree_no_computable_branch b hb'
       exact ⟨hnc, fun hrec => hnc (HorizonQuadrants.computable_of_treeFaceReconstructs
         HorizonQuadrants.primrec_kleeneTree.to_comp hrec)⟩
+    · refine ⟨InternalHorizon.kleeneLeftmostRelPR, fun b => ?_,
+        InternalHorizon.clEnv_vs_natEnv_kleeneLeftmost.1,
+        InternalHorizon.clEnv_vs_natEnv_kleeneLeftmost.2⟩
+      have hleft_iff :
+          ((∀ n, HorizonQuadrants.kleeneTree ((List.range n).map b) = true) ∧
+            ∀ b', (∀ n, HorizonQuadrants.kleeneTree ((List.range n).map b') = true) →
+              b = b' ∨ ∃ k, (∀ i < k, b i = b' i) ∧ b k = false ∧ b' k = true) ↔
+          HorizonQuadrants.IsLeftmostBranch HorizonQuadrants.kleeneTree b :=
+        ⟨fun ⟨hb, hmin⟩ => ⟨(hbr_iff _ _).mpr hb, fun b' hb' => hmin b' ((hbr_iff _ _).mp hb')⟩,
+         fun ⟨hb, hmin⟩ => ⟨(hbr_iff _ _).mp hb, fun b' hb' => hmin b' ((hbr_iff _ _).mpr hb')⟩⟩
+      exact hleft_iff.trans (InternalHorizon.kleeneLeftmostRelPR_iff_isLeftmost b)
   · obtain ⟨hq, hu, hd, hr, huniv⟩ := HorizonQuadrants.konig_universal_treeFaceDecoder
     refine ⟨List Bool, inferInstance, HorizonQuadrants.konigTreeProto,
       HorizonQuadrants.konigTreeDone, HorizonQuadrants.konigTreeReadout, hq, hu, hd, hr, ?_⟩
