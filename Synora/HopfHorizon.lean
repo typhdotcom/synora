@@ -11,31 +11,38 @@ and the non-cocommutative 8-dimensional Kac–Paljutkin Hopf algebra `H₈` acti
 copies of their shared 2-dimensional irreducible representation `E ≅ ℂ²` (`Bits n := Fin n → Fin 2`)
 and on the vacuum-sector extension `|vac⟩ ⊕ E^{⊗2}` (`Unit ⊕ Bits 2`):
 
-1. **Intrinsic Sweedler Haar-Integral Twirls & CPTP (`h8HaarTwirl_eq_h8Twirl`, `d4Twirl_cptp`,
-   `h8Twirl_cptp`):** the exact Sweedler Hopf adjoint action `Λ ▷ X = ∑ Λ_{(1)} X S(Λ_{(2)})`
-   of the normalized Kac–Paljutkin Haar integral `Λ = (1/8)(1 + x + y + xy)(1 + z)` equals the
-   intrinsic 4-term generator twirl `h8Twirl n` identically for every `n : ℕ` (both even and
-   odd `n`), and `d4Twirl n = q8Twirl n`, `h8Twirl n` are genuine CPTP channels on `Density (Bits n)`.
-2. **Copy-Number Floor (`hopf_one_copy_blindness`, `n = 1`):** at one copy, all three twirls
-   collapse to complete depolarization and are `FullFaceEquiv` on `hopfCommonFace 1`.
+1. **Intrinsic Sweedler Haar-Integral Twirls & Full CPTP (`h8HaarTwirl_eq_h8Twirl`,
+   `isChannel_d4TwirlMap`, `isChannel_q8TwirlMap`, `isChannel_h8TwirlMap`):** the exact
+   Sweedler Hopf adjoint action `Λ ▷ X = ∑ Λ_{(1)} X S(Λ_{(2)})` of the normalized
+   Kac–Paljutkin Haar integral `Λ = (1/8)(1 + x + y + xy)(1 + z)` equals the intrinsic 4-term
+   generator twirl `h8Twirl n` identically for every `n : ℕ` (both even and odd `n`), and the
+   linear maps `d4TwirlMap n`, `q8TwirlMap n`, `h8TwirlMap n` satisfy `Anamnesis.IsChannel`
+   (complete positivity under arbitrary finite ancillas and trace preservation on the full matrix
+   algebra).
+2. **Copy-Number Floor (`hopf_one_copy_blindness`, `n* = 2`):** at `n = 1` copy, all three twirls
+   collapse to complete depolarization and are `FullFaceEquiv` on `hopfCommonFace 1` for
+   arbitrary protocol memory `M`.
 3. **All-`n` Unaligned Local-Gauge Blindness & Persistent `D₄ ≡ Q₈`
    (`hopf_localUnitary_commutant_eq`, `localGauge_conj_h8Twirl`, `hopf_all_n_unaligned_blindness`):**
    for every `n : ℕ`, the explicit diagonal local-unitary gauge
    `U(n) = ⨂_{k < n} diag(1, e^{i(2k-1)π/4})` conjugates both `h8CommAlg n` onto `d4CommAlg n`
    and the intrinsic channel `h8Twirl n` onto `d4Twirl n` (proved via Hilbert–Schmidt orthogonal
    projection uniqueness, not baked into `h8Twirl`), giving all-`n` unaligned `FullFaceEquiv`
-   on `hopfCommonFace n`, while `D₄ ≡ Q₈` persists for all `n` on `E^{⊗n}`.
+   on `hopfCommonFace n`, while `D₄ ≡ Q₈` persists for all `n` on `E^{⊗n}`. Thus separation
+   requires BOTH `n ≥ 2` copies AND aligned frame access across copies (an external alignment
+   resource distinct from protocol memory `M`; once aligned, 1-state `Unit` passive protocols suffice).
 4. **Aligned `n = 2` Physical-State Separation (`hopf_two_copy_physical_separation`):**
-   on `Density (Bits 2)`, `H₈` separates from `D₄ ≡ Q₈` at tick 0 under 1-state `PassiveProtocols`
-   on both the singlet `|Ψ⁻⟩⟨Ψ⁻|` (`swap2` shadow `-1` vs. `0`, fidelity `1` vs. `1/2`) and the
-   unentangled aligned product `|++⟩⟨++|` (`swap2` shadow `1` vs. `1/2`), matching `swap2`'s
+   on `Density (Bits 2)`, `H₈` separates from `D₄ ≡ Q₈` at tick 0 under a constant 1-state (`Unit`)
+   passive protocol on both the singlet `|Ψ⁻⟩⟨Ψ⁻|` (`swap2` shadow `-1` vs. `0`, fidelity `1` vs. `1/2`)
+   and the unentangled aligned product `|++⟩⟨++|` (`swap2` shadow `1` vs. `1/2`), matching `swap2`'s
    commutation with `D₄`/`Q₈` and non-commutation with `Δ^{(2)}(z)`.
 5. **Vacuum-Sector Coherence Triangle (`hopf_vacuum_sector_triangle_separation`,
-   `h8VacHaarTwirl_eq_h8VacTwirl`, `d4VacTwirl_cptp`, `q8VacTwirl_cptp`, `h8VacTwirl_cptp`):**
-   lifting to `Unit ⊕ Bits 2` via `ε ⊕ Δ^{(2)}` gives CPTP channels (with `h8VacTwirl` equal
-   to the exact Sweedler Haar twirl `h8VacHaarTwirl`) whose fidelities on `|ψ_Φ⟩` and `|ψ_Ψ⟩`
-   are `(1, 1/2)` for `D₄`, `(1/2, 1)` for `Q₈`, and `(1, 3/8)` for `H₈`, separating all three
-   pairs under 1-state `PassiveProtocols`.
+   `h8VacHaarTwirl_eq_h8VacTwirl`, `isChannel_d4VacTwirlMap`, `isChannel_q8VacTwirlMap`,
+   `isChannel_h8VacTwirlMap`):**
+   lifting to `Unit ⊕ Bits 2` via `ε ⊕ Δ^{(2)}` gives full `Anamnesis.IsChannel` CPTP maps
+   (with `h8VacTwirl` equal to the exact Sweedler Haar twirl `h8VacHaarTwirl`) whose fidelities
+   on `|ψ_Φ⟩` and `|ψ_Ψ⟩` are `(1, 1/2)` for `D₄`, `(1/2, 1)` for `Q₈`, and `(1, 3/8)` for `H₈`,
+   separating all three pairs under 1-state (`Unit`) `PassiveProtocols`.
 -/
 
 @[expose] public section
@@ -704,7 +711,7 @@ theorem hopf_localUnitary_commutant_eq (n : ℕ) (M : Matrix (Bits n) (Bits n) �
       exact hDX
     exact ⟨hZ', hY', hZ_h8⟩
 
-/-! ### 2-Site Aligned-Copy Horizon (`d_M* = 2`): `SWAP` Separates `H₈` from `D₄` and `Q₈` -/
+/-! ### 2-Copy Aligned-Frame Horizon (`n* = 2`, 1-State `Unit` Protocol): `SWAP` Separates `H₈` from `D₄` and `Q₈` -/
 
 theorem swap2_isHermitian : swap2.IsHermitian := by
   ext a b
@@ -833,14 +840,17 @@ theorem h8Alg2_le_commutant : h8Alg2 ≤ commutant h8Alg2 := by
   have hcomm := mem_commutant.mp hA
   exact ⟨hcomm (h8X 2) hx_mem, hcomm (h8Y 2) hy_mem, hcomm (h8Z 2) hz_mem⟩
 
-/-- **Active vs. Passive `D₄ / Q₈ / H₈` Hopf Horizon Theorem (Cliff B, Part 2):**
+/-- **Within-Model `D₄ / Q₈ / H₈` Commutant & Read–Move Horizon:**
 1. **All-`n` Local-Scrambled Blindness:** for EVERY `n : ℕ`, `localGauge n` conjugates
    the `n`-site Kac–Paljutkin commutant identically onto the `D₄` / `Q₈` commutant.
-2. **2-Site Aligned-Copy `SWAP` Separation (`d_M* = 2`):**
+2. **2-Copy Aligned-Frame `SWAP` Separation (`n* = 2` copies, `Unit` protocol memory):**
    - For `D₄` and `Q₈`, `swap2` preserves `d4Alg2`, so any two states agreeing on
      `End_{D₄}(E⊗E) = End_{Q₈}(E⊗E)` are `FullFaceEquiv` across `quantumFace d4Alg2`;
    - For `H₈`, `swap2` **strictly moves** `h8Alg2` and by `quantum_read_move_reciprocity`
-     enables a tick-0 read across `quantumFace h8Alg2` separating `End_{H₈}(E⊗E)`-agreeing states. -/
+     enables a constant tick-0 read (`M = Unit`) across `quantumFace h8Alg2` separating
+     `End_{H₈}(E⊗E)`-agreeing states.
+   (Note: `n* = 2` is a copy-number threshold plus cross-copy frame alignment, not a lower
+   bound on protocol memory `M`.) -/
 theorem hopf_swap_horizon :
     (∀ (n : ℕ) (M : Matrix (Bits n) (Bits n) ℂ),
       M ∈ h8CommAlg n ↔
@@ -1504,56 +1514,125 @@ theorem localGauge_conj_h8Twirl (n : ℕ) (X : Matrix (Bits n) (Bits n) ℂ) :
     rw [Matrix.conjTranspose_sub, Matrix.sub_mul, Matrix.trace_sub, hAC, hBC, sub_self]
   exact sub_eq_zero.mp (eq_zero_of_trace_conjTranspose_mul_eq_zero (horth (A - B) hAB_mem))
 
-/-- Positive semidefiniteness and trace preservation (CPTP) for `d4Twirl n`, `q8Twirl n`, and `h8Twirl n`. -/
+/-- Any uniform average of unitary conjugations `X ↦ |κ|⁻¹ ∑_i U_i X U_iᴴ` is a genuine
+completely positive trace-preserving channel (`Anamnesis.IsChannel`). -/
+private theorem isChannel_unitary_avg {ι κ : Type} [Fintype ι] [DecidableEq ι]
+    [Fintype κ] [DecidableEq κ] (U : κ → Matrix ι ι ℂ)
+    (hU : ∀ i, (U i)ᴴ * U i = 1) (hcard : 0 < Fintype.card κ) :
+    IsChannel ((Fintype.card κ : ℂ)⁻¹ • ∑ i : κ, conjMap (U i)) := by
+  have hpos_card : (0 : ℝ) < (Fintype.card κ : ℝ) := Nat.cast_pos.mpr hcard
+  have hne_card : (Fintype.card κ : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hcard)
+  have hcp_sum : IsCompletelyPositive (∑ i : κ, conjMap (U i)) := by
+    refine Finset.sum_induction (fun i => conjMap (U i)) IsCompletelyPositive
+      (fun _ _ ha hb => ha.add hb) isCompletelyPositive_zero ?_
+    intro i _
+    exact isCompletelyPositive_conjMap (U i)
+  have hcp : IsCompletelyPositive ((Fintype.card κ : ℂ)⁻¹ • ∑ i : κ, conjMap (U i)) := by
+    have hsm : ((Fintype.card κ : ℂ)⁻¹ : ℂ) = (((Fintype.card κ : ℝ)⁻¹ : ℝ) : ℂ) := by
+      push_cast; rfl
+    rw [hsm]
+    exact hcp_sum.smul (inv_nonneg.mpr hpos_card.le)
+  refine isChannel_of_trace_eq hcp fun M => ?_
+  simp only [LinearMap.smul_apply, LinearMap.sum_apply, Matrix.trace_smul, Matrix.trace_sum,
+    trace_conjMap, hU, Matrix.one_mul, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+    smul_eq_mul]
+  rw [← mul_assoc, inv_mul_cancel₀ hne_card, one_mul]
+
+private theorem unitary_pow_aux {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Matrix ι ι ℂ} (hA : Aᴴ * A = 1) : ∀ k : ℕ, (A ^ k)ᴴ * A ^ k = 1
+  | 0 => by simp
+  | k + 1 => by
+    rw [pow_succ, Matrix.conjTranspose_mul]
+    calc Aᴴ * (A ^ k)ᴴ * (A ^ k * A)
+        = Aᴴ * ((A ^ k)ᴴ * A ^ k) * A := by simp only [Matrix.mul_assoc]
+      _ = 1 := by rw [unitary_pow_aux hA k, Matrix.mul_one, hA]
+
+theorem d4TwirlMap_apply (n : ℕ) (X : Matrix (Bits n) (Bits n) ℂ) :
+    d4TwirlMap n X = d4Twirl n X := by
+  simp [d4TwirlMap, d4Twirl, LinearMap.smul_apply, LinearMap.sum_apply, conjMap_apply]
+
+theorem q8TwirlMap_apply (n : ℕ) (X : Matrix (Bits n) (Bits n) ℂ) :
+    q8TwirlMap n X = q8Twirl n X := by
+  simp [q8TwirlMap, q8Twirl, LinearMap.smul_apply, LinearMap.sum_apply, conjMap_apply]
+
+theorem h8TwirlMap_apply (n : ℕ) (X : Matrix (Bits n) (Bits n) ℂ) :
+    h8TwirlMap n X = h8Twirl n X := by
+  simp [h8TwirlMap, h8Twirl, conjMap_apply]
+
+/-- Complete positivity (under arbitrary finite ancillas) and trace preservation on the full
+matrix algebra (`Anamnesis.IsChannel`) for `d4TwirlMap n`. -/
+theorem isChannel_d4TwirlMap (n : ℕ) : IsChannel (d4TwirlMap n) := by
+  have hR : (d4R n)ᴴ * d4R n = 1 := by
+    simp only [d4R, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+      star_pow, star_neg, star_one, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul,
+      Matrix.conjTranspose_mul, zAll_conjTranspose, xAll_conjTranspose, Matrix.mul_assoc,
+      ← Matrix.mul_assoc (zAll n), zAll_mul_zAll, Matrix.one_mul, xAll_mul_xAll]
+  have hS : (d4S n)ᴴ * d4S n = 1 := by rw [d4S, zAll_conjTranspose, zAll_mul_zAll]
+  have hU : ∀ p : Fin 4 × Fin 2, (d4Elem n p.1 p.2)ᴴ * d4Elem n p.1 p.2 = 1 := fun ⟨j, k⟩ => by
+    rw [d4Elem, Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc ((d4R n) ^ j.val)ᴴ,
+      unitary_pow_aux hR j.val, Matrix.one_mul, unitary_pow_aux hS k.val]
+  have h := isChannel_unitary_avg (fun p : Fin 4 × Fin 2 => d4Elem n p.1 p.2) hU (by decide)
+  have heq : ((Fintype.card (Fin 4 × Fin 2) : ℂ)⁻¹ •
+      ∑ p : Fin 4 × Fin 2, conjMap (d4Elem n p.1 p.2)) = d4TwirlMap n := by
+    rw [d4TwirlMap, Fintype.sum_prod_type]
+    norm_num
+  rwa [heq] at h
+
+/-- Complete positivity (under arbitrary finite ancillas) and trace preservation on the full
+matrix algebra (`Anamnesis.IsChannel`) for `q8TwirlMap n`. -/
+theorem isChannel_q8TwirlMap (n : ℕ) : IsChannel (q8TwirlMap n) := by
+  have hI : (q8I n)ᴴ * q8I n = 1 := by
+    simp only [q8I, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+      star_pow, Complex.star_def, Complex.conj_I, ← mul_pow, mul_neg, Complex.I_mul_I, neg_neg,
+      one_pow, one_smul, zAll_conjTranspose, zAll_mul_zAll]
+  have hJ : (q8J n)ᴴ * q8J n = 1 := by
+    simp only [q8J, Matrix.conjTranspose_mul, zAll_conjTranspose, xAll_conjTranspose,
+      Matrix.mul_assoc, ← Matrix.mul_assoc (zAll n), zAll_mul_zAll, Matrix.one_mul, xAll_mul_xAll]
+  have hU : ∀ p : Fin 4 × Fin 2, (q8Elem n p.1 p.2)ᴴ * q8Elem n p.1 p.2 = 1 := fun ⟨a, b⟩ => by
+    rw [q8Elem, Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc ((q8I n) ^ a.val)ᴴ,
+      unitary_pow_aux hI a.val, Matrix.one_mul, unitary_pow_aux hJ b.val]
+  have h := isChannel_unitary_avg (fun p : Fin 4 × Fin 2 => q8Elem n p.1 p.2) hU (by decide)
+  have heq : ((Fintype.card (Fin 4 × Fin 2) : ℂ)⁻¹ •
+      ∑ p : Fin 4 × Fin 2, conjMap (q8Elem n p.1 p.2)) = q8TwirlMap n := by
+    rw [q8TwirlMap, Fintype.sum_prod_type]
+    norm_num
+  rwa [heq] at h
+
+/-- Complete positivity (under arbitrary finite ancillas) and trace preservation on the full
+matrix algebra (`Anamnesis.IsChannel`) for `h8TwirlMap n`. -/
+theorem isChannel_h8TwirlMap (n : ℕ) : IsChannel (h8TwirlMap n) := by
+  let U : Fin 4 → Matrix (Bits n) (Bits n) ℂ := ![1, h8X n, h8Z n, h8X n * h8Z n]
+  have hU : ∀ i : Fin 4, (U i)ᴴ * U i = 1 := fun i => by
+    fin_cases i
+    · simp [U]
+    · simp [U, h8X, zAll_conjTranspose, zAll_mul_zAll]
+    · exact h8Z_conjTranspose_mul n
+    · exact h8XZ_conjTranspose_mul n
+  have h := isChannel_unitary_avg U hU (by decide)
+  have heq : ((Fintype.card (Fin 4) : ℂ)⁻¹ • ∑ i : Fin 4, conjMap (U i)) = h8TwirlMap n := by
+    ext X a b
+    rw [h8TwirlMap, Fin.sum_univ_four]
+    simp only [U, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.cons_val_three, LinearMap.smul_apply, LinearMap.add_apply, LinearMap.id_apply,
+      conjMap_apply, Matrix.one_mul, Matrix.conjTranspose_one, Matrix.mul_one, Fintype.card_fin]
+    norm_num
+  rwa [heq] at h
+
+/-- Positive semidefiniteness and trace preservation on single-system density inputs for `d4Twirl n`
+(immediate corollary of `isChannel_d4TwirlMap n`). -/
 theorem d4Twirl_cptp (n : ℕ) (ρ : Density (Bits n)) :
     (d4Twirl n ρ.val).PosSemidef ∧ (d4Twirl n ρ.val).trace = 1 := by
-  have h1 : ρ.val.PosSemidef := ρ.posSemidef
-  have h2 : (zAll n * ρ.val * (zAll n)ᴴ).PosSemidef := h1.mul_mul_conjTranspose_same (zAll n)
-  have h3 : (xAll n * ρ.val * (xAll n)ᴴ).PosSemidef := h1.mul_mul_conjTranspose_same (xAll n)
-  have h4 : ((zAll n * xAll n) * ρ.val * (zAll n * xAll n)ᴴ).PosSemidef :=
-    h1.mul_mul_conjTranspose_same (zAll n * xAll n)
-  have htr : ∀ U : Matrix (Bits n) (Bits n) ℂ, Uᴴ * U = 1 → (U * ρ.val * Uᴴ).trace = 1 := fun U hU => by
-    rw [Matrix.trace_mul_cycle, hU, Matrix.one_mul, ρ.trace_eq_one]
-  rw [d4Twirl_eq_v4]
-  constructor
-  · have hsum : (ρ.val + zAll n * ρ.val * (zAll n)ᴴ + xAll n * ρ.val * (xAll n)ᴴ +
-        (zAll n * xAll n) * ρ.val * (zAll n * xAll n)ᴴ).PosSemidef :=
-      ((h1.add h2).add h3).add h4
-    have hsm : ((4 : ℂ)⁻¹ : ℂ) = ((4 : ℝ)⁻¹ : ℝ) := by norm_num
-    rw [hsm]
-    exact hsum.smul (by positivity)
-  · simp only [Matrix.trace_smul, Matrix.trace_add, smul_eq_mul]
-    rw [ρ.trace_eq_one,
-      htr (zAll n) (by rw [zAll_conjTranspose, zAll_mul_zAll]),
-      htr (xAll n) (by rw [xAll_conjTranspose, xAll_mul_xAll]),
-      htr (zAll n * xAll n) (by
-        rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (zAll n)ᴴ,
-          zAll_conjTranspose, zAll_mul_zAll, Matrix.one_mul, xAll_conjTranspose, xAll_mul_xAll])]
-    norm_num
+  rw [← d4TwirlMap_apply]
+  exact ⟨(isChannel_d4TwirlMap n).posSemidef ρ.posSemidef,
+    ((isChannel_d4TwirlMap n).tp ρ.val).trans ρ.trace_eq_one⟩
 
+/-- Positive semidefiniteness and trace preservation on single-system density inputs for `h8Twirl n`
+(immediate corollary of `isChannel_h8TwirlMap n`). -/
 theorem h8Twirl_cptp (n : ℕ) (ρ : Density (Bits n)) :
     (h8Twirl n ρ.val).PosSemidef ∧ (h8Twirl n ρ.val).trace = 1 := by
-  have h1 : ρ.val.PosSemidef := ρ.posSemidef
-  have h2 : (h8X n * ρ.val * (h8X n)ᴴ).PosSemidef := h1.mul_mul_conjTranspose_same (h8X n)
-  have h3 : (h8Z n * ρ.val * (h8Z n)ᴴ).PosSemidef := h1.mul_mul_conjTranspose_same (h8Z n)
-  have h4 : ((h8X n * h8Z n) * ρ.val * (h8X n * h8Z n)ᴴ).PosSemidef :=
-    h1.mul_mul_conjTranspose_same (h8X n * h8Z n)
-  have htr : ∀ U : Matrix (Bits n) (Bits n) ℂ, Uᴴ * U = 1 → (U * ρ.val * Uᴴ).trace = 1 := fun U hU => by
-    rw [Matrix.trace_mul_cycle, hU, Matrix.one_mul, ρ.trace_eq_one]
-  rw [h8Twirl]
-  constructor
-  · have hsum : (ρ.val + h8X n * ρ.val * (h8X n)ᴴ + h8Z n * ρ.val * (h8Z n)ᴴ +
-        (h8X n * h8Z n) * ρ.val * (h8X n * h8Z n)ᴴ).PosSemidef :=
-      ((h1.add h2).add h3).add h4
-    have hsm : ((4 : ℂ)⁻¹ : ℂ) = ((4 : ℝ)⁻¹ : ℝ) := by norm_num
-    rw [hsm]
-    exact hsum.smul (by positivity)
-  · simp only [Matrix.trace_smul, Matrix.trace_add, smul_eq_mul]
-    rw [ρ.trace_eq_one,
-      htr (h8X n) (by rw [h8X, zAll_conjTranspose, zAll_mul_zAll]),
-      htr (h8Z n) (h8Z_conjTranspose_mul n),
-      htr (h8X n * h8Z n) (h8XZ_conjTranspose_mul n)]
-    norm_num
+  rw [← h8TwirlMap_apply]
+  exact ⟨(isChannel_h8TwirlMap n).posSemidef ρ.posSemidef,
+    ((isChannel_h8TwirlMap n).tp ρ.val).trans ρ.trace_eq_one⟩
 
 /-! ### Four-Step Physical-State Operational Hierarchy across `Synora.Face` -/
 
@@ -1850,101 +1929,103 @@ theorem h8VacHaarTwirl_eq_h8VacTwirl (X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bit
     simp
   rw [h8VacHaarTwirl, hy2, h8SweedlerAdjoint_even _ _ X hx2 hxh hxz hzh, h8VacTwirl, hmul]
 
-private theorem vac_unitary_avg_cptp {ι : Type} [Fintype ι] [DecidableEq ι]
-    (ρ : Density (Unit ⊕ Bits 2)) (U : ι → Matrix (Bits 2) (Bits 2) ℂ)
-    (hU : ∀ i, (U i)ᴴ * U i = 1) (hcard : 0 < Fintype.card ι) :
-    (((Fintype.card ι : ℂ)⁻¹ •
-      ∑ i : ι, vacLift (U i) * ρ.val * (vacLift (U i))ᴴ).PosSemidef) ∧
-    (((Fintype.card ι : ℂ)⁻¹ •
-      ∑ i : ι, vacLift (U i) * ρ.val * (vacLift (U i))ᴴ).trace = 1) := by
-  have hpos_card : (0 : ℝ) < (Fintype.card ι : ℝ) := Nat.cast_pos.mpr hcard
-  have hne_card : (Fintype.card ι : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hcard)
-  constructor
-  · have hsum : (∑ i : ι, vacLift (U i) * ρ.val * (vacLift (U i))ᴴ).PosSemidef := by
-      refine Finset.sum_induction (fun i => vacLift (U i) * ρ.val * (vacLift (U i))ᴴ)
-        Matrix.PosSemidef (fun _ _ ha hb => ha.add hb) Matrix.PosSemidef.zero ?_
-      intro i _
-      exact ρ.posSemidef.mul_mul_conjTranspose_same (vacLift (U i))
-    have hsm : ((Fintype.card ι : ℂ)⁻¹ : ℂ) = (((Fintype.card ι : ℝ)⁻¹ : ℝ) : ℂ) := by
-      push_cast; rfl
-    rw [hsm]
-    exact hsum.smul (by exact_mod_cast inv_nonneg.mpr hpos_card.le)
-  · rw [Matrix.trace_smul, Matrix.trace_sum]
-    have htr : ∀ i : ι, (vacLift (U i) * ρ.val * (vacLift (U i))ᴴ).trace = 1 := fun i => by
-      rw [Matrix.trace_mul_cycle, vacLift_unitary (hU i), Matrix.one_mul, ρ.trace_eq_one]
-    simp only [htr, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one, smul_eq_mul]
-    exact inv_mul_cancel₀ hne_card
+theorem d4VacTwirlMap_apply (X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ) :
+    d4VacTwirlMap X = d4VacTwirl X := by
+  simp [d4VacTwirlMap, d4VacTwirl, LinearMap.smul_apply, LinearMap.sum_apply, conjMap_apply]
 
-private theorem unitary_pow {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {A : Matrix ι ι ℂ} (hA : Aᴴ * A = 1) : ∀ k : ℕ, (A ^ k)ᴴ * A ^ k = 1
-  | 0 => by simp
-  | k + 1 => by
-    rw [pow_succ, Matrix.conjTranspose_mul]
-    calc Aᴴ * (A ^ k)ᴴ * (A ^ k * A)
-        = Aᴴ * ((A ^ k)ᴴ * A ^ k) * A := by simp only [Matrix.mul_assoc]
-      _ = 1 := by rw [unitary_pow hA k, Matrix.mul_one, hA]
+theorem q8VacTwirlMap_apply (X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ) :
+    q8VacTwirlMap X = q8VacTwirl X := by
+  simp [q8VacTwirlMap, q8VacTwirl, LinearMap.smul_apply, LinearMap.sum_apply, conjMap_apply]
 
-/-- CPTP (`PosSemidef ∧ trace = 1`) for `d4VacTwirl` on `Density (Unit ⊕ Bits 2)`. -/
-theorem d4VacTwirl_cptp (ρ : Density (Unit ⊕ Bits 2)) :
-    (d4VacTwirl ρ.val).PosSemidef ∧ (d4VacTwirl ρ.val).trace = 1 := by
+theorem h8VacTwirlMap_apply (X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ) :
+    h8VacTwirlMap X = h8VacTwirl X := by
+  simp [h8VacTwirlMap, h8VacTwirl, conjMap_apply]
+
+/-- Full CPTP (`Anamnesis.IsChannel`) for `d4VacTwirlMap` on `Unit ⊕ Bits 2`. -/
+theorem isChannel_d4VacTwirlMap : IsChannel d4VacTwirlMap := by
   have hR : (d4R 2)ᴴ * d4R 2 = 1 := by
     simp only [d4R, pow_two, neg_one_mul, neg_neg, one_smul, Matrix.conjTranspose_mul,
       zAll_conjTranspose, xAll_conjTranspose, Matrix.mul_assoc, ← Matrix.mul_assoc (zAll 2),
       zAll_mul_zAll, Matrix.one_mul, xAll_mul_xAll]
   have hS : (d4S 2)ᴴ * d4S 2 = 1 := by rw [d4S, zAll_conjTranspose, zAll_mul_zAll]
-  have hU : ∀ p : Fin 4 × Fin 2, (d4Elem 2 p.1 p.2)ᴴ * d4Elem 2 p.1 p.2 = 1 := fun ⟨j, k⟩ => by
-    rw [d4Elem, Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc ((d4R 2) ^ j.val)ᴴ,
-      unitary_pow hR j.val, Matrix.one_mul, unitary_pow hS k.val]
-  have h := vac_unitary_avg_cptp ρ (fun p : Fin 4 × Fin 2 => d4Elem 2 p.1 p.2) hU (by decide)
+  have hU : ∀ p : Fin 4 × Fin 2,
+      (vacLift (d4Elem 2 p.1 p.2))ᴴ * vacLift (d4Elem 2 p.1 p.2) = 1 := fun ⟨j, k⟩ =>
+    vacLift_unitary (by
+      rw [d4Elem, Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc ((d4R 2) ^ j.val)ᴴ,
+        unitary_pow_aux hR j.val, Matrix.one_mul, unitary_pow_aux hS k.val])
+  have h := isChannel_unitary_avg (fun p : Fin 4 × Fin 2 => vacLift (d4Elem 2 p.1 p.2)) hU (by decide)
   have heq : ((Fintype.card (Fin 4 × Fin 2) : ℂ)⁻¹ •
-      ∑ p : Fin 4 × Fin 2, vacLift (d4Elem 2 p.1 p.2) * ρ.val * (vacLift (d4Elem 2 p.1 p.2))ᴴ) =
-      d4VacTwirl ρ.val := by
-    rw [d4VacTwirl, Fintype.sum_prod_type]
+      ∑ p : Fin 4 × Fin 2, conjMap (vacLift (d4Elem 2 p.1 p.2))) = d4VacTwirlMap := by
+    rw [d4VacTwirlMap, Fintype.sum_prod_type]
     norm_num
   rwa [heq] at h
 
-/-- CPTP (`PosSemidef ∧ trace = 1`) for `q8VacTwirl` on `Density (Unit ⊕ Bits 2)`. -/
-theorem q8VacTwirl_cptp (ρ : Density (Unit ⊕ Bits 2)) :
-    (q8VacTwirl ρ.val).PosSemidef ∧ (q8VacTwirl ρ.val).trace = 1 := by
+/-- Full CPTP (`Anamnesis.IsChannel`) for `q8VacTwirlMap` on `Unit ⊕ Bits 2`. -/
+theorem isChannel_q8VacTwirlMap : IsChannel q8VacTwirlMap := by
   have hI : (q8I 2)ᴴ * q8I 2 = 1 := by
     have hI2 : q8I 2 = -(zAll 2) := by simp [q8I]
     rw [hI2, Matrix.conjTranspose_neg, neg_mul_neg, zAll_conjTranspose, zAll_mul_zAll]
   have hJ : (q8J 2)ᴴ * q8J 2 = 1 := by
     simp only [q8J, Matrix.conjTranspose_mul, zAll_conjTranspose, xAll_conjTranspose,
       Matrix.mul_assoc, ← Matrix.mul_assoc (zAll 2), zAll_mul_zAll, Matrix.one_mul, xAll_mul_xAll]
-  have hU : ∀ p : Fin 4 × Fin 2, (q8Elem 2 p.1 p.2)ᴴ * q8Elem 2 p.1 p.2 = 1 := fun ⟨a, b⟩ => by
-    rw [q8Elem, Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc ((q8I 2) ^ a.val)ᴴ,
-      unitary_pow hI a.val, Matrix.one_mul, unitary_pow hJ b.val]
-  have h := vac_unitary_avg_cptp ρ (fun p : Fin 4 × Fin 2 => q8Elem 2 p.1 p.2) hU (by decide)
+  have hU : ∀ p : Fin 4 × Fin 2,
+      (vacLift (q8Elem 2 p.1 p.2))ᴴ * vacLift (q8Elem 2 p.1 p.2) = 1 := fun ⟨a, b⟩ =>
+    vacLift_unitary (by
+      rw [q8Elem, Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc ((q8I 2) ^ a.val)ᴴ,
+        unitary_pow_aux hI a.val, Matrix.one_mul, unitary_pow_aux hJ b.val])
+  have h := isChannel_unitary_avg (fun p : Fin 4 × Fin 2 => vacLift (q8Elem 2 p.1 p.2)) hU (by decide)
   have heq : ((Fintype.card (Fin 4 × Fin 2) : ℂ)⁻¹ •
-      ∑ p : Fin 4 × Fin 2, vacLift (q8Elem 2 p.1 p.2) * ρ.val * (vacLift (q8Elem 2 p.1 p.2))ᴴ) =
-      q8VacTwirl ρ.val := by
-    rw [q8VacTwirl, Fintype.sum_prod_type]
+      ∑ p : Fin 4 × Fin 2, conjMap (vacLift (q8Elem 2 p.1 p.2))) = q8VacTwirlMap := by
+    rw [q8VacTwirlMap, Fintype.sum_prod_type]
     norm_num
   rwa [heq] at h
 
-/-- CPTP (`PosSemidef ∧ trace = 1`) for `h8VacTwirl` on `Density (Unit ⊕ Bits 2)`. -/
-theorem h8VacTwirl_cptp (ρ : Density (Unit ⊕ Bits 2)) :
-    (h8VacTwirl ρ.val).PosSemidef ∧ (h8VacTwirl ρ.val).trace = 1 := by
-  let U : Fin 4 → Matrix (Bits 2) (Bits 2) ℂ :=
-    ![1, h8X 2, h8Z 2, h8X 2 * h8Z 2]
-  have hU : ∀ i : Fin 4, (U i)ᴴ * U i = 1 := fun i => by
-    fin_cases i
-    · simp [U]
-    · simp [U, h8X, zAll_conjTranspose, zAll_mul_zAll]
-    · exact h8Z_conjTranspose_mul 2
-    · exact h8XZ_conjTranspose_mul 2
-  have h := vac_unitary_avg_cptp ρ U hU (by decide)
+/-- Full CPTP (`Anamnesis.IsChannel`) for `h8VacTwirlMap` on `Unit ⊕ Bits 2`. -/
+theorem isChannel_h8VacTwirlMap : IsChannel h8VacTwirlMap := by
+  let U : Fin 4 → Matrix (Bits 2) (Bits 2) ℂ := ![1, h8X 2, h8Z 2, h8X 2 * h8Z 2]
+  have hU : ∀ i : Fin 4, (vacLift (U i))ᴴ * vacLift (U i) = 1 := fun i =>
+    vacLift_unitary (by
+      fin_cases i
+      · simp [U]
+      · simp [U, h8X, zAll_conjTranspose, zAll_mul_zAll]
+      · exact h8Z_conjTranspose_mul 2
+      · exact h8XZ_conjTranspose_mul 2)
+  have h := isChannel_unitary_avg (fun i : Fin 4 => vacLift (U i)) hU (by decide)
   have hone : vacLift (1 : Matrix (Bits 2) (Bits 2) ℂ) = 1 := by
     simp [vacLift, Matrix.fromBlocks_one]
-  have heq : ((Fintype.card (Fin 4) : ℂ)⁻¹ •
-      ∑ i : Fin 4, vacLift (U i) * ρ.val * (vacLift (U i))ᴴ) = h8VacTwirl ρ.val := by
-    rw [h8VacTwirl, Fin.sum_univ_four]
+  have heq : ((Fintype.card (Fin 4) : ℂ)⁻¹ • ∑ i : Fin 4, conjMap (vacLift (U i))) =
+      h8VacTwirlMap := by
+    ext X a b
+    rw [h8VacTwirlMap, Fin.sum_univ_four]
     simp only [U, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-      Matrix.cons_val_three, hone, Matrix.one_mul, Matrix.conjTranspose_one, Matrix.mul_one,
-      Fintype.card_fin]
+      Matrix.cons_val_three, hone, LinearMap.smul_apply, LinearMap.add_apply, LinearMap.id_apply,
+      conjMap_apply, Matrix.one_mul, Matrix.conjTranspose_one, Matrix.mul_one, Fintype.card_fin]
     norm_num
   rwa [heq] at h
+
+/-- Single-system positivity and trace preservation for `d4VacTwirl` (corollary of
+`isChannel_d4VacTwirlMap`). -/
+theorem d4VacTwirl_cptp (ρ : Density (Unit ⊕ Bits 2)) :
+    (d4VacTwirl ρ.val).PosSemidef ∧ (d4VacTwirl ρ.val).trace = 1 := by
+  rw [← d4VacTwirlMap_apply]
+  exact ⟨isChannel_d4VacTwirlMap.posSemidef ρ.posSemidef,
+    (isChannel_d4VacTwirlMap.tp ρ.val).trans ρ.trace_eq_one⟩
+
+/-- Single-system positivity and trace preservation for `q8VacTwirl` (corollary of
+`isChannel_q8VacTwirlMap`). -/
+theorem q8VacTwirl_cptp (ρ : Density (Unit ⊕ Bits 2)) :
+    (q8VacTwirl ρ.val).PosSemidef ∧ (q8VacTwirl ρ.val).trace = 1 := by
+  rw [← q8VacTwirlMap_apply]
+  exact ⟨isChannel_q8VacTwirlMap.posSemidef ρ.posSemidef,
+    (isChannel_q8VacTwirlMap.tp ρ.val).trans ρ.trace_eq_one⟩
+
+/-- Single-system positivity and trace preservation for `h8VacTwirl` (corollary of
+`isChannel_h8VacTwirlMap`). -/
+theorem h8VacTwirl_cptp (ρ : Density (Unit ⊕ Bits 2)) :
+    (h8VacTwirl ρ.val).PosSemidef ∧ (h8VacTwirl ρ.val).trace = 1 := by
+  rw [← h8VacTwirlMap_apply]
+  exact ⟨isChannel_h8VacTwirlMap.posSemidef ρ.posSemidef,
+    (isChannel_h8VacTwirlMap.tp ρ.val).trans ρ.trace_eq_one⟩
 
 /-- Vacuum-sector interferometry face on `Unit ⊕ Bits 2` (`|vac⟩ ⊕ E^{⊗2}`). -/
 abbrev hopfVacFace : Face :=

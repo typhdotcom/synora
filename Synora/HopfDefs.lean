@@ -1,5 +1,6 @@
 module
 
+public import Anamnesis.Channel
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Matrix.Block
@@ -157,5 +158,40 @@ noncomputable def h8VacTwirl (X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ
 noncomputable def h8VacHaarTwirl (X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ) :
     Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ :=
   h8SweedlerAdjoint (vacLift (h8X 2)) (vacLift (h8Y 2)) (vacLift (h8Z 2)) X
+
+/-- Bundled linear map for the intrinsic `D₄` adjoint twirl on `E^{⊗n}`. -/
+noncomputable def d4TwirlMap (n : ℕ) :
+    Matrix (Bits n) (Bits n) ℂ →ₗ[ℂ] Matrix (Bits n) (Bits n) ℂ :=
+  (8 : ℂ)⁻¹ • ∑ j : Fin 4, ∑ k : Fin 2, Anamnesis.conjMap (d4Elem n j k)
+
+/-- Bundled linear map for the intrinsic `Q₈` adjoint twirl on `E^{⊗n}`. -/
+noncomputable def q8TwirlMap (n : ℕ) :
+    Matrix (Bits n) (Bits n) ℂ →ₗ[ℂ] Matrix (Bits n) (Bits n) ℂ :=
+  (8 : ℂ)⁻¹ • ∑ a : Fin 4, ∑ b : Fin 2, Anamnesis.conjMap (q8Elem n a b)
+
+/-- Bundled linear map for the intrinsic `H₈` adjoint twirl on `E^{⊗n}`. -/
+noncomputable def h8TwirlMap (n : ℕ) :
+    Matrix (Bits n) (Bits n) ℂ →ₗ[ℂ] Matrix (Bits n) (Bits n) ℂ :=
+  (4 : ℂ)⁻¹ •
+    (LinearMap.id + Anamnesis.conjMap (h8X n) + Anamnesis.conjMap (h8Z n) +
+      Anamnesis.conjMap (h8X n * h8Z n))
+
+/-- Bundled linear map for the vacuum-sector `D₄` adjoint twirl on `Unit ⊕ Bits 2`. -/
+noncomputable def d4VacTwirlMap :
+    Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ →ₗ[ℂ] Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ :=
+  (8 : ℂ)⁻¹ • ∑ j : Fin 4, ∑ k : Fin 2, Anamnesis.conjMap (vacLift (d4Elem 2 j k))
+
+/-- Bundled linear map for the vacuum-sector `Q₈` adjoint twirl on `Unit ⊕ Bits 2`. -/
+noncomputable def q8VacTwirlMap :
+    Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ →ₗ[ℂ] Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ :=
+  (8 : ℂ)⁻¹ • ∑ a : Fin 4, ∑ b : Fin 2, Anamnesis.conjMap (vacLift (q8Elem 2 a b))
+
+/-- Bundled linear map for the vacuum-sector `H₈` adjoint twirl on `Unit ⊕ Bits 2`. -/
+noncomputable def h8VacTwirlMap :
+    Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ →ₗ[ℂ] Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ :=
+  (4 : ℂ)⁻¹ •
+    (LinearMap.id + Anamnesis.conjMap (vacLift (h8X 2)) +
+      Anamnesis.conjMap (vacLift (h8Z 2)) +
+      Anamnesis.conjMap (vacLift (h8X 2 * h8Z 2)))
 
 end Synora

@@ -201,35 +201,49 @@ theorem intrinsic_epistemic_bell_and_cliff_b :
   sorry
 
 /-- **Intrinsic Hopf Twirls & Four-Step Operational Hierarchy (`D₄ / Q₈ / H₈` across `Synora.Face`):**
-1. **Intrinsic Sweedler `H₈` Haar-Integral Twirl & CPTP:** the true non-cocommutative Sweedler
-   Hopf Haar-integral adjoint action `Λ ▷ X = ∑ Λ_{(1)} X S(Λ_{(2)})` (`h8HaarTwirl n`, with
-   `Λ = (1/8)(1 + x + y + xy)(1 + z)`) coincides identically with the intrinsic 4-term generator
-   twirl `h8Twirl n` from `h8X n, h8Z n` (not defined via `U_n`) for every `n : ℕ`, and
-   `d4Twirl n = q8Twirl n`, `h8Twirl n` are genuine CPTP channels (`PosSemidef` and
-   trace-preserving) on `Density (Bits n)`.
+1. **Intrinsic Sweedler `H₈` Haar-Integral Twirl & Full CPTP (`Anamnesis.IsChannel`):** the true
+   non-cocommutative Sweedler Hopf Haar-integral adjoint action `Λ ▷ X = ∑ Λ_{(1)} X S(Λ_{(2)})`
+   (`h8HaarTwirl n`, with `Λ = (1/8)(1 + x + y + xy)(1 + z)`) coincides identically with the
+   intrinsic 4-term generator twirl `h8Twirl n` from `h8X n, h8Z n` (not defined via `U_n`) for
+   every `n : ℕ`, and the linear maps `d4TwirlMap n`, `q8TwirlMap n`, `h8TwirlMap n` agree with
+   `d4Twirl n`, `q8Twirl n`, `h8Twirl n` on all matrices and satisfy `Anamnesis.IsChannel`
+   (complete positivity under arbitrary finite ancillas and trace preservation on the full matrix
+   algebra).
 2. **All-`n` Local-Gauge Conjugation & `D₄ ≡ Q₈` on `E^{⊗n}`:** for every `n : ℕ`, there exists a
    diagonal local product unitary `U = ⨂_{k < n} diag(1, φ_k)` conjugating both the `H₈`
    commutant onto `D₄`/`Q₈` AND the intrinsic channel `h8Twirl n` onto `d4Twirl n`, yielding
    all-`n` unaligned `FullFaceEquiv` on `Density (Bits n)` while `D₄ ≡ Q₈` holds for all `n`.
-3. **Copy-Number Floor (`n = 1`):** at one copy, all three twirls collapse to complete
-   depolarization and are `FullFaceEquiv` on `Density (Bits 1)`.
-4. **Aligned `n = 2` Physical-State Separation:** on `Density (Bits 2)`, `H₈` separates from
-   `D₄ ≡ Q₈` under 1-state `PassiveProtocols` on both the singlet `|Ψ⁻⟩⟨Ψ⁻|` (`swap2` shadow
-   `-1` vs. `0`, fidelity `1` vs. `1/2`) and the unentangled aligned product `|++⟩⟨++|`
-   (`swap2` shadow `1` vs. `1/2`), matching `swap2`'s commutation with `D₄`/`Q₈` and
+3. **Copy-Number Floor (`n* = 2`):** at `n = 1` copy, all three twirls collapse to complete
+   depolarization and are `FullFaceEquiv` on `Density (Bits 1)` for arbitrary protocol memory `M`.
+4. **Aligned `n = 2` Physical-State Separation:** on `Density (Bits 2)` (with aligned copies, an
+   external alignment resource separate from protocol memory `M`), `H₈` separates from `D₄ ≡ Q₈`
+   under a constant 1-state (`Unit`) `PassiveProtocols` query on both the singlet `|Ψ⁻⟩⟨Ψ⁻|`
+   (`swap2` shadow `-1` vs. `0`, fidelity `1` vs. `1/2`) and the unentangled aligned product
+   `|++⟩⟨++|` (`swap2` shadow `1` vs. `1/2`), matching `swap2`'s commutation with `D₄`/`Q₈` and
    non-commutation with `Δ^{(2)}(z)`.
-5. **Vacuum-Sector Coherence (`Density (Unit ⊕ Bits 2)`):** `d4VacTwirl`, `q8VacTwirl`, and
-   `h8VacTwirl = h8VacHaarTwirl` (exact Sweedler Haar twirl on `ε ⊕ Δ^{(2)}`) are genuine CPTP
-   channels on `Density (Unit ⊕ Bits 2)` completing the `D₄ / Q₈ / H₈` triangle via `|ψ_Φ⟩` and
-   `|ψ_Ψ⟩` (fidelities `(1, 1/2)` for `D₄`, `(1/2, 1)` for `Q₈`, `(1, 3/8)` for `H₈`),
-   separating all three pairs under `PassiveProtocols`. -/
+5. **Vacuum-Sector Coherence (`Density (Unit ⊕ Bits 2)`):** `d4VacTwirlMap`, `q8VacTwirlMap`, and
+   `h8VacTwirlMap` agree on all matrices with `d4VacTwirl`, `q8VacTwirl`, and
+   `h8VacTwirl = h8VacHaarTwirl` (exact Sweedler Haar twirl on `ε ⊕ Δ^{(2)}`), satisfy
+   `Anamnesis.IsChannel` (complete positivity under arbitrary finite ancillas and full-algebra
+   trace preservation), and complete the `D₄ / Q₈ / H₈` triangle via `|ψ_Φ⟩` and `|ψ_Ψ⟩`
+   (fidelities `(1, 1/2)` for `D₄`, `(1/2, 1)` for `Q₈`, `(1, 3/8)` for `H₈`), separating all
+   three pairs under 1-state `PassiveProtocols`. -/
 theorem hopf_all_n_local_gauge_and_swap_horizon :
     (∀ (n : ℕ) (X : Matrix (Bits n) (Bits n) ℂ),
-      h8HaarTwirl n X = h8Twirl n X ∧ q8Twirl n X = d4Twirl n X) ∧
-    (∀ (n : ℕ) (ρ : Density (Bits n)),
-      (d4Twirl n ρ.val).PosSemidef ∧ (d4Twirl n ρ.val).trace = 1 ∧
-      (q8Twirl n ρ.val).PosSemidef ∧ (q8Twirl n ρ.val).trace = 1 ∧
-      (h8Twirl n ρ.val).PosSemidef ∧ (h8Twirl n ρ.val).trace = 1) ∧
+      h8HaarTwirl n X = h8Twirl n X ∧ q8Twirl n X = d4Twirl n X ∧
+      d4TwirlMap n X = d4Twirl n X ∧ q8TwirlMap n X = q8Twirl n X ∧
+      h8TwirlMap n X = h8Twirl n X) ∧
+    (∀ n : ℕ,
+      IsChannel (d4TwirlMap n) ∧ IsChannel (q8TwirlMap n) ∧ IsChannel (h8TwirlMap n) ∧
+      (∀ (ιE : Type) [Fintype ιE] [DecidableEq ιE]
+          (M : Matrix (ιE × Bits n) (ιE × Bits n) ℂ), M.PosSemidef →
+        (ampliate ιE (d4TwirlMap n) M).PosSemidef ∧
+        (ampliate ιE (q8TwirlMap n) M).PosSemidef ∧
+        (ampliate ιE (h8TwirlMap n) M).PosSemidef) ∧
+      (∀ X : Matrix (Bits n) (Bits n) ℂ,
+        (d4Twirl n X).trace = X.trace ∧
+        (q8Twirl n X).trace = X.trace ∧
+        (h8Twirl n X).trace = X.trace)) ∧
     (∀ n : ℕ, ∃ (φ : Fin n → Fin 2 → ℂ),
       (∀ k b, φ k b * star (φ k b) = 1) ∧
       let U : Matrix (Bits n) (Bits n) ℂ := Matrix.diagonal fun a => ∏ k : Fin n, φ k (a k)
@@ -279,11 +293,21 @@ theorem hopf_all_n_local_gauge_and_swap_horizon :
           (Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ → Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ) →
             FaceSystem Fvac :=
         fun Phi => ⟨Unit, (), fun _ q => ((), (Phi q.1.val * q.2).trace)⟩
-      (∀ X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ, h8VacHaarTwirl X = h8VacTwirl X) ∧
-      (∀ ρ : Density (Unit ⊕ Bits 2),
-        (d4VacTwirl ρ.val).PosSemidef ∧ (d4VacTwirl ρ.val).trace = 1 ∧
-        (q8VacTwirl ρ.val).PosSemidef ∧ (q8VacTwirl ρ.val).trace = 1 ∧
-        (h8VacTwirl ρ.val).PosSemidef ∧ (h8VacTwirl ρ.val).trace = 1) ∧
+      (∀ X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ,
+        h8VacHaarTwirl X = h8VacTwirl X ∧
+        d4VacTwirlMap X = d4VacTwirl X ∧
+        q8VacTwirlMap X = q8VacTwirl X ∧
+        h8VacTwirlMap X = h8VacTwirl X) ∧
+      (IsChannel d4VacTwirlMap ∧ IsChannel q8VacTwirlMap ∧ IsChannel h8VacTwirlMap ∧
+        (∀ (ιE : Type) [Fintype ιE] [DecidableEq ιE]
+            (M : Matrix (ιE × (Unit ⊕ Bits 2)) (ιE × (Unit ⊕ Bits 2)) ℂ), M.PosSemidef →
+          (ampliate ιE d4VacTwirlMap M).PosSemidef ∧
+          (ampliate ιE q8VacTwirlMap M).PosSemidef ∧
+          (ampliate ιE h8VacTwirlMap M).PosSemidef) ∧
+        (∀ X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ,
+          (d4VacTwirl X).trace = X.trace ∧
+          (q8VacTwirl X).trace = X.trace ∧
+          (h8VacTwirl X).trace = X.trace)) ∧
       (∃ ρ_Phi ρ_Psi : Density (Unit ⊕ Bits 2),
         (d4VacTwirl ρ_Phi.val * ρ_Phi.val).trace = 1 ∧
         (d4VacTwirl ρ_Psi.val * ρ_Psi.val).trace = 1 / 2 ∧

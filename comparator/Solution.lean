@@ -222,11 +222,20 @@ theorem intrinsic_epistemic_bell_and_cliff_b :
 
 theorem hopf_all_n_local_gauge_and_swap_horizon :
     (∀ (n : ℕ) (X : Matrix (Bits n) (Bits n) ℂ),
-      h8HaarTwirl n X = h8Twirl n X ∧ q8Twirl n X = d4Twirl n X) ∧
-    (∀ (n : ℕ) (ρ : Density (Bits n)),
-      (d4Twirl n ρ.val).PosSemidef ∧ (d4Twirl n ρ.val).trace = 1 ∧
-      (q8Twirl n ρ.val).PosSemidef ∧ (q8Twirl n ρ.val).trace = 1 ∧
-      (h8Twirl n ρ.val).PosSemidef ∧ (h8Twirl n ρ.val).trace = 1) ∧
+      h8HaarTwirl n X = h8Twirl n X ∧ q8Twirl n X = d4Twirl n X ∧
+      d4TwirlMap n X = d4Twirl n X ∧ q8TwirlMap n X = q8Twirl n X ∧
+      h8TwirlMap n X = h8Twirl n X) ∧
+    (∀ n : ℕ,
+      IsChannel (d4TwirlMap n) ∧ IsChannel (q8TwirlMap n) ∧ IsChannel (h8TwirlMap n) ∧
+      (∀ (ιE : Type) [Fintype ιE] [DecidableEq ιE]
+          (M : Matrix (ιE × Bits n) (ιE × Bits n) ℂ), M.PosSemidef →
+        (ampliate ιE (d4TwirlMap n) M).PosSemidef ∧
+        (ampliate ιE (q8TwirlMap n) M).PosSemidef ∧
+        (ampliate ιE (h8TwirlMap n) M).PosSemidef) ∧
+      (∀ X : Matrix (Bits n) (Bits n) ℂ,
+        (d4Twirl n X).trace = X.trace ∧
+        (q8Twirl n X).trace = X.trace ∧
+        (h8Twirl n X).trace = X.trace)) ∧
     (∀ n : ℕ, ∃ (φ : Fin n → Fin 2 → ℂ),
       (∀ k b, φ k b * star (φ k b) = 1) ∧
       let U : Matrix (Bits n) (Bits n) ℂ := Matrix.diagonal fun a => ∏ k : Fin n, φ k (a k)
@@ -276,11 +285,21 @@ theorem hopf_all_n_local_gauge_and_swap_horizon :
           (Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ → Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ) →
             FaceSystem Fvac :=
         fun Phi => ⟨Unit, (), fun _ q => ((), (Phi q.1.val * q.2).trace)⟩
-      (∀ X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ, h8VacHaarTwirl X = h8VacTwirl X) ∧
-      (∀ ρ : Density (Unit ⊕ Bits 2),
-        (d4VacTwirl ρ.val).PosSemidef ∧ (d4VacTwirl ρ.val).trace = 1 ∧
-        (q8VacTwirl ρ.val).PosSemidef ∧ (q8VacTwirl ρ.val).trace = 1 ∧
-        (h8VacTwirl ρ.val).PosSemidef ∧ (h8VacTwirl ρ.val).trace = 1) ∧
+      (∀ X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ,
+        h8VacHaarTwirl X = h8VacTwirl X ∧
+        d4VacTwirlMap X = d4VacTwirl X ∧
+        q8VacTwirlMap X = q8VacTwirl X ∧
+        h8VacTwirlMap X = h8VacTwirl X) ∧
+      (IsChannel d4VacTwirlMap ∧ IsChannel q8VacTwirlMap ∧ IsChannel h8VacTwirlMap ∧
+        (∀ (ιE : Type) [Fintype ιE] [DecidableEq ιE]
+            (M : Matrix (ιE × (Unit ⊕ Bits 2)) (ιE × (Unit ⊕ Bits 2)) ℂ), M.PosSemidef →
+          (ampliate ιE d4VacTwirlMap M).PosSemidef ∧
+          (ampliate ιE q8VacTwirlMap M).PosSemidef ∧
+          (ampliate ιE h8VacTwirlMap M).PosSemidef) ∧
+        (∀ X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ,
+          (d4VacTwirl X).trace = X.trace ∧
+          (q8VacTwirl X).trace = X.trace ∧
+          (h8VacTwirl X).trace = X.trace)) ∧
       (∃ ρ_Phi ρ_Psi : Density (Unit ⊕ Bits 2),
         (d4VacTwirl ρ_Phi.val * ρ_Phi.val).trace = 1 ∧
         (d4VacTwirl ρ_Psi.val * ρ_Psi.val).trace = 1 / 2 ∧
@@ -293,13 +312,18 @@ theorem hopf_all_n_local_gauge_and_swap_horizon :
       ¬ FaceEquiv (PassiveProtocols Fvac) (sysVac q8VacTwirl) (sysVac h8VacTwirl)) := by
   have h2 := hopf_two_copy_physical_separation
   have hvac := hopf_vacuum_sector_triangle_separation
-  refine ⟨fun n X => ⟨h8HaarTwirl_eq_h8Twirl n X, q8Twirl_eq_d4Twirl n X⟩,
-    fun n ρ => by
-      have hd4 := d4Twirl_cptp n ρ
-      have hh8 := h8Twirl_cptp n ρ
-      refine ⟨hd4.1, hd4.2, ?_, ?_, hh8.1, hh8.2⟩
-      · rw [q8Twirl_eq_d4Twirl]; exact hd4.1
-      · rw [q8Twirl_eq_d4Twirl]; exact hd4.2,
+  refine ⟨fun n X => ⟨h8HaarTwirl_eq_h8Twirl n X, q8Twirl_eq_d4Twirl n X,
+      d4TwirlMap_apply n X, q8TwirlMap_apply n X, h8TwirlMap_apply n X⟩,
+    fun n => by
+      have hd4 := isChannel_d4TwirlMap n
+      have hq8 := isChannel_q8TwirlMap n
+      have hh8 := isChannel_h8TwirlMap n
+      refine ⟨hd4, hq8, hh8,
+        fun ιE _ _ M hM => ⟨hd4.cp.ampliate_posSemidef ιE hM,
+          hq8.cp.ampliate_posSemidef ιE hM, hh8.cp.ampliate_posSemidef ιE hM⟩,
+        fun X => ⟨by rw [← d4TwirlMap_apply]; exact hd4.tp X,
+          by rw [← q8TwirlMap_apply]; exact hq8.tp X,
+          by rw [← h8TwirlMap_apply]; exact hh8.tp X⟩⟩,
     fun n => ⟨fun k b => sitePhase k.val b, fun k b => sitePhase_mul_star k.val b,
       localGaugeMat_conjTranspose_mul n, localGaugeMat_mul_conjTranspose n,
       fun M => (hopf_localUnitary_commutant_eq n M).trans comm_d4_iff.symm,
@@ -317,10 +341,15 @@ theorem hopf_all_n_local_gauge_and_swap_horizon :
           norm_num,
         h2.1, h2.2.1, h2.2.2.1, h2.2.2.2.1, h2.2.2.2.2.1, h2.2.2.2.2.2.1⟩,
       h2.2.2.2.2.2.2⟩,
-    ⟨h8VacHaarTwirl_eq_h8VacTwirl,
-      fun ρ => ⟨(d4VacTwirl_cptp ρ).1, (d4VacTwirl_cptp ρ).2,
-        (q8VacTwirl_cptp ρ).1, (q8VacTwirl_cptp ρ).2,
-        (h8VacTwirl_cptp ρ).1, (h8VacTwirl_cptp ρ).2⟩,
+    ⟨fun X => ⟨h8VacHaarTwirl_eq_h8VacTwirl X, d4VacTwirlMap_apply X,
+        q8VacTwirlMap_apply X, h8VacTwirlMap_apply X⟩,
+      ⟨isChannel_d4VacTwirlMap, isChannel_q8VacTwirlMap, isChannel_h8VacTwirlMap,
+        fun ιE _ _ M hM => ⟨isChannel_d4VacTwirlMap.cp.ampliate_posSemidef ιE hM,
+          isChannel_q8VacTwirlMap.cp.ampliate_posSemidef ιE hM,
+          isChannel_h8VacTwirlMap.cp.ampliate_posSemidef ιE hM⟩,
+        fun X => ⟨by rw [← d4VacTwirlMap_apply]; exact isChannel_d4VacTwirlMap.tp X,
+          by rw [← q8VacTwirlMap_apply]; exact isChannel_q8VacTwirlMap.tp X,
+          by rw [← h8VacTwirlMap_apply]; exact isChannel_h8VacTwirlMap.tp X⟩⟩,
       ⟨vacPhiDensity, vacPsiDensity, hvac.1, hvac.2.1, hvac.2.2.1, hvac.2.2.2.1,
         hvac.2.2.2.2.1, hvac.2.2.2.2.2.1⟩,
       hvac.2.2.2.2.2.2.1, hvac.2.2.2.2.2.2.2.1, hvac.2.2.2.2.2.2.2.2⟩⟩
