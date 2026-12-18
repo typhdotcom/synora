@@ -7,7 +7,8 @@ public import Synora.QuantumCatalysisDefs
 /-!
 # Quantum Reference Catalysis: General Bounds, Classical Equality, and Reference-Algebra Face
 
-Core quantum-information theorems for Pillar II (D12):
+This module establishes the general bounds and characterizes the transcripts
+available under each reference restriction.
 
 1. **Unitary invariance and block-diagonal entropy (`vonNeumannEntropy_conjDensity`,
    `vonNeumannEntropy_classicalBState`, `vonNeumannEntropy_tensorDensity`):**

@@ -7,10 +7,10 @@ public import Pege.QuantumLedger
 public import Synora.Basic
 
 /-!
-# Quantum Reference Catalysis Definitions (Pillar II, D12)
+# Quantum Reference Catalysis Definitions
 
-Pure, proof-free definitions for quantum-reference-assisted entropic uncertainty
-budgets and the operational reference-subalgebra face `refAccessFace`:
+The independent challenge imports the budget definitions, reference access
+model and concrete densities from this module.
 
 - `IsUnitary`, `conjDensity`, `dephaseLeftDensity`, `dephaseRightDensity`,
   `measXDensity`, `measYDensity`;
@@ -386,7 +386,7 @@ theorem cliffU_isUnitary : IsUnitary cliffU := by
       simp [cliffU, Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num
   exact ⟨by rw [hH, hmul], by rw [hH, hmul]⟩
 
-/-- Integer `4 × 2` Cholesky factor of the rank-2 quantum-reference catalyst witness
+/-- Integer `4 × 2` factor of the rank-2 quantum-reference catalyst witness
 for `cliffU`: `L = [[41, -2], [-33, 2], [-18, -8], [4, 3]]` with `Tr(L Lᴴ) = 3191`. -/
 def cliffRefL : Matrix (Fin 2 × Fin 2) (Fin 2) ℂ :=
   Matrix.of fun p k =>
@@ -402,7 +402,7 @@ def cliffRefL : Matrix (Fin 2 × Fin 2) (Fin 2) ℂ :=
 
 /-- Rank-2 rational bipartite density operator `ρ = L Lᴴ / 3191 : Density (Fin 2 × Fin 2)`
 whose noncommuting qubit reference strictly beats the optimized unassisted mixed-state
-price `unassistedPrice cliffU`: `refBudget cliffU ρ ≈ 0.60668 < 0.6075 < P(cliffU)`. -/
+price `unassistedPrice cliffU`. The certified comparison is `refBudget cliffU ρ < 0.6075 ≤ P(cliffU)`. -/
 noncomputable def cliffRefWitness : Density (Fin 2 × Fin 2) where
   val := ((3191 : ℝ)⁻¹ : ℂ) • (cliffRefL * cliffRefLᴴ)
   posSemidef := by

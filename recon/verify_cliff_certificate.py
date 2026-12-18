@@ -1,8 +1,7 @@
-"""Verify the rational BSP box-certificate for unassistedPrice(cliffU) > 0.6085
-and exact rank-2 witness refBudget(cliffU, cliffRefWitness) < 0.6068.
+"""Explore a separate partition at 0.6085 nats and estimate the witness budget.
 
-Uses only rational arithmetic for the certificate check, matching the exact
-Lean 4 kernel-verified `checkTree` algorithm.
+The box bounds use rational arithmetic. The witness estimate uses floating
+point. See gen_cliff_cert.py for the data checked in Lean at 0.6075 nats.
 """
 
 from fractions import Fraction
@@ -252,7 +251,7 @@ def main():
         f"Tree built! In-ball leaves: {n_in}, out-of-ball leaves: {n_out}, total: {n_in + n_out}"
     )
 
-    # Also verify exact rank-2 witness L = [[41, -2], [-33, 2], [-18, -8], [4, 3]]
+    # Estimate the entropy budget of the rank-two witness.
     L = [[41, -2], [-33, 2], [-18, -8], [4, 3]]
     # rho = L L^T / tr
     rho = [

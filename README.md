@@ -6,6 +6,8 @@ Participatory horizon tomography, unified adjoint recovery, and spacetime–gaug
 
 An observable must agree on face-equivalent systems. For example, the Petz face determines the two marginals and whether reconstruction reproduces them. Distinct joint states can share both marginals and differ in whether reconstruction recovers the original state.
 
+For two qubit measurements related by the [rational reflection](Synora/QuantumCatalysisDefs.lean), a qubit reference lowers the uncertainty budget `H(X|B) + H(Y|B) − S(A|B)` below **0.6075 nats**. Every unassisted mixed state and every finite classical reference costs at least that much. An observer restricted to any one fixed basis of the reference sees identical transcripts for the winning state and its dephased version, which loses the advantage. Full reference access distinguishes them. The resource here is the reference register and the operators available on it. The observer can use constant queries.
+
 The two logical recovery faces each allow a query about the entire theory. The propositional face asks whether the theory proves every classical tautology. The checker-stack recovery face asks whether it validates every closed classical theorem well-typed in `natEnv`. Each system returns this global fact as one bit in addition to answering individual queries.
 
 ## Headline Verified Results

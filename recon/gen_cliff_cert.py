@@ -1,6 +1,7 @@
-"""Generate and verify the exact integer-checked BSP tree certificate for
-unassistedPrice(cliffU) > 6075/10000 and exact rational brackets for
-refBudget(cliffU, cliffRefWitness) < 6075/10000.
+"""Generate the partition data and rational entropy bounds for cliffU.
+
+QuantumCatalysisCert.lean checks the tree and the witness independently,
+proving refBudget < 0.6075 ≤ unassistedPrice in nats.
 """
 
 from fractions import Fraction
@@ -8,8 +9,7 @@ import math
 
 SCALE = 1_000_000
 
-# Exact rational log2 bounds using log((1+1/3)/(1-1/3)) at degree 5:
-# 0.69314709 < log 2 < 0.69314725
+# These bounds on ln(2) are checked by Synora.log_two_bounds.
 LOG2_LO_INT = 693_147  # 693147 / 10^6 < log 2
 LOG2_HI_INT = 693_148  # log 2 < 693148 / 10^6
 
@@ -226,7 +226,7 @@ def main():
         # s = (a + d) / scale, D = (a - d)^2 + 4*b^2 (integer!)
         # disc = sqrt(D) / scale
         D = (a - d) ** 2 + 4 * b * b
-        # Pick integer K_disc with scale_k = 10000:
+        # Bound the discriminant's square root in thousandths.
         # if want_upper: we want t_lo <= sqrt(D), so floor(sqrt(D) * 1000) / 1000
         # if not want_upper: we want sqrt(D) <= t_hi, so ceil(sqrt(D) * 1000) / 1000
         if want_upper:

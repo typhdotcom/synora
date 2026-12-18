@@ -6,13 +6,13 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Synora.QuantumCatalysis
 
 /-!
-# Certified Quantum-Reference Catalysis on `cliffU` (Pillar II, D12)
+# Certified Quantum-Reference Catalysis on `cliffU`
 
 Kernel-verified proof that a finite noncommuting qubit reference strictly beats the
 optimized mixed-state unassisted price `unassistedPrice cliffU`:
 
 1. **Analytic scalar primitives (`phi`, `gEnt`, `log_ratio_lo_le`, `log_ratio_le_hi`):**
-   degree-3 rational brackets for `log((1+t)/(1-t))`, concavity of `phi(t) = h((1+t)/2)`,
+   rational brackets through degree five for `log((1+t)/(1-t))`, concavity of `phi(t) = h((1+t)/2)`,
    monotonicity and tangent upper bound for `gEnt(u) = phi(√u)` at rational `u₀ = r₀²`.
 2. **Exact qubit Bloch reduction (`noRefBudget_cliffU_ge_bloch`):**
    for every mixed qubit state `σ : Density (Fin 2)`,
@@ -24,7 +24,7 @@ optimized mixed-state unassisted price `unassistedPrice cliffU`:
 4. **Exact rank-2 witness upper bound (`cliffU_refBudget_witness_lt`):**
    reduces all four entropies of `cliffRefWitness` to `2 × 2` blocks (using Gram matrix
    `Lᴴ * L` for `S(ρ_AB)`), proving `refBudget cliffU cliffU_isUnitary cliffRefWitness < 6075 / 10000`.
-5. **Main D12 separation (`cliffU_quantum_reference_beats_unassisted`,
+5. **Main separation (`cliffU_quantum_reference_beats_unassisted`,
    `cliffU_refAccess_noncommuting_separation`):**
    `refBudget cliffU cliffRefWitness < unassistedPrice cliffU`, beating every unassisted
    mixed state and every classical-`B` state in any basis `V`, and separating `fullRefAlg`
@@ -92,7 +92,7 @@ private theorem hasDerivAt_oddPoly5 (s : ℝ) :
     norm_num
   exact ((ha.add hb).add hc).const_mul 2
 
-/-- Degree-3 Taylor lower bound on `log((1 + t)/(1 - t))` for `t ∈ [0, 1)`. -/
+/-- Degree-five Taylor lower bound on `log((1 + t)/(1 - t))` for `t ∈ [0, 1)`. -/
 theorem log_ratio_lo_le {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
     2 * (t + t ^ 3 / 3 + t ^ 5 / 5) ≤ Real.log ((1 + t) / (1 - t)) := by
   let f : ℝ → ℝ := fun s => Real.log ((1 + s) / (1 - s)) - 2 * (s + s ^ 3 / 3 + s ^ 5 / 5)
@@ -116,7 +116,7 @@ theorem log_ratio_lo_le {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
   norm_num at h0
   linarith
 
-/-- Degree-3 Taylor upper bound on `log((1 + t)/(1 - t))` for `t ∈ [0, 1)`. -/
+/-- Degree-five Taylor polynomial plus a remainder bound for `log((1 + t)/(1 - t))` on `[0, 1)`. -/
 theorem log_ratio_le_hi {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
     Real.log ((1 + t) / (1 - t)) ≤ 2 * (t + t ^ 3 / 3 + t ^ 5 / 5) + 2 * t ^ 7 / (7 * (1 - t ^ 2)) := by
   let f : ℝ → ℝ := fun s =>
@@ -1988,7 +1988,7 @@ theorem cliffU_refBudget_witness_lt :
 
 end WitnessUpperBound
 
-/-! ### Main D12 Quantum-Reference Catalysis Separation -/
+/-! ### Quantum-Reference Catalysis Separation -/
 
 section MainD12
 

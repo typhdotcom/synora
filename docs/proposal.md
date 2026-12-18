@@ -51,11 +51,11 @@ The target is a law for how changing the coupling or reference changes a boundar
 2. **Universal Reference Catalysis & Stratum Transmutation:**
    Track exact budget equations across all three distinct catalyst currencies.
 
-   - **Clock dilation** (`Parallaxis.RepairPrice`) must lift endogenous starvation.
+   - **Clock dilation** (`Parallaxis.RepairPrice`) must lift endogenous starvation. Price the supply of ticks to a live feedback loop. Reindexing a permanently silent clock leaves it silent. Test any proposed disturbance bound on `recipSys`, which distinguishes two full clocks from a pair with the second clock skipping tick zero, yet stabilizes by tick two.
 
-   - **Coprime-modulus catalysis** (`Pege.ChoiceCatalysis`) must realize `3, 4 → 6` on order-192 `(SL(2,3) × C₁₆)/⟨(-I,8)⟩` and strip the pure gauge `gcdField` to reveal `gapField`.
+   - **Coprime-modulus catalysis** (`Pege.ChoiceCatalysis`) must realize `3, 4 → 6` on order-192 `(SL(2,3) × C₁₆)/⟨(-I,8)⟩` and strip the pure gauge `gcdField` to reveal `gapField`. Compare the immune order-192 example in `Pege.ChoiceImmune` on the same face. Both have price 4 and index gcd 2 at modulus 4. Determine what observing the incremental price with modulus 3 adds.
 
-   - **Non-commuting quantum reference `M`** (`diakrisis` App. P). For fixed bases let `P = inf_σ [H(X) + H(Y) − S(σ)]`. Price the assisted experiment by `H(X|B) + H(Y|B) − S(A|B)`. Prove that every abelian reference averages the branch prices and leaves the optimum unchanged. Seek strict improvement over `P` with a finite quantum reference and determine which reference algebras permit it. A Bell pair with complementary qubit measurements pays exactly `log 2` even though both measurement entropies vanish.
+   - **Non-commuting quantum reference `B`** (`diakrisis` App. P). For fixed bases let `P = inf_σ [H(X) + H(Y) − S(σ)]`. Price the assisted experiment by `H(X|B) + H(Y|B) − S(A|B)`. The [quantum certificate](../Synora/QuantumCatalysisCert.lean) gives a strict qubit gain over `P` for the rational reflection. In any fixed reference basis, classical states average the branch prices. With complementary qubit measurements even a Bell pair pays exactly `log 2`. Determine which reference algebras permit a gain for a given pair of measurements, keeping the reference dimension distinct from the protocol memory `M`.
 
      Establish the local gain criterion from Kirkwood–Dirac **dependence** (`KD ≠ p ⊗ q` at a minimizer, Theorem 24). Test global gains beyond that criterion using the Araki–Lieb–Thirring ladder, including `L₆ < P` for `SO(9)₂`. Separate the noncommuting weight mechanism from the maximally mixed double-trine mechanism. Theorem 29 gives restrictions on gains at a level. A gap in a lower bound alone leaves the optimized price undecided.
 
