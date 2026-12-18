@@ -30,10 +30,13 @@ Instantiates the unified `RecoverySystem` framework and Two-Regime Failure Dicho
 
 2. **Propositional Friedman `A`-Translation Recovery (`logicFace`, `logicRecoveryFace`,
    `logicRecoverySystem`, `logical_adjoint_recovery_law`):**
+   - Two-panel recovery face `logicRecoveryFace := ⟨Form ⊕ Unit, Bool⟩`: `.inl φ` queries the
+     `¬¬`-stabilized classical provability shadow `T (¬¬φ)` and `.inr ()` explicitly queries global
+     classical validity (`∀ φ, CProv [] φ → T φ`).
    - Non-constant `RecoverySystem` over arbitrary finitely-axiomatized contexts `Γ : List Form`
-     (`LogTheory`, `LogDatum`, `logObs`, `logRec := Γ ↦ Γ.map (friedman .bot)`), with
-     non-constancy witnessed by `[p₀]` vs. `[p₁]` lifting to `[¬¬p₀] ≠ [¬¬p₁]`
-     (`logicRecoverySystem_nonConstant`).
+     (`LogTheory`, `LogDatum`, `logObs`, `logRec := Γ ↦ Γ.map (friedman .bot)` pinned on every
+     context by `logRec_eq_friedman`), with non-constancy witnessed by `[p₀]` vs. `[p₁]` lifting
+     to `[¬¬p₀] ≠ [¬¬p₁]` (`logicRecoverySystem_nonConstant`).
    - **Regime I (Face-Audible Holonomy, `logic_holonomy_control`):** `CProv []` fails `Commutes`
      at `lem0 = p₀ ∨ ¬p₀` (`¬ FullFaceEquiv` to its Friedman lift `IProv []`), paired with
      Glivenko (`cprov_iff_iprov_dneg`) and `DragRecoverableProtocols` equivalence on `logicFace`.

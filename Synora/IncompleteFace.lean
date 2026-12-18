@@ -32,6 +32,18 @@ Main results (flowing natively through `Synora.FaceEquiv`):
    `BProv P → BProvN P` (`CheckerStack.normalize_iff`); at `lemBot`, single transfer is
    constructively equivalent to `BProvN (BProvN ⊥)` and fails even classically, whereas
    every second transfer commutes constructively (`CheckerStack.transfer_sharp`).
+4. **Two-Panel `RecoverySystem` (`incompleteRecoverySystem`) & Uniqueness (`bRec_least_in_fiber`,
+   `bRec_unique_of_least_in_fiber`, `incomplete_commutes_vs_transfer_obstruction`):**
+   The recovery face `checkerStackRecoveryFace := ⟨{q // IsProvCQuery q} ⊕ Unit, Bool⟩` combines
+   the boxed/`ProvC` panel (`.inl q`) with an explicit global classical-validity query (`.inr ()`:
+   whether `IsClassicalExt T` holds). The canonical pullback `bRec` preserves the `ProvC` panel,
+   returns a constructive `extNat P`, depends only on the `ProvC` panel, and is **uniquely
+   characterized** on every datum as the least theory in its `ProvC`-panel fiber (`bExtNat trueS`
+   on the base fiber, and the unique constructive `extNat P` on every non-base fiber).
+   Furthermore, `incomplete_commutes_vs_transfer_obstruction` proves that global face-reproduction
+   `Commutes (bObs T)` cannot be identified with local sentence transfer `BProvable natEnv (transfer P)`
+   in either direction (`trueS` satisfies `transfer` while `bExtCl trueS` fails `Commutes`;
+   `bExtNat lemBot` satisfies `Commutes` while `lemBot` fails `transfer`).
 -/
 
 @[expose] public section
@@ -291,9 +303,12 @@ noncomputable def bLift
       (Classical.choose_spec (bDatum_exists_nat_of_fst B hB)).1
 
 /-- **Canonical Friedman/CheckerStack pullback `BDatum → BTheory`:**
-depends only on the `ProvC` panel `d.val.1`; selects `natEnv` (`extNat trueS`) on its `ProvC`-face
-fiber and otherwise selects a constructive `extNat P` lifting `d.val.1` (via
-`extCl_iff_extNat_on_provC`). -/
+depends only on the `ProvC` panel `d.val.1`; selects `natEnv` (`extNat trueS`) on the base
+`ProvC`-face fiber (containing `extNat trueS`, `extNat lemBotS`, `extCl trueS`, `extCl lemBotS`)
+and on every non-base fiber selects the unique constructive `extNat P` lifting `d.val.1` (via
+`extCl_iff_extNat_on_provC`). As proved in `bRec_least_in_fiber` and `bRec_unique_of_least_in_fiber`,
+this makes `bRec d` the **unique least theory** in its `ProvC`-panel fiber on every `d : BDatum`,
+completely independent of `Classical.choose`. -/
 noncomputable def bRec (d : BDatum) : BTheory :=
   bLift d.val.1 (let ⟨T, h1, _⟩ := d.property; ⟨T, h1⟩)
 
@@ -732,6 +747,265 @@ theorem incomplete_fiber_multiplicity_control :
     exact ⟨of_decide_eq_true, decide_eq_true⟩
   have hcomm₂ : incompleteRecoverySystem.Commutes (bObs x₂) := by rw [← hobs_eq]; exact hcomm₁
   exact ⟨hne, hfe, hcomm₁, hcomm₂, hrec₁, hrec₂, hlem₂, hnotlem₁⟩
+
+/-! #### Uniqueness of `bRec` as Fiberwise Least Theory & `Commutes` vs. `transfer` Obstruction -/
+
+/-- Every valid recovery payload is a well-typed proposition in `natEnv`. -/
+theorem IsRecoveryPayload.hasType {P : VExpr} (hP : IsRecoveryPayload P) :
+    BDefEq natEnv [] P P (.sort .zero) := by
+  rcases hP with rfl | rfl | rfl | ⟨T, R, rfl⟩
+  · exact trueSTy
+  · exact lemBotTy_nat
+  · exact falseTy (env := bounded natEnv)
+  · exact ProvTy (env := bounded natEnv) T R
+
+private theorem closedN_of_liftN_closedN : ∀ (e : VExpr) (k : Nat),
+    (e.liftN 1 k).ClosedN (k + 1) → e.ClosedN k
+  | .bvar i, k, h => by
+    simp only [VExpr.liftN, VExpr.ClosedN, liftVar] at h ⊢
+    split at h <;> omega
+  | .sort .., _, _ | .const .., _, _ => trivial
+  | .app f a, k, h =>
+    ⟨closedN_of_liftN_closedN f k h.1, closedN_of_liftN_closedN a k h.2⟩
+  | .lam t b, k, h =>
+    ⟨closedN_of_liftN_closedN t k h.1, closedN_of_liftN_closedN b (k + 1) h.2⟩
+  | .forallE t b, k, h =>
+    ⟨closedN_of_liftN_closedN t k h.1, closedN_of_liftN_closedN b (k + 1) h.2⟩
+  | .proj _ _ e, k, h => closedN_of_liftN_closedN e k h
+
+private theorem bprovable_imp_trans {P₁ P₂ Q : VExpr}
+    (hP₁ : BDefEq natEnv [] P₁ P₁ (.sort .zero))
+    (h1 : BProvable natEnv (Obj.imp P₁ P₂))
+    (h2 : BProvable natEnv (Obj.imp P₂ Q)) :
+    BProvable natEnv (Obj.imp P₁ Q) := by
+  obtain ⟨_, he2⟩ := h2
+  have hQ_closed : Q.ClosedN 0 :=
+    closedN_of_liftN_closedN Q 0 (Typing.HasType.closedN (env := bounded natEnv) he2).2.2
+  refine Thm.intro (env := bounded natEnv) hP₁ ?_
+  rw [VExpr.lift, hQ_closed.liftN_eq (Nat.zero_le _)]
+  have hx : Thm (bounded natEnv) [P₁] P₁ := by
+    have h0 := Thm.hyp (env := bounded natEnv) (Γ := [P₁]) .zero
+    have hP1c := (Typing.HasType.closedN (env := bounded natEnv) hP₁).1
+    rw [VExpr.lift, hP1c.liftN_eq (Nat.zero_le _)] at h0
+    exact h0
+  exact (Thm.weak0 (env := bounded natEnv) ⟨_, he2⟩).mp ((Thm.weak0 (env := bounded natEnv) h1).mp hx)
+
+private theorem bprovable_imp_weaken_trueS {P Q : VExpr}
+    (hP : BDefEq natEnv [] P P (.sort .zero))
+    (h : BProvable natEnv (Obj.imp trueS Q)) :
+    BProvable natEnv (Obj.imp P Q) := by
+  have h1 : BProvable natEnv (Obj.imp P trueS) :=
+    Thm.mp (env := bounded natEnv) (imp_k1 (env := bounded natEnv) trueSTy hP) bprovable_nat_trueS
+  exact bprovable_imp_trans hP h1 h
+
+private theorem bprovable_nat_provC_one_imp_falseS :
+    BProvable natEnv (Obj.imp (ProvC (PR.num 1) falseS) falseS) := by
+  refine Thm.intro (env := bounded natEnv)
+    (ProvTy (env := bounded natEnv) (PR.num 1) falseS) ?_
+  have hfl : falseS.lift = falseS := rfl
+  rw [hfl]
+  have hp : Thm (bounded natEnv) [ProvC (PR.num 1) falseS] (ProvC (PR.num 1) falseS) := by
+    have h0 := Thm.hyp (env := bounded natEnv) (Γ := [ProvC (PR.num 1) falseS]) .zero
+    have hc := (Typing.HasType.closedN (env := bounded natEnv)
+      (ProvTy (env := bounded natEnv) (PR.num 1) falseS)).1
+    rw [VExpr.lift, hc.liftN_eq (Nat.zero_le _)] at h0
+    exact h0
+  have hP_ty : (bounded natEnv).HasType [nat, ProvC (PR.num 1) falseS]
+      (prf (PR.num 1) (numT (encExpr falseS)) (.bvar 0) =ₒ zero) (.sort .zero) := by
+    unfold prf; otype
+  have hfl_ty : (bounded natEnv).HasType [ProvC (PR.num 1) falseS] falseS (.sort .zero) :=
+    closedTy (falseTy (env := bounded natEnv))
+  refine Thm.exEHT (env := bounded natEnv) hP_ty hfl_ty hp fun _ hk => ?_
+  have hev : prf (PR.num 1) (numT (encExpr falseS)) (.bvar 0) = S zero := by
+    unfold prf
+    exact ev_num _ 1
+  have h10 : Thm (bounded natEnv)
+      [(prf (PR.num 1) (numT (encExpr falseS)) (.bvar 0) =ₒ zero).lift, nat,
+        ProvC (PR.num 1) falseS]
+      (EqN (S zero) zero) := by
+    have hlift : (prf (PR.num 1) (numT (encExpr falseS)) (.bvar 0) =ₒ zero).lift =
+        EqN (S zero) zero := by
+      rw [hev]; rfl
+    rw [← hlift]
+    exact hk
+  exact (succ_ne_zero (env := bounded natEnv) Obj.zeroTy).mp h10
+
+private theorem provC_panel_lemBot_eq_trueS :
+    (fun q : {q : checkerStackFace.Q // IsProvCQuery q} => extNat CheckerStack.lemBot q.1) =
+    (fun q : {q : checkerStackFace.Q // IsProvCQuery q} => extNat trueS q.1) := by
+  have hfe := incomplete_fiber_multiplicity_control.2.1
+  have hobs := (checkerStackRecoveryFaceEquiv_iff_bObs_eq _ _).mp hfe
+  exact (congrArg (fun d => d.val.1) hobs).symm
+
+/-- `bRec d` always returns a constructive extension `extNat P` for a valid payload `P`. -/
+theorem bRec_returns_extNat (d : BDatum) :
+    ∃ P : VExpr, IsRecoveryPayload P ∧ (bRec d).val = extNat P := by
+  have hB : ∃ T : BTheory, d.val.1 = fun q => T.val q.1 :=
+    let ⟨T, h1, _⟩ := d.property; ⟨T, h1⟩
+  unfold bRec bLift
+  by_cases h : d.val.1 = (fun q : {q : checkerStackFace.Q // IsProvCQuery q} => extNat trueS q.1)
+  · simp only [h, ↓reduceIte]
+    exact ⟨trueS, isRecoveryPayload_trueS, rfl⟩
+  · simp only [h, ↓reduceIte]
+    exact ⟨Classical.choose (bDatum_exists_nat_of_fst d.val.1 hB),
+      (Classical.choose_spec (bDatum_exists_nat_of_fst d.val.1 hB)).1, rfl⟩
+
+/-- **Fiberwise Least-Theory Characterization of `bRec`:**
+On *every* datum `d : BDatum` (both on the base `natEnv` fiber and on every non-base fiber),
+`bRec d` preserves the `ProvC` panel AND is the least theory in its `ProvC`-panel fiber:
+every `T : BTheory` sharing the `ProvC` panel `d.val.1` contains `(bRec d).val` on all queries
+(including unboxed queries). -/
+theorem bRec_least_in_fiber (d : BDatum) :
+    (bObs (bRec d)).val.1 = d.val.1 ∧
+    ∀ T : BTheory, (bObs T).val.1 = d.val.1 →
+      ∀ q : checkerStackFace.Q, (bRec d).val q → T.val q := by
+  refine ⟨bObs_bRec_fst d, fun T hT q hq => ?_⟩
+  rcases T with ⟨Tval, P, hP, rfl | rfl⟩
+  · -- `T = extNat P`
+    by_cases hbase : d.val.1 = (fun qb : {q : checkerStackFace.Q // IsProvCQuery q} => extNat trueS qb.1)
+    · have hrec_eq : bRec d = bExtNat trueS isRecoveryPayload_trueS := by
+        unfold bRec bLift; simp [hbase]
+      rw [hrec_eq] at hq
+      exact bprovable_imp_weaken_trueS hP.hasType hq
+    · obtain ⟨P₀, hP₀, hrec_val⟩ := bRec_returns_extNat d
+      have hpanel₀ : (fun qb : {q : checkerStackFace.Q // IsProvCQuery q} => extNat P₀ qb.1) =
+          d.val.1 := by
+        have hf := bObs_bRec_fst d
+        simpa only [bObs, hrec_val] using hf
+      have hpanel_eq :
+          (fun qb : {q : checkerStackFace.Q // IsProvCQuery q} => extNat P₀ qb.1) =
+          (fun qb : {q : checkerStackFace.Q // IsProvCQuery q} => extNat P qb.1) :=
+        hpanel₀.trans hT.symm
+      rw [hrec_val] at hq
+      rcases hP₀ with rfl | rfl | rfl | ⟨T₀, R₀, rfl⟩
+      · exact False.elim (hbase hpanel₀.symm)
+      · exact False.elim (hbase (provC_panel_lemBot_eq_trueS.symm.trans hpanel₀).symm)
+      · -- `P₀ = falseS`
+        rcases hP with rfl | rfl | rfl | ⟨T₁, R₁, rfl⟩
+        · exact False.elim (hbase hT.symm)
+        · exact False.elim (hbase (provC_panel_lemBot_eq_trueS.symm.trans hT).symm)
+        · exact hq
+        · let qBot : {q : checkerStackFace.Q // IsProvCQuery q} :=
+            ⟨([], ProvC (PR.num 1) falseS), Or.inr ⟨PR.num 1, falseS, rfl⟩⟩
+          have hbot0 : extNat falseS qBot.1 :=
+            imp_efq (env := bounded natEnv) (ProvTy (env := bounded natEnv) (PR.num 1) falseS)
+          have hbot1 : extNat (ProvC T₁ R₁) qBot.1 := (congrFun hpanel_eq qBot).mp hbot0
+          have himp_f : BProvable natEnv (Obj.imp (ProvC T₁ R₁) falseS) :=
+            bprovable_imp_trans (ProvTy (env := bounded natEnv) T₁ R₁) hbot1
+              bprovable_nat_provC_one_imp_falseS
+          exact bprovable_imp_trans (ProvTy (env := bounded natEnv) T₁ R₁) himp_f hq
+      · -- `P₀ = ProvC T₀ R₀`
+        rcases hP with rfl | rfl | rfl | ⟨T₁, R₁, rfl⟩
+        · exact False.elim (hbase hT.symm)
+        · exact False.elim (hbase (provC_panel_lemBot_eq_trueS.symm.trans hT).symm)
+        · have himp : BProvable natEnv (Obj.imp falseS (ProvC T₀ R₀)) :=
+            imp_efq (env := bounded natEnv) (ProvTy (env := bounded natEnv) T₀ R₀)
+          exact bprovable_imp_trans (falseTy (env := bounded natEnv)) himp hq
+        · let q0 : {q : checkerStackFace.Q // IsProvCQuery q} :=
+            ⟨([], ProvC T₀ R₀), Or.inr ⟨T₀, R₀, rfl⟩⟩
+          have hid : extNat (ProvC T₀ R₀) q0.1 :=
+            Thm.introH (env := bounded natEnv) (ProvTy (env := bounded natEnv) T₀ R₀) id
+          have himp : BProvable natEnv (Obj.imp (ProvC T₁ R₁) (ProvC T₀ R₀)) :=
+            (congrFun hpanel_eq q0).mp hid
+          exact bprovable_imp_trans (ProvTy (env := bounded natEnv) T₁ R₁) himp hq
+  · -- `T = extCl P`: reduce to `extNat P` via `extCl_iff_extNat_on_provC` + `natEnv ≤ clEnv`
+    have hpanel_nat : (bObs (bExtNat P hP)).val.1 = d.val.1 := by
+      have h1 : (fun qb : {q : checkerStackFace.Q // IsProvCQuery q} => extNat P qb.1) =
+          (fun qb : {q : checkerStackFace.Q // IsProvCQuery q} => extCl P qb.1) := by
+        funext qb
+        exact propext (extCl_iff_extNat_on_provC hP qb.property).symm
+      exact h1.trans hT
+    have hnat_q : extNat P q := by
+      -- apply the constructive case proved above
+      by_cases hbase : d.val.1 = (fun qb : {q : checkerStackFace.Q // IsProvCQuery q} => extNat trueS qb.1)
+      · have hrec_eq : bRec d = bExtNat trueS isRecoveryPayload_trueS := by
+          unfold bRec bLift; simp [hbase]
+        rw [hrec_eq] at hq
+        exact bprovable_imp_weaken_trueS hP.hasType hq
+      · obtain ⟨P₀, hP₀, hrec_val⟩ := bRec_returns_extNat d
+        have hpanel₀ : (fun qb : {q : checkerStackFace.Q // IsProvCQuery q} => extNat P₀ qb.1) =
+            d.val.1 := by
+          have hf := bObs_bRec_fst d
+          simpa only [bObs, hrec_val] using hf
+        have hpanel_eq :
+            (fun qb : {q : checkerStackFace.Q // IsProvCQuery q} => extNat P₀ qb.1) =
+            (fun qb : {q : checkerStackFace.Q // IsProvCQuery q} => extNat P qb.1) :=
+          hpanel₀.trans hpanel_nat.symm
+        rw [hrec_val] at hq
+        rcases hP₀ with rfl | rfl | rfl | ⟨T₀, R₀, rfl⟩
+        · exact False.elim (hbase hpanel₀.symm)
+        · exact False.elim (hbase (provC_panel_lemBot_eq_trueS.symm.trans hpanel₀).symm)
+        · rcases hP with rfl | rfl | rfl | ⟨T₁, R₁, rfl⟩
+          · exact False.elim (hbase hpanel_nat.symm)
+          · exact False.elim (hbase (provC_panel_lemBot_eq_trueS.symm.trans hpanel_nat).symm)
+          · exact hq
+          · let qBot : {q : checkerStackFace.Q // IsProvCQuery q} :=
+              ⟨([], ProvC (PR.num 1) falseS), Or.inr ⟨PR.num 1, falseS, rfl⟩⟩
+            have hbot0 : extNat falseS qBot.1 :=
+              imp_efq (env := bounded natEnv) (ProvTy (env := bounded natEnv) (PR.num 1) falseS)
+            have hbot1 : extNat (ProvC T₁ R₁) qBot.1 := (congrFun hpanel_eq qBot).mp hbot0
+            have himp_f : BProvable natEnv (Obj.imp (ProvC T₁ R₁) falseS) :=
+              bprovable_imp_trans (ProvTy (env := bounded natEnv) T₁ R₁) hbot1
+                bprovable_nat_provC_one_imp_falseS
+            exact bprovable_imp_trans (ProvTy (env := bounded natEnv) T₁ R₁) himp_f hq
+        · rcases hP with rfl | rfl | rfl | ⟨T₁, R₁, rfl⟩
+          · exact False.elim (hbase hpanel_nat.symm)
+          · exact False.elim (hbase (provC_panel_lemBot_eq_trueS.symm.trans hpanel_nat).symm)
+          · have himp : BProvable natEnv (Obj.imp falseS (ProvC T₀ R₀)) :=
+              imp_efq (env := bounded natEnv) (ProvTy (env := bounded natEnv) T₀ R₀)
+            exact bprovable_imp_trans (falseTy (env := bounded natEnv)) himp hq
+          · let q0 : {q : checkerStackFace.Q // IsProvCQuery q} :=
+              ⟨([], ProvC T₀ R₀), Or.inr ⟨T₀, R₀, rfl⟩⟩
+            have hid : extNat (ProvC T₀ R₀) q0.1 :=
+              Thm.introH (env := bounded natEnv) (ProvTy (env := bounded natEnv) T₀ R₀) id
+            have himp : BProvable natEnv (Obj.imp (ProvC T₁ R₁) (ProvC T₀ R₀)) :=
+              (congrFun hpanel_eq q0).mp hid
+            exact bprovable_imp_trans (ProvTy (env := bounded natEnv) T₁ R₁) himp hq
+    exact bprovable_nat_to_cl hnat_q
+
+/-- **Uniqueness of `bRec`:** any recovery map `rec : BDatum → BTheory` that preserves the `ProvC`
+panel and selects a least theory in its `ProvC`-panel fiber coincides identically with `bRec`
+(eliminating any dependence on `Classical.choose` in `bLift`). -/
+theorem bRec_unique_of_least_in_fiber (rec : BDatum → BTheory)
+    (hpanel : ∀ d : BDatum, (bObs (rec d)).val.1 = d.val.1)
+    (hleast : ∀ (d : BDatum) (T : BTheory), (bObs T).val.1 = d.val.1 →
+      ∀ q : checkerStackFace.Q, (rec d).val q → T.val q) :
+    ∀ d : BDatum, rec d = bRec d := by
+  intro d
+  apply Subtype.ext
+  funext q
+  exact propext
+    ⟨hleast d (bRec d) (bObs_bRec_fst d) q,
+     (bRec_least_in_fiber d).2 (rec d) (hpanel d) q⟩
+
+/-- **Exact Two-Way Obstruction Between Native `Commutes` and Checker `transfer`:**
+Global face-reproduction (`incompleteRecoverySystem.Commutes (bObs T)`, governed by the `.inr ()`
+classical-validity panel `IsClassicalExt`) cannot be identified with local mixed-stack transfer
+(`BProvable natEnv (CheckerStack.transfer P)`) in either direction:
+1. At `P = trueS`, `BProvable natEnv (transfer trueS)` holds, yet `bExtCl trueS` fails `Commutes`
+   (witnessed by unboxed `lemBot`).
+2. At `P = lemBot`, `bExtNat lemBot` satisfies `Commutes` (neither `natEnv` nor `natEnv + lemBot`
+   satisfies `IsClassicalExt`), yet `transfer lemBot` fails in both `natEnv` and `clEnv`. -/
+theorem incomplete_commutes_vs_transfer_obstruction :
+    BProvable natEnv (CheckerStack.transfer trueS) ∧
+    ¬ incompleteRecoverySystem.Commutes (bObs (bExtCl trueS isRecoveryPayload_trueS)) ∧
+    incompleteRecoverySystem.Commutes (bObs (bExtNat CheckerStack.lemBot isRecoveryPayload_lemBot)) ∧
+    ¬ BProvable natEnv (CheckerStack.transfer CheckerStack.lemBot) ∧
+    ¬ BProvable clEnv (CheckerStack.transfer CheckerStack.lemBot) := by
+  have htr_true : BProvable natEnv (CheckerStack.transfer trueS) := by
+    obtain ⟨k, hk⟩ := bchkNum_complete natEnv_tables bprovable_nat_trueS
+    have hboxN : BProvable natEnv (BProvN trueS) :=
+      provC_of_witness (env := bounded natEnv) (bchkT_computes natT) hk
+    exact Thm.mp (env := bounded natEnv)
+      (imp_k1 (env := bounded natEnv)
+        (ProvTy (env := bounded natEnv) (bchkT natT) trueS)
+        (ProvTy (env := bounded natEnv) (bchkT clT) trueS)) hboxN
+  have hnot_cl_tr : ¬ BProvable clEnv (CheckerStack.transfer CheckerStack.lemBot) :=
+    CheckerStack.transfer_sharp.1
+  have hnot_nat_tr : ¬ BProvable natEnv (CheckerStack.transfer CheckerStack.lemBot) :=
+    fun h => hnot_cl_tr (bprovable_nat_to_cl h)
+  exact ⟨htr_true, incomplete_holonomy_control.2.1,
+    incomplete_fiber_multiplicity_control.2.2.2.1, hnot_nat_tr, hnot_cl_tr⟩
 
 end IncompleteFace
 end Synora

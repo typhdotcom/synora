@@ -330,11 +330,15 @@ theorem hopf_all_n_local_gauge_and_swap_horizon :
    recover (compare ρ) = ρ` and `FullFaceEquiv ↔ IsStarNormal`, Regime I control at `Models.wState`,
    and Regime II control at `diagonalEmbed Models.indep` vs. `diagonalEmbed Models.corr`
    (`FullFaceEquiv`, star-normal, `recover ∘ compare` returns `indep`, `cmi` differs).
-3. **Propositional Friedman (`logicRecoveryFace` & `logicFace`):** non-constant `RecoverySystem`
-   over arbitrary contexts `Γ : List Form` (`[p₀]` vs. `[p₁]` lift to `[¬¬p₀] ≠ [¬¬p₁]`),
-   Regime I control at `CProv []` / `lem0`, Regime II control at `[¬¬p₀]` vs. `[p₀]`
-   (`FullFaceEquiv`, distinct `IProv` theories, Friedman pullback returns `[¬¬p₀]` for both),
-   plus Glivenko and `DragRecoverableProtocols` equivalence on `logicFace`. -/
+3. **Propositional Friedman (`logicRecoveryFace` & `logicFace`):** two-panel recovery face
+   `⟨Form ⊕ Unit, Bool⟩` (`.inl φ`: `¬¬`-stabilized classical shadow; `.inr ()`: explicit global
+   classical-validity query `∀ φ, CProv [] φ → T φ`), non-constant `RecoverySystem` over arbitrary
+   contexts `Γ : List Form` with `rec` pinned on **every** context to the Friedman lift
+   `Γ ↦ Γ.map (friedman .bot)` (eliminating lookup-table cheats), `[p₀]` vs. `[p₁]` lifting to
+   `[¬¬p₀] ≠ [¬¬p₁]`, Regime I control at `CProv []` / `lem0` (`rec (logObs (logCTheory [])) =
+   logITheory []`), Regime II control at `[¬¬p₀]` vs. `[p₀]` (`FullFaceEquiv`, distinct `IProv`
+   theories, Friedman pullback returns `[¬¬p₀]` for both), plus Glivenko and
+   `DragRecoverableProtocols` equivalence on `logicFace`. -/
 theorem unified_petz_and_friedman_adjoint_recovery :
     (∀ {F : Face} {C : ProtocolClass F} (R : RecoverySystem F C),
       (∀ x : R.S, R.Commutes (R.obs x) ↔ FaceEquiv C (R.sys (R.recover (R.obs x))) (R.sys x)) ∧
@@ -430,12 +434,31 @@ theorem unified_petz_and_friedman_adjoint_recovery :
       ¬ FullFaceEquiv
         (AdjointRecovery.logicFaceSystem (AdjointRecovery.IProv []))
         (AdjointRecovery.logicFaceSystem (AdjointRecovery.CProv []))) ∧
-    (∃ rec : AdjointRecovery.LogDatum → AdjointRecovery.LogTheory,
-      ∃ Comm : AdjointRecovery.LogDatum → Prop,
-        (∀ T₁ T₂, FullFaceEquiv (AdjointRecovery.logicRecoveryFaceSystem T₁)
-            (AdjointRecovery.logicRecoveryFaceSystem T₂) ↔
-          AdjointRecovery.logObs T₁ = AdjointRecovery.logObs T₂) ∧
-        (∀ d, Comm d ↔ AdjointRecovery.logObs (rec d) = d) ∧
+    (∃ (rec : AdjointRecovery.LogDatum → AdjointRecovery.LogTheory)
+       (Comm : AdjointRecovery.LogDatum → Prop)
+       (hfaith : ∀ T₁ T₂, FullFaceEquiv (AdjointRecovery.logicRecoveryFaceSystem T₁)
+           (AdjointRecovery.logicRecoveryFaceSystem T₂) ↔
+         AdjointRecovery.logObs T₁ = AdjointRecovery.logObs T₂)
+       (hcomm : ∀ d, Comm d ↔ AdjointRecovery.logObs (rec d) = d),
+        let R : RecoverySystem AdjointRecovery.logicRecoveryFace
+            (AllProtocols AdjointRecovery.logicRecoveryFace) :=
+          { S := AdjointRecovery.LogTheory
+            O := AdjointRecovery.LogDatum
+            sys := AdjointRecovery.logicRecoveryFaceSystem
+            obs := AdjointRecovery.logObs
+            faithful := hfaith
+            recover := rec
+            Commutes := Comm
+            commutes_iff_reproduces := hcomm }
+        (∀ (d : AdjointRecovery.LogDatum) (Γ : List AdjointRecovery.Form),
+          d.val.1 = AdjointRecovery.CProv Γ →
+          rec d = AdjointRecovery.logITheory (Γ.map (AdjointRecovery.friedman .bot))) ∧
+        (∀ Γ : List AdjointRecovery.Form,
+          rec (AdjointRecovery.logObs (AdjointRecovery.logITheory Γ)) =
+            AdjointRecovery.logITheory (Γ.map (AdjointRecovery.friedman .bot)) ∧
+          rec (AdjointRecovery.logObs (AdjointRecovery.logCTheory Γ)) =
+            AdjointRecovery.logITheory (Γ.map (AdjointRecovery.friedman .bot))) ∧
+        R.NonConstant ∧
         (let p0 := AdjointRecovery.logITheory [AdjointRecovery.Form.atom 0]
          let p1 := AdjointRecovery.logITheory [AdjointRecovery.Form.atom 1]
          let dneg0 := AdjointRecovery.logITheory [(AdjointRecovery.Form.atom 0).neg.neg]
@@ -445,6 +468,7 @@ theorem unified_petz_and_friedman_adjoint_recovery :
          rec (AdjointRecovery.logObs p0) = dneg0 ∧
          rec (AdjointRecovery.logObs p1) = dneg1 ∧
          dneg0 ≠ dneg1 ∧
+         rec (AdjointRecovery.logObs cl0) = AdjointRecovery.logITheory [] ∧
          ¬ Comm (AdjointRecovery.logObs cl0) ∧
          ¬ FullFaceEquiv (AdjointRecovery.logicRecoveryFaceSystem (rec (AdjointRecovery.logObs cl0)))
              (AdjointRecovery.logicRecoveryFaceSystem cl0) ∧
@@ -650,7 +674,16 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
 3. Internally, mixed stack normalization above `P` is equivalent to constructive transfer
    `BProv P → BProvN P`; single transfer at `lemBot` is constructively equivalent to
    `BProvN (BProvN ⊥)` and fails even classically, while two transfers always commute
-   constructively. -/
+   constructively.
+4. On the two-panel recovery face `checkerStackRecoveryFace := ⟨{q // IsProvCQuery q} ⊕ Unit, Bool⟩`
+   (`.inl q`: boxed/`ProvC` checker-stack panel; `.inr ()`: explicit global classical-validity
+   query `IsClassicalExt`), the pinned `RecoverySystem` selects a constructive extension
+   preserving and depending only on the `ProvC` panel that is uniquely determined as the least
+   theory in every `ProvC`-panel fiber (`rec (bObs xCl) = xNat`), exhibits non-constancy (`trueS`
+   vs. `BProvN falseS`), Regime I (`clEnv`), Regime II (`natEnv` vs. `natEnv + lemBot`), and
+   proves the two-way obstruction between global `Commutes` and local `transfer` (`transfer trueS`
+   holds while `clEnv` fails `Commutes`; `natEnv + lemBot` satisfies `Commutes` while
+   `transfer lemBot` fails). -/
 theorem incomplete_checker_stack_face_recovery :
     let wrap : VExpr → Bool → VExpr := fun P b => ProvC (bchkT (if b then clT else natT)) P
     let bStack : List Bool → VExpr → VExpr := fun w P => w.foldl wrap P
@@ -700,6 +733,14 @@ theorem incomplete_checker_stack_face_recovery :
        let xLem : IncompleteFace.BTheory :=
          IncompleteFace.bExtNat IncompleteFace.lemBotS (Or.inr (Or.inl rfl))
        R.NonConstant ∧
+       (∀ d : IncompleteFace.BDatum, (IncompleteFace.bObs (rec d)).val.1 = d.val.1) ∧
+       (∀ d : IncompleteFace.BDatum,
+         ∃ P : VExpr, IncompleteFace.IsRecoveryPayload P ∧ (rec d).val = IncompleteFace.extNat P) ∧
+       (∀ d₁ d₂ : IncompleteFace.BDatum, d₁.val.1 = d₂.val.1 → rec d₁ = rec d₂) ∧
+       (∀ (d : IncompleteFace.BDatum) (T : IncompleteFace.BTheory),
+         (IncompleteFace.bObs T).val.1 = d.val.1 →
+         ∀ q : IncompleteFace.checkerStackFace.Q, (rec d).val q → T.val q) ∧
+       rec (IncompleteFace.bObs xCl) = xNat ∧
        Comm (IncompleteFace.bObs xNat) ∧
        Comm (IncompleteFace.bObs (rec (IncompleteFace.bObs xBox))) ∧
        rec (IncompleteFace.bObs xNat) ≠ rec (IncompleteFace.bObs xBox) ∧
@@ -714,7 +755,9 @@ theorem incomplete_checker_stack_face_recovery :
        rec (IncompleteFace.bObs xNat) = xNat ∧
        rec (IncompleteFace.bObs xLem) = xNat ∧
        xLem.val ([], lemBot) ∧
-       ¬ xNat.val ([], lemBot)) := by
+       ¬ xNat.val ([], lemBot) ∧
+       BProvable natEnv (transfer IncompleteFace.trueS) ∧
+       ¬ BProvable natEnv (transfer lemBot)) := by
   sorry
 
 end Headline

@@ -449,12 +449,31 @@ theorem unified_petz_and_friedman_adjoint_recovery :
       ¬ FullFaceEquiv
         (AdjointRecovery.logicFaceSystem (AdjointRecovery.IProv []))
         (AdjointRecovery.logicFaceSystem (AdjointRecovery.CProv []))) ∧
-    (∃ rec : AdjointRecovery.LogDatum → AdjointRecovery.LogTheory,
-      ∃ Comm : AdjointRecovery.LogDatum → Prop,
-        (∀ T₁ T₂, FullFaceEquiv (AdjointRecovery.logicRecoveryFaceSystem T₁)
-            (AdjointRecovery.logicRecoveryFaceSystem T₂) ↔
-          AdjointRecovery.logObs T₁ = AdjointRecovery.logObs T₂) ∧
-        (∀ d, Comm d ↔ AdjointRecovery.logObs (rec d) = d) ∧
+    (∃ (rec : AdjointRecovery.LogDatum → AdjointRecovery.LogTheory)
+       (Comm : AdjointRecovery.LogDatum → Prop)
+       (hfaith : ∀ T₁ T₂, FullFaceEquiv (AdjointRecovery.logicRecoveryFaceSystem T₁)
+           (AdjointRecovery.logicRecoveryFaceSystem T₂) ↔
+         AdjointRecovery.logObs T₁ = AdjointRecovery.logObs T₂)
+       (hcomm : ∀ d, Comm d ↔ AdjointRecovery.logObs (rec d) = d),
+        let R : RecoverySystem AdjointRecovery.logicRecoveryFace
+            (AllProtocols AdjointRecovery.logicRecoveryFace) :=
+          { S := AdjointRecovery.LogTheory
+            O := AdjointRecovery.LogDatum
+            sys := AdjointRecovery.logicRecoveryFaceSystem
+            obs := AdjointRecovery.logObs
+            faithful := hfaith
+            recover := rec
+            Commutes := Comm
+            commutes_iff_reproduces := hcomm }
+        (∀ (d : AdjointRecovery.LogDatum) (Γ : List AdjointRecovery.Form),
+          d.val.1 = AdjointRecovery.CProv Γ →
+          rec d = AdjointRecovery.logITheory (Γ.map (AdjointRecovery.friedman .bot))) ∧
+        (∀ Γ : List AdjointRecovery.Form,
+          rec (AdjointRecovery.logObs (AdjointRecovery.logITheory Γ)) =
+            AdjointRecovery.logITheory (Γ.map (AdjointRecovery.friedman .bot)) ∧
+          rec (AdjointRecovery.logObs (AdjointRecovery.logCTheory Γ)) =
+            AdjointRecovery.logITheory (Γ.map (AdjointRecovery.friedman .bot))) ∧
+        R.NonConstant ∧
         (let p0 := AdjointRecovery.logITheory [AdjointRecovery.Form.atom 0]
          let p1 := AdjointRecovery.logITheory [AdjointRecovery.Form.atom 1]
          let dneg0 := AdjointRecovery.logITheory [(AdjointRecovery.Form.atom 0).neg.neg]
@@ -464,6 +483,7 @@ theorem unified_petz_and_friedman_adjoint_recovery :
          rec (AdjointRecovery.logObs p0) = dneg0 ∧
          rec (AdjointRecovery.logObs p1) = dneg1 ∧
          dneg0 ≠ dneg1 ∧
+         rec (AdjointRecovery.logObs cl0) = AdjointRecovery.logITheory [] ∧
          ¬ Comm (AdjointRecovery.logObs cl0) ∧
          ¬ FullFaceEquiv (AdjointRecovery.logicRecoveryFaceSystem (rec (AdjointRecovery.logObs cl0)))
              (AdjointRecovery.logicRecoveryFaceSystem cl0) ∧
@@ -492,9 +512,13 @@ theorem unified_petz_and_friedman_adjoint_recovery :
   · refine ⟨AdjointRecovery.logRec, AdjointRecovery.logicRecoverySystem.Commutes,
       AdjointRecovery.logicRecoveryFaceEquiv_iff_logObs_eq,
       AdjointRecovery.logicRecoverySystem.commutes_iff_reproduces,
+      AdjointRecovery.logRec_eq_friedman,
+      fun Γ => ⟨AdjointRecovery.logRec_eq_friedman _ Γ (AdjointRecovery.logObs_logITheory Γ),
+        AdjointRecovery.logRec_eq_friedman _ Γ (AdjointRecovery.logObs_logCTheory Γ)⟩,
+      hnc.1,
       AdjointRecovery.logicRecoverySystem_commutes_atom 0,
       AdjointRecovery.logicRecoverySystem_commutes_atom 1,
-      hnc.2.1, hnc.2.2.1, hnc.2.2.2,
+      hnc.2.1, hnc.2.2.1, hnc.2.2.2, hhol.1,
       hhol.2.1, hhol.2.2, hfib.1, hfib.2.2.1, hfib.2.2.2.1, hfib.2.2.2.2.2.1,
       hfib.2.2.2.2.2.2.2.1, hfib.2.2.2.2.2.2.2.2⟩
 
@@ -773,6 +797,14 @@ theorem incomplete_checker_stack_face_recovery :
        let xLem : IncompleteFace.BTheory :=
          IncompleteFace.bExtNat IncompleteFace.lemBotS (Or.inr (Or.inl rfl))
        R.NonConstant ∧
+       (∀ d : IncompleteFace.BDatum, (IncompleteFace.bObs (rec d)).val.1 = d.val.1) ∧
+       (∀ d : IncompleteFace.BDatum,
+         ∃ P : VExpr, IncompleteFace.IsRecoveryPayload P ∧ (rec d).val = IncompleteFace.extNat P) ∧
+       (∀ d₁ d₂ : IncompleteFace.BDatum, d₁.val.1 = d₂.val.1 → rec d₁ = rec d₂) ∧
+       (∀ (d : IncompleteFace.BDatum) (T : IncompleteFace.BTheory),
+         (IncompleteFace.bObs T).val.1 = d.val.1 →
+         ∀ q : IncompleteFace.checkerStackFace.Q, (rec d).val q → T.val q) ∧
+       rec (IncompleteFace.bObs xCl) = xNat ∧
        Comm (IncompleteFace.bObs xNat) ∧
        Comm (IncompleteFace.bObs (rec (IncompleteFace.bObs xBox))) ∧
        rec (IncompleteFace.bObs xNat) ≠ rec (IncompleteFace.bObs xBox) ∧
@@ -787,7 +819,9 @@ theorem incomplete_checker_stack_face_recovery :
        rec (IncompleteFace.bObs xNat) = xNat ∧
        rec (IncompleteFace.bObs xLem) = xNat ∧
        xLem.val ([], lemBot) ∧
-       ¬ xNat.val ([], lemBot)) := by
+       ¬ xNat.val ([], lemBot) ∧
+       BProvable natEnv (transfer IncompleteFace.trueS) ∧
+       ¬ BProvable natEnv (transfer lemBot)) := by
   have hiter : ∀ (n : Nat) (P : VExpr),
       Nat.rec P (fun _ Q => ProvC (bchkT natT) Q) n = iterBProvN n P := fun n P => by
     induction n with
@@ -801,6 +835,7 @@ theorem incomplete_checker_stack_face_recovery :
   · have hnc := IncompleteFace.incompleteRecoverySystem_nonConstant
     have hhol := IncompleteFace.incomplete_holonomy_control
     have hfib := IncompleteFace.incomplete_fiber_multiplicity_control
+    have hobs_tr := IncompleteFace.incomplete_commutes_vs_transfer_obstruction
     have hbox_idem :
         IncompleteFace.bRec (IncompleteFace.bObs
           (IncompleteFace.bRec (IncompleteFace.bObs
@@ -813,9 +848,12 @@ theorem incomplete_checker_stack_face_recovery :
     refine ⟨IncompleteFace.bRec, IncompleteFace.incompleteRecoverySystem.Commutes,
       IncompleteFace.checkerStackRecoveryFaceEquiv_iff_bObs_eq,
       IncompleteFace.incompleteRecoverySystem.commutes_iff_reproduces,
-      hnc.1, hnc.2.1, hnc.2.2.1, ?_,
+      hnc.1, IncompleteFace.bObs_bRec_fst, IncompleteFace.bRec_returns_extNat,
+      fun _ _ h => IncompleteFace.bRec_eq_of_fst_eq h,
+      fun d => (IncompleteFace.bRec_least_in_fiber d).2,
+      hhol.1, hnc.2.1, hnc.2.2.1, ?_,
       hhol.2.1, hhol.2.2, hfib.1, hfib.2.1, hfib.2.2.2.1, hfib.2.2.2.2.1, hfib.2.2.2.2.2.1,
-      hfib.2.2.2.2.2.2.1, hfib.2.2.2.2.2.2.2⟩
+      hfib.2.2.2.2.2.2.1, hfib.2.2.2.2.2.2.2, hobs_tr.1, hobs_tr.2.2.2.1⟩
     have hne := hnc.2.2.2
     rw [hbox_idem] at hne
     exact hne
