@@ -8,44 +8,40 @@ public import Synora.Face
 public import Synora.LogicDefs
 
 /-!
-# Unified Adjoint-Recovery Law across `Synora.Face`
+# Unified Adjoint-Recovery Law across `Synora.Face` (`petzRecoverySystem` & `logicRecoverySystem`)
 
-Unifies two non-commuting adjoint-reversal theorems as native `FaceSystem`s over
-`R₀(M) ⇌ F ⇌ U`:
+Instantiates the unified `RecoverySystem` framework and Two-Regime Failure Dichotomy from
+`Synora.Face` across two non-constant, parallel adjoint-reversal domains:
 
-1. **Quantum Petz Recovery (`petzFace`, `petzFaceSystem`, `quantum_adjoint_recovery_law`):**
-   - For a tripartite quantum state `ρ : Density (ιA × ιB × ιC)`, `petzFace` exposes both
-     marginal tomography panels (`AB` and `BC`) across `F`.
-   - Operational equivalence `FullFaceEquiv` across `petzFace` coincides exactly with
-     `Anamnesis.compare ρ₁ = Anamnesis.compare ρ₂` (`petzFaceEquiv_iff_compare_eq`).
-   - Petz reconstruction `recover (compare ρ)` is operationally face-equivalent to `ρ`
-     across `petzFace` **if and only if** the recovery operator `Theta (compare ρ)` is
-     star-normal (`petzFaceEquiv_recover_iff_isStarNormal`), i.e. drag-reversal commutes.
-   - Exact lossless recovery `recover (compare ρ) = ρ` holds iff `Markov ρ` iff `cmi ρ = 0`
-     (`quantum_adjoint_recovery_law`), witnessed positively by `Anamnesis.Models.indep` and
-     negatively by `Anamnesis.Models.wState` (where `0 < cmi wState`, `Theta` fails normality,
-     and `recover (compare wState)` is strictly separated from `wState` across `petzFace`).
+1. **Quantum Petz Recovery (`petzFace`, `petzRecoverySystem`, `quantum_adjoint_recovery_law`):**
+   - `petzFace` exposes both marginal tomography panels (`AB` and `BC`) of a tripartite quantum
+     state `ρ : Density (ιA × ιB × ιC)`; `FullFaceEquiv` coincides with `Anamnesis.compare`
+     (`petzFaceEquiv_iff_compare_eq`).
+   - Non-constant `RecoverySystem` (`petzRecoverySystem`, `petzRecoverySystem_nonConstant`)
+     with `obs := compare`, `recover := recover`, and `Commutes d := IsStarNormal (Theta d)`:
+     Petz reconstruction is `FullFaceEquiv` to `ρ` iff `IsStarNormal (Theta (compare ρ))`,
+     and exact recovery `recover (compare ρ) = ρ` holds iff `Markov ρ` iff `cmi ρ = 0`.
+   - **Regime I (Face-Audible Holonomy):** `Anamnesis.Models.wState` (`0 < cmi wState`,
+     `¬ IsStarNormal`, `¬ FullFaceEquiv` to its Petz reconstruction).
+   - **Regime II (Face-Silent Fiber Multiplicity, `quantum_fiber_multiplicity_control`):**
+     `diagonalEmbed Models.indep` vs. `diagonalEmbed Models.corr` via `Anamnesis.Models.fair_selection`
+     (`FullFaceEquiv`, both star-normal, `recover ∘ compare` returns `indep` for both, while
+     `cmi indep = 0 < cmi corr`).
 
-2. **Logical Friedman `A`-Translation Recovery (`logicFace`, `logicFaceSystem`,
-   `logical_adjoint_recovery_law`):**
-   - Forward coarse-graining `IProv → CProv` forgets constructive realizers by adjoining
-     double-negation elimination (`dne`).
-   - Friedman's `A`-translation (`friedman A φ`, substituting drag payload `A` for `⊥` and
-     wrapping atoms and disjunctions in `(· → A) → A`) is the logical transpose pulling every
-     classical proof `CProv Γ φ` back to a constructive proof
-     `IProv (Γ.map (friedman A)) (friedman A φ)` (`friedman_sound`).
-   - Instantiating `A := ⊥` yields Glivenko's theorem (`cprov_iff_iprov_dneg`):
-     `CProv [] φ ↔ IProv [] (¬¬φ)`.
-   - For any classical theorem `CProv [] φ`, constructive recovery `IProv [] φ` holds
-     **if and only if** Friedman drag-reversal commutes at `φ`
-     (`DragRecoverable φ := ∃ A, IProv [] (friedman A φ → φ)`).
-   - On the entire Friedman-commuting fragment (`DragRecoverableProtocols`: `⊥`, every atom,
-     every negation `¬ψ`, and every `¬¬`-stable formula), `IProv` and `CProv` are
-     operationally indistinguishable across `logicFace` (`logicFace_dragRecoverable_equiv`),
-     whereas excluded middle `lem0 = p₀ ∨ ¬p₀` is provable classically (and doubly negated
-     constructively) yet unprovable constructively via 2-world Kripke soundness, separating
-     `logicFaceSystem (IProv [])` from `logicFaceSystem (CProv [])` at tick 0
-     (`logicFace_lem_separated`).
+2. **Propositional Friedman `A`-Translation Recovery (`logicFace`, `logicRecoveryFace`,
+   `logicRecoverySystem`, `logical_adjoint_recovery_law`):**
+   - Non-constant `RecoverySystem` over arbitrary finitely-axiomatized contexts `Γ : List Form`
+     (`LogTheory`, `LogDatum`, `logObs`, `logRec := Γ ↦ Γ.map (friedman .bot)`), with
+     non-constancy witnessed by `[p₀]` vs. `[p₁]` lifting to `[¬¬p₀] ≠ [¬¬p₁]`
+     (`logicRecoverySystem_nonConstant`).
+   - **Regime I (Face-Audible Holonomy, `logic_holonomy_control`):** `CProv []` fails `Commutes`
+     at `lem0 = p₀ ∨ ¬p₀` (`¬ FullFaceEquiv` to its Friedman lift `IProv []`), paired with
+     Glivenko (`cprov_iff_iprov_dneg`) and `DragRecoverableProtocols` equivalence on `logicFace`.
+   - **Regime II (Face-Silent Fiber Multiplicity — Logical Twin of `fair_selection`,
+     `logic_fiber_multiplicity_control`):** `Γ₁ = [¬¬p₀]` vs. `Γ₂ = [p₀]` are strictly distinct
+     intuitionistic theories (`IProv [p₀] p₀` vs. `¬ IProv [¬¬p₀] p₀` via 2-world Kripke
+     soundness), yet `FullFaceEquiv` on `logicRecoveryFace` (same classical closure and both
+     commute), with Friedman pullback returning `[¬¬p₀]` for both.
 -/
 
 @[expose] public section

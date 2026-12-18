@@ -9,6 +9,7 @@ public import Synora.HopfDefs
 public import Synora.HopfHorizon
 public import Synora.LogicDefs
 public import Synora.AdjointRecovery
+public import Synora.IncompleteDefs
 public import Synora.IncompleteFace
 public import Synora.HorizonQuadrants
 public import Synora.InternalHorizon

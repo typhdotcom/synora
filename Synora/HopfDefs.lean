@@ -100,21 +100,32 @@ noncomputable def h8Twirl (n : ℕ) (X : Matrix (Bits n) (Bits n) ℂ) :
     (X + h8X n * X * (h8X n)ᴴ + h8Z n * X * (h8Z n)ᴴ +
       (h8X n * h8Z n) * X * (h8X n * h8Z n)ᴴ)
 
-/-- Exact 8-term Kac–Paljutkin Hopf Haar-integral adjoint twirl over the full 8-element
-basis `{1, x, y, xy, z, xz, yz, xyz}` of `H₈` acting via `Δ^{(n)}`. -/
+/-- Exact Sweedler Hopf adjoint action `Λ ▷ X = ∑ Λ_{(1)} X S(Λ_{(2)})` of the normalized
+Kac–Paljutkin Haar integral `Λ = (1/8)(1 + x + y + xy)(1 + z)` in any matrix representation
+sending `(x, y, z) ↦ (bx, by_, bz)`:
+- Grouplike half: `(1/8) ∑_{a ∈ {1, x, y, xy}} a X a` (using `S(a) = a`).
+- Non-cocommutative `z`-half (using `Δ(z) = (1/2)(z ⊗ z + z ⊗ xz + yz ⊗ z - yz ⊗ xz)`,
+  `S(az) = za`, `S(axz) = yza`):
+  `(1/16) ∑_{a ∈ {1, x, y, xy}} (az X za + az X yza + ayz X za - ayz X yza)`. -/
+noncomputable def h8SweedlerAdjoint {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (bx by_ bz X : Matrix ι ι ℂ) : Matrix ι ι ℂ :=
+  let a0 : Matrix ι ι ℂ := 1
+  let a1 : Matrix ι ι ℂ := bx
+  let a2 : Matrix ι ι ℂ := by_
+  let a3 : Matrix ι ι ℂ := bx * by_
+  let zTerm (a : Matrix ι ι ℂ) : Matrix ι ι ℂ :=
+    (a * bz) * X * (bz * a) +
+    (a * bz) * X * (by_ * bz * a) +
+    (a * by_ * bz) * X * (bz * a) -
+    (a * by_ * bz) * X * (by_ * bz * a)
+  (8 : ℂ)⁻¹ • (a0 * X * a0 + a1 * X * a1 + a2 * X * a2 + a3 * X * a3) +
+  (16 : ℂ)⁻¹ • (zTerm a0 + zTerm a1 + zTerm a2 + zTerm a3)
+
+/-- Exact Kac–Paljutkin Hopf Haar-integral Sweedler adjoint twirl
+`Λ ▷ X = ∑ Λ_{(1)} X S(Λ_{(2)})` acting on `E^{⊗n}` via `Δ^{(n)}(x), Δ^{(n)}(y), Δ^{(n)}(z)`. -/
 noncomputable def h8HaarTwirl (n : ℕ) (X : Matrix (Bits n) (Bits n) ℂ) :
     Matrix (Bits n) (Bits n) ℂ :=
-  let b1 : Matrix (Bits n) (Bits n) ℂ := 1
-  let bx := h8X n
-  let by_ := h8Y n
-  let bxy := h8X n * h8Y n
-  let bz := h8Z n
-  let bxz := h8X n * h8Z n
-  let byz := h8Y n * h8Z n
-  let bxyz := h8X n * h8Y n * h8Z n
-  (8 : ℂ)⁻¹ •
-    (b1 * X * b1ᴴ + bx * X * bxᴴ + by_ * X * by_ᴴ + bxy * X * bxyᴴ +
-      bz * X * bzᴴ + bxz * X * bxzᴴ + byz * X * byzᴴ + bxyz * X * bxyzᴴ)
+  h8SweedlerAdjoint (h8X n) (h8Y n) (h8Z n) X
 
 /-- Vacuum-sector block-diagonal lift `1 ⊕ U` acting on `Unit ⊕ Bits 2`. -/
 def vacLift (U : Matrix (Bits 2) (Bits 2) ℂ) :
@@ -140,5 +151,11 @@ noncomputable def h8VacTwirl (X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ
     (X + vacLift (h8X 2) * X * (vacLift (h8X 2))ᴴ +
       vacLift (h8Z 2) * X * (vacLift (h8Z 2))ᴴ +
       vacLift (h8X 2 * h8Z 2) * X * (vacLift (h8X 2 * h8Z 2))ᴴ)
+
+/-- Exact vacuum-sector Kac–Paljutkin Hopf Haar-integral Sweedler adjoint twirl
+`Λ ▷ X = ∑ Λ_{(1)} X S(Λ_{(2)})` acting on `Unit ⊕ Bits 2` via `ε ⊕ Δ^{(2)}`. -/
+noncomputable def h8VacHaarTwirl (X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ) :
+    Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ :=
+  h8SweedlerAdjoint (vacLift (h8X 2)) (vacLift (h8Y 2)) (vacLift (h8Z 2)) X
 
 end Synora

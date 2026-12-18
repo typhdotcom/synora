@@ -195,7 +195,7 @@ theorem intrinsic_epistemic_bell_and_cliff_b :
         FullFaceEquiv
           (symSys (traceRightDensity σ) (monomialTwirled Unit ωY hωY (traceRightDensity σ)))
           (symSys cliffState (unitaryTwirled cliffRep cliffRep_unitary cliffState)))) ∧
-    (∀ {G B : Type} [Group G] [Fintype G] [MulAction G (Fin 2)] [MulAction G B]
+    (∀ {G B : Type} [Group G] [Fintype G] [MulAction G (Fin 2)]
         [Fintype B] [DecidableEq B]
         (ωY : G → Fin 2 → ℂ) (hωY : ∀ g y, ‖ωY g y‖ = 1)
         (σ : Density (Fin 2 × B)),
@@ -276,6 +276,11 @@ theorem hopf_all_n_local_gauge_and_swap_horizon :
           (Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ → Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ) →
             FaceSystem Fvac :=
         fun Phi => ⟨Unit, (), fun _ q => ((), (Phi q.1.val * q.2).trace)⟩
+      (∀ X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ, h8VacHaarTwirl X = h8VacTwirl X) ∧
+      (∀ ρ : Density (Unit ⊕ Bits 2),
+        (d4VacTwirl ρ.val).PosSemidef ∧ (d4VacTwirl ρ.val).trace = 1 ∧
+        (q8VacTwirl ρ.val).PosSemidef ∧ (q8VacTwirl ρ.val).trace = 1 ∧
+        (h8VacTwirl ρ.val).PosSemidef ∧ (h8VacTwirl ρ.val).trace = 1) ∧
       (∃ ρ_Phi ρ_Psi : Density (Unit ⊕ Bits 2),
         (d4VacTwirl ρ_Phi.val * ρ_Phi.val).trace = 1 ∧
         (d4VacTwirl ρ_Psi.val * ρ_Psi.val).trace = 1 / 2 ∧
@@ -312,7 +317,11 @@ theorem hopf_all_n_local_gauge_and_swap_horizon :
           norm_num,
         h2.1, h2.2.1, h2.2.2.1, h2.2.2.2.1, h2.2.2.2.2.1, h2.2.2.2.2.2.1⟩,
       h2.2.2.2.2.2.2⟩,
-    ⟨⟨vacPhiDensity, vacPsiDensity, hvac.1, hvac.2.1, hvac.2.2.1, hvac.2.2.2.1,
+    ⟨h8VacHaarTwirl_eq_h8VacTwirl,
+      fun ρ => ⟨(d4VacTwirl_cptp ρ).1, (d4VacTwirl_cptp ρ).2,
+        (q8VacTwirl_cptp ρ).1, (q8VacTwirl_cptp ρ).2,
+        (h8VacTwirl_cptp ρ).1, (h8VacTwirl_cptp ρ).2⟩,
+      ⟨vacPhiDensity, vacPsiDensity, hvac.1, hvac.2.1, hvac.2.2.1, hvac.2.2.2.1,
         hvac.2.2.2.2.1, hvac.2.2.2.2.2.1⟩,
       hvac.2.2.2.2.2.2.1, hvac.2.2.2.2.2.2.2.1, hvac.2.2.2.2.2.2.2.2⟩⟩
 
@@ -343,10 +352,32 @@ theorem unified_petz_and_friedman_adjoint_recovery :
       (Markov ρ ↔ recover (compare ρ) = ρ) ∧
       (FullFaceEquiv (petzSys (recover (compare ρ))) (petzSys ρ) ↔
         IsStarNormal (Theta (compare ρ)))) ∧
-    (∃ R : RecoverySystem
-        ⟨Matrix (Bool × Bool) (Bool × Bool) ℂ ⊕ Matrix (Bool × Bool) (Bool × Bool) ℂ, ℂ⟩
-        (AllProtocols _),
-      R.NonConstant) ∧
+    (let petzSysB : Density (Bool × Bool × Bool) →
+        FaceSystem ⟨Matrix (Bool × Bool) (Bool × Bool) ℂ ⊕
+          Matrix (Bool × Bool) (Bool × Bool) ℂ, ℂ⟩ :=
+      fun σ =>
+        { State := Unit
+          init := ()
+          step := fun _ q =>
+            Sum.elim
+              (fun O => ((), ((marginalAB σ).val * O).trace))
+              (fun O => ((), ((marginalBC σ).val * O).trace)) q }
+      ∃ (hfaith : ∀ x₁ x₂ : Density (Bool × Bool × Bool),
+          FullFaceEquiv (petzSysB x₁) (petzSysB x₂) ↔ compare x₁ = compare x₂)
+        (hcomm : ∀ d : Datum Bool Bool Bool,
+          IsStarNormal (Theta d) ↔ compare (recover d) = d),
+        RecoverySystem.NonConstant
+          ({ S := Density (Bool × Bool × Bool)
+             O := Datum Bool Bool Bool
+             sys := petzSysB
+             obs := compare
+             faithful := hfaith
+             recover := recover
+             Commutes := fun d => IsStarNormal (Theta d)
+             commutes_iff_reproduces := hcomm } :
+            RecoverySystem
+              ⟨Matrix (Bool × Bool) (Bool × Bool) ℂ ⊕ Matrix (Bool × Bool) (Bool × Bool) ℂ, ℂ⟩
+              (AllProtocols _))) ∧
     (0 < cmi Models.wState ∧
       let petzSys2 : Density (Fin 2 × Fin 2 × Fin 2) →
           FaceSystem ⟨Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ ⊕
@@ -421,7 +452,9 @@ theorem unified_petz_and_friedman_adjoint_recovery :
   have hfib := AdjointRecovery.logic_fiber_multiplicity_control
   refine ⟨fun R => ⟨R.commutes_iff_faceEquiv, fun _ hd => R.recover_idem_of_commutes hd,
       R.recover_obs_eq_iff, R.failure_dichotomy⟩,
-    ?_, ⟨AdjointRecovery.petzRecoverySystem Bool Bool Bool, AdjointRecovery.petzRecoverySystem_nonConstant⟩,
+    ?_, ⟨(AdjointRecovery.petzRecoverySystem Bool Bool Bool).faithful,
+      (AdjointRecovery.petzRecoverySystem Bool Bool Bool).commutes_iff_reproduces,
+      AdjointRecovery.petzRecoverySystem_nonConstant⟩,
     ?_, ?_, h.2.2, ?_⟩
   · intro _ _ _ _ _ _ _ _ _ ρ
     simpa only [AdjointRecovery.petzFaceSystem] using h.1 ρ
@@ -484,11 +517,18 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
           b = b' ∨ ∃ k, (∀ i < k, b i = b' i) ∧ b k = false ∧ b' k = true) ∧
       (∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) →
         ¬ Computable b ∧ ¬ TreeReconstructsB T b)) ∧
-    (∀ T : List Bool → Bool, Computable T →
-      (∀ w a, T (w ++ [a]) = true → T w = true) →
-      ∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) →
-        (∀ b', (∀ n, T ((List.range n).map b') = true) → b' = b) →
-        TreeReconstructsB T b ∧ Computable b) ∧
+    (∃ (M : Type) (_ : Primcodable M) (P : Protocol ⟨List Bool, Bool⟩ M)
+        (done readout : ℕ → M → Bool),
+      Computable P.query ∧ Computable₂ P.update ∧ Computable₂ done ∧ Computable₂ readout ∧
+      ∀ T : List Bool → Bool,
+        (∀ w a, T (w ++ [a]) = true → T w = true) →
+        ∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) →
+          (∀ b', (∀ n, T ((List.range n).map b') = true) → b' = b) →
+          (∀ k : ℕ,
+            (∃ t : ℕ, done k (run P (treeSysB T) t).1 = true) ∧
+            (∀ t : ℕ, done k (run P (treeSysB T) t).1 = true →
+              readout k (run P (treeSysB T) t).1 = b k)) ∧
+          (Computable T → Computable b)) ∧
     (∃ L : ℕ → ℕ, Primrec L ∧
       (∀ k : ℕ,
         ‖((iidHappyTreeChannel (1 / 10) k (unitMat false false) -
@@ -599,12 +639,16 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
       have hnc := HorizonQuadrants.kleeneTree_no_computable_branch b hb'
       exact ⟨hnc, fun hrec => hnc (HorizonQuadrants.computable_of_treeFaceReconstructs
         HorizonQuadrants.primrec_kleeneTree.to_comp hrec)⟩
-  · intro T hcompT hT b hb huniq
+  · obtain ⟨hq, hu, hd, hr, huniv⟩ := HorizonQuadrants.konig_universal_treeFaceDecoder
+    refine ⟨List Bool, inferInstance, HorizonQuadrants.konigTreeProto,
+      HorizonQuadrants.konigTreeDone, HorizonQuadrants.konigTreeReadout, hq, hu, hd, hr, ?_⟩
+    intro T hT b hb huniq
     have hb' := (hbr_iff _ _).mpr hb
     have huniq' : ∀ b', HorizonQuadrants.IsBranch T b' → b' = b :=
       fun b' hb'' => huniq b' ((hbr_iff _ _).mp hb'')
-    have hrec := HorizonQuadrants.konig_treeFaceReconstructs hcompT hT hb' huniq'
-    exact ⟨hrec, HorizonQuadrants.computable_of_treeFaceReconstructs hcompT hrec⟩
+    refine ⟨huniv T hT b hb' huniq', fun hcompT => ?_⟩
+    exact HorizonQuadrants.computable_of_treeFaceReconstructs hcompT
+      (HorizonQuadrants.konig_treeFaceReconstructs hcompT hT hb' huniq')
   · refine ⟨HorizonQuadrants.haltingDepth, HorizonQuadrants.primrec_haltingDepth,
       fun k => ⟨HorizonQuadrants.happy_coherent_transcript_err_eq k,
         (HorizonQuadrants.happy_coherent_choiMaxErr_bounds k).1,
@@ -653,17 +697,48 @@ theorem incomplete_checker_stack_face_recovery :
     BProvable natEnv (Obj.iff (transfer lemBot) (boxN (boxN falseS))) ∧
     ¬ BProvable clEnv (transfer lemBot) ∧
     (∀ P : VExpr, BProvable natEnv (transfer (transfer P))) ∧
-    (∃ R : RecoverySystem
-        ⟨{q : List Bool × VExpr // q.1 ≠ [] ∨ ∃ T R, q.2 = ProvC T R} ⊕ Unit, Bool⟩
-        (AllProtocols _),
-      R.NonConstant ∧
-      (∃ xCl : R.S, ¬ R.Commutes (R.obs xCl) ∧
-        ¬ FullFaceEquiv (R.sys (R.recover (R.obs xCl))) (R.sys xCl)) ∧
-      (∃ x₁ x₂ : R.S, x₁ ≠ x₂ ∧
-        FullFaceEquiv (R.sys x₁) (R.sys x₂) ∧
-        R.Commutes (R.obs x₁) ∧
-        R.recover (R.obs x₁) = x₁ ∧
-        R.recover (R.obs x₂) = x₁)) := by
+    (∃ (rec : IncompleteFace.BDatum → IncompleteFace.BTheory)
+       (Comm : IncompleteFace.BDatum → Prop)
+       (hfaith : ∀ T₁ T₂ : IncompleteFace.BTheory,
+         FullFaceEquiv (IncompleteFace.checkerStackRecoveryFaceSystem T₁)
+           (IncompleteFace.checkerStackRecoveryFaceSystem T₂) ↔
+         IncompleteFace.bObs T₁ = IncompleteFace.bObs T₂)
+       (hcomm : ∀ d : IncompleteFace.BDatum,
+         Comm d ↔ IncompleteFace.bObs (rec d) = d),
+       let R : RecoverySystem IncompleteFace.checkerStackRecoveryFace
+           (AllProtocols IncompleteFace.checkerStackRecoveryFace) :=
+         { S := IncompleteFace.BTheory
+           O := IncompleteFace.BDatum
+           sys := IncompleteFace.checkerStackRecoveryFaceSystem
+           obs := IncompleteFace.bObs
+           faithful := hfaith
+           recover := rec
+           Commutes := Comm
+           commutes_iff_reproduces := hcomm }
+       let xNat : IncompleteFace.BTheory :=
+         IncompleteFace.bExtNat IncompleteFace.trueS (Or.inl rfl)
+       let xBox : IncompleteFace.BTheory :=
+         IncompleteFace.bExtNat (boxN falseS) (Or.inr (Or.inr (Or.inr ⟨bchkT natT, falseS, rfl⟩)))
+       let xCl : IncompleteFace.BTheory :=
+         IncompleteFace.bExtCl IncompleteFace.trueS (Or.inl rfl)
+       let xLem : IncompleteFace.BTheory :=
+         IncompleteFace.bExtNat IncompleteFace.lemBotS (Or.inr (Or.inl rfl))
+       R.NonConstant ∧
+       Comm (IncompleteFace.bObs xNat) ∧
+       Comm (IncompleteFace.bObs (rec (IncompleteFace.bObs xBox))) ∧
+       rec (IncompleteFace.bObs xNat) ≠ rec (IncompleteFace.bObs xBox) ∧
+       ¬ Comm (IncompleteFace.bObs xCl) ∧
+       ¬ FullFaceEquiv
+           (IncompleteFace.checkerStackRecoveryFaceSystem (rec (IncompleteFace.bObs xCl)))
+           (IncompleteFace.checkerStackRecoveryFaceSystem xCl) ∧
+       xNat ≠ xLem ∧
+       FullFaceEquiv (IncompleteFace.checkerStackRecoveryFaceSystem xNat)
+         (IncompleteFace.checkerStackRecoveryFaceSystem xLem) ∧
+       Comm (IncompleteFace.bObs xLem) ∧
+       rec (IncompleteFace.bObs xNat) = xNat ∧
+       rec (IncompleteFace.bObs xLem) = xNat ∧
+       xLem.val ([], lemBot) ∧
+       ¬ xNat.val ([], lemBot)) := by
   have hiter : ∀ (n : Nat) (P : VExpr),
       Nat.rec P (fun _ Q => ProvC (bchkT natT) Q) n = iterBProvN n P := fun n P => by
     induction n with
@@ -674,14 +749,26 @@ theorem incomplete_checker_stack_face_recovery :
   refine ⟨h.1, h.2.1, fun P hp => ?_, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2, ?_⟩
   · simpa only [hiter, IncompleteFace.boolStack, hwrap,
       CheckerStack.transfer, BProv, BProvN] using h.2.2.1 P hp
-  · have hhol := IncompleteFace.incomplete_holonomy_control
+  · have hnc := IncompleteFace.incompleteRecoverySystem_nonConstant
+    have hhol := IncompleteFace.incomplete_holonomy_control
     have hfib := IncompleteFace.incomplete_fiber_multiplicity_control
-    refine ⟨IncompleteFace.incompleteRecoverySystem,
-      IncompleteFace.incompleteRecoverySystem_nonConstant.1,
-      ⟨IncompleteFace.bExtCl IncompleteFace.trueS IncompleteFace.isRecoveryPayload_trueS,
-        hhol.2.1, hhol.2.2⟩,
-      ⟨IncompleteFace.bExtNat IncompleteFace.trueS IncompleteFace.isRecoveryPayload_trueS,
-        IncompleteFace.bExtNat CheckerStack.lemBot IncompleteFace.isRecoveryPayload_lemBot,
-        hfib.1, hfib.2.1, hfib.2.2.1, hfib.2.2.2.2.1, hfib.2.2.2.2.2.1⟩⟩
+    have hbox_idem :
+        IncompleteFace.bRec (IncompleteFace.bObs
+          (IncompleteFace.bRec (IncompleteFace.bObs
+            (IncompleteFace.bExtNat (BProvN falseS)
+              (IncompleteFace.isRecoveryPayload_provC (bchkT natT) falseS))))) =
+        IncompleteFace.bRec (IncompleteFace.bObs
+          (IncompleteFace.bExtNat (BProvN falseS)
+            (IncompleteFace.isRecoveryPayload_provC (bchkT natT) falseS))) :=
+      IncompleteFace.bRec_eq_of_fst_eq (IncompleteFace.bObs_bRec_fst _)
+    refine ⟨IncompleteFace.bRec, IncompleteFace.incompleteRecoverySystem.Commutes,
+      IncompleteFace.checkerStackRecoveryFaceEquiv_iff_bObs_eq,
+      IncompleteFace.incompleteRecoverySystem.commutes_iff_reproduces,
+      hnc.1, hnc.2.1, hnc.2.2.1, ?_,
+      hhol.2.1, hhol.2.2, hfib.1, hfib.2.1, hfib.2.2.2.1, hfib.2.2.2.2.1, hfib.2.2.2.2.2.1,
+      hfib.2.2.2.2.2.2.1, hfib.2.2.2.2.2.2.2⟩
+    have hne := hnc.2.2.2
+    rw [hbox_idem] at hne
+    exact hne
 
 end Headline

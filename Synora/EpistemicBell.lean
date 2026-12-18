@@ -20,18 +20,18 @@ progressively stronger face interfaces:
      yet have different twirled diagonals (`(1/2, 1/2)` vs. `(4/5, 1/5)`) and asymmetries
      (`A_F > 0` vs. `A_F = 0`).
 2. **Tier 2 — Static symmetry tomography (`symmetryTomographyFace Y`, exposing `(ρ_F, τ_F)`):**
-   - `symmetryFace_eq_of_passiveFaceEquiv`: determines both `ρ_F` and `τ_F = Φ_G(ρ_F)`
+   - `symmetryFace_eq_iff_passiveFaceEquiv`: determines both `ρ_F` and `τ_F = Φ_G(ρ_F)`
      (making `S_F`, `C_F`, and `A_F` genuine face invariants) and separates every
      fixed-point-free monomial bulk from `(cliffRep, cliffState)`.
    - **Negative control (`symmetryFace_blind_to_trivial_monomial`):** the trivial monomial
      bulk `(G = 1, ωY = 1, cliffState ⊗ ρ_B)` is still `FullFaceEquiv` to
      `(cliffRep, cliffState)` on `symmetryTomographyFace (Fin 2)`.
 3. **Tier 3 — Interactive channel probing (`epistemicBellFace Y`, exposing `(ρ_F, Φ_G)`):**
-   - `epistemicBellFace_eq_of_passiveFaceEquiv`: determines both `ρ_F` and the full symmetry
+   - `epistemicBellFace_eq_iff_passiveFaceEquiv`: determines both `ρ_F` and the full symmetry
      twirl channel `Φ_G`.
    - **Unconditional Cliff B separation (`epistemicBellFace_unconditional_cliff_separation`):**
      with **zero orbit-size promise** (for every finite group `G`, including `G = 1`, every
-     action on `Fin 2` and `B`, every unit phases `ωY, ωB`, and every bulk state `σ`),
+     action on `Fin 2`, every unit phase `ωY`, and every bulk state `σ`),
      `¬ FaceEquiv (PassiveProtocols (epistemicBellFace (Fin 2))) (bulkBellSystem σ ωY hωY)
      cliffBellSystem`.
 -/
@@ -542,8 +542,8 @@ private theorem cliffRep_twirl_basis_diag (y : Fin 2) :
       Fin.sum_univ_two]
 
 /-- **Unconditional Cliff B Separation on `epistemicBellFace (Fin 2)` (ZERO orbit-size promise):**
-For **every** finite group `G` (including `G = 1`), every action on `Fin 2` and `B`, every
-unit phases `ωY, ωB`, and every bulk state `σ : Density (Fin 2 × B)`, the monomial bulk
+For **every** finite group `G` (including `G = 1`), every action on `Fin 2`, every
+unit phase `ωY`, and every bulk state `σ : Density (Fin 2 × B)`, the monomial bulk
 system is strictly separated from `cliffBellSystem` even under `PassiveProtocols` (and hence
 `¬ FullFaceEquiv`).
 - If `G` fixes some `y : Fin 2`, separated at tick 0 on `(some (basisState y), (basisState y).val)`
@@ -551,7 +551,7 @@ system is strictly separated from `cliffBellSystem` even under `PassiveProtocols
 - If `G` fixes no `y : Fin 2`, every orbit has size `≥ 2`, contradicting the monomial epistemic
   Bell inequality `log 2 ≤ C_F + A_F + S_F` against `cliffState`'s violation `< log 2`. -/
 theorem epistemicBellFace_unconditional_cliff_separation
-    {G B : Type} [Group G] [Fintype G] [MulAction G (Fin 2)] [MulAction G B]
+    {G B : Type} [Group G] [Fintype G] [MulAction G (Fin 2)]
     [Fintype B] [DecidableEq B]
     (ωY : G → Fin 2 → ℂ) (hωY : ∀ g y, ‖ωY g y‖ = 1)
     (σ : Density (Fin 2 × B)) :

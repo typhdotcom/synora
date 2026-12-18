@@ -6,49 +6,59 @@ public import Synora.AdjointRecovery
 public import Synora.Face
 
 /-!
-# The Four-Quadrant Horizon Theorem & Pure Logical Petz Channels
+# The Four-Quadrant Horizon Theorem, Operational `treeQueryFace` Protocols, & HaPPY RG Bounds
 
 Separates **information sufficiency across `F`** (`Δ_info = 0`) from **constructive / computable
 sufficiency** (`Δ_comp = 0`) at the infinite horizon across `Synora.Face`:
 
-1. **1-Bit Stream Faces (`cantorStreamFace`, `unaryStreamFace`):**
+1. **1-Bit Branch-Oracle Stream Faces (`cantorStreamFace`, `unaryStreamFace`):**
    Both Cantor branches `b : ℕ → Bool` and Baire branches `b : ℕ → ℕ` (streamed in prefix-free
    unary) embed faithfully as `FaceSystem bitFace` coalgebras:
    `FullFaceEquiv (cantorStreamFace b₁) (cantorStreamFace b₂) ↔ b₁ = b₂` and
    `FullFaceEquiv (unaryStreamFace b₁) (unaryStreamFace b₂) ↔ b₁ = b₂`.
 
-2. **Computable Trees & König's Computability Contrast:**
+2. **Operational `treeQueryFace` Protocols & König's Computability Contrast:**
+   - **Exact tree exposure (`treeFaceSystem_equiv_iff`):** `FullFaceEquiv (treeFaceSystem T₁)
+     (treeFaceSystem T₂) ↔ T₁ = T₂` on `treeQueryFace α := ⟨List α, Bool⟩`.
    - **Witness 1 (Baire-space `Π⁰₁` singleton, `baireTree`):** a primitive recursive tree
      `baireTree : List ℕ → Bool` with a **unique** infinite branch `b* : ℕ → ℕ`
-     (`∃! b, IsBranch baireTree b`) which is **non-computable** (`¬ Computable b*`).
+     (`∃! b, IsBranch baireTree b`) that is **non-computable** and admits no computable adaptive
+     `treeQueryFace ℕ` reconstruction protocol (`baireTree_not_treeFaceReconstructs`).
    - **Witness 2 (Kleene binary tree leftmost branch, `kleeneTree`):** a primitive recursive
      binary tree `kleeneTree : List Bool → Bool` with **no computable infinite branch**, yet a
      **unique leftmost infinite branch** `b_left : ℕ → Bool` (`∃! b, IsLeftmostBranch kleeneTree b`)
-     which is therefore **non-computable**.
-   - **König's Computability Contrast (`computable_of_unique_binary_branch`):** every
-     computable binary tree `T : List Bool → Bool` with a **unique** infinite branch `b`
-     necessarily has `Computable b`, formally explaining why unique binary branches are excluded
-     from the Pure Logical Petz quadrant while Baire singletons and binary leftmost branches
-     inhabit it.
+     that admits no computable adaptive `treeQueryFace Bool` reconstruction protocol
+     (`kleeneTree_not_treeFaceReconstructs`).
+   - **Universal `T`-Independent König Decoder (`konig_universal_treeFaceDecoder`,
+     `konig_treeFaceReconstructs`, `computable_of_unique_binary_branch`):** a single computable
+     adaptive protocol `(konigTreeProto, konigTreeDone, konigTreeReadout)` (independent of `T`
+     and `b`) reconstructs the unique infinite branch of every unique-branch binary tree `T`
+     (even non-computable `T`) solely from `treeQueryFace Bool` transcripts, yielding
+     `Computable T → Computable b` as a corollary.
 
-3. **All Four Quadrants Inside the Holographic HaPPY RG Channel (`Parallaxis.Quantum.iidHappyTreeChannel`):**
+3. **All Four Quadrants in the Holographic HaPPY RG Channel (`Parallaxis.Quantum.iidHappyTreeChannel`):**
    Using the exact `[[5,1,3]]` HaPPY radial RG polynomial `happyRG x = (5/2) x^3 - (3/2) x^5`
-   at coherent freeze rate `p = 1/10 < 1 - √(2/3)` vs. depolarizing rate `p = 1/2 ∈ (1 - √(2/3), √(2/3))`
-   and the primitive recursive depth schedule `L = n` vs. `L = haltingDepth n`:
+   at coherent freeze rate `p = 1/10 < 1 - √(2/3)` vs. depolarizing rate `p = 1/2 ∈ (1 - √(2/3), √(2/3))`,
+   the primitive recursive depth schedule `L = n` vs. `L = haltingDepth n`, exact discriminating
+   face-transcript errors (`happy_coherent_transcript_err_eq`, `happy_depol_transcript_err_eq`),
+   and two-sided uniform entrywise Choi error sandwiches (`choiMaxErr`,
+   `happy_coherent_choiMaxErr_bounds`, `happy_depol_choiMaxErr_bounds`):
    - **Quadrant I (`Δ_info = 0`, `Δ_comp = 0`):** `iidHappyTreeChannel (1/10) n → conjMap cliffordK`
-     (lossless unitary limit separating orthogonal inputs across `qubitStateFace`), with an
-     explicit computable convergence modulus.
+     (separating orthogonal inputs across `qubitStateFace`), with explicit computable modulus `4 * m`
+     for both operational transcript error and uniform Choi error (`quadrant1_operational_and_choi_modulus`).
    - **Quadrant II (`Δ_info = 0`, `Δ_comp > 0` — Witness 3):**
-     `iidHappyTreeChannel (1/10) (haltingDepth n) → conjMap cliffordK` (lossless unitary limit,
-     asymptotic infidelity `→ 0`), yet **no computable convergence modulus exists**.
+     `iidHappyTreeChannel (1/10) (haltingDepth n) → conjMap cliffordK`, yet **no computable
+     convergence modulus exists** for either operational transcript error or uniform Choi error
+     (`quadrant2_no_operational_or_choi_modulus`).
    - **Quadrant III (`Δ_info > 0`, `Δ_comp = 0`):** `iidHappyTreeChannel (1/2) n → depolChannel Bool`
-     (total information loss: orthogonal inputs collapse to `FullFaceEquiv` across `qubitStateFace`),
-     with an explicit computable convergence modulus.
+     (orthogonal inputs collapse to `FullFaceEquiv` across `qubitStateFace`), with explicit
+     computable modulus `2 * m` for both operational and Choi errors (`quadrant3_operational_and_choi_modulus`).
    - **Quadrant IV (`Δ_info > 0`, `Δ_comp > 0`):**
      `iidHappyTreeChannel (1/2) (haltingDepth n) → depolChannel Bool` (total information loss AND
-     no computable convergence modulus).
+     no computable operational or Choi modulus, `quadrant4_no_operational_or_choi_modulus`).
 
-4. **Witness 4 (Friedman `A`-Translation Separation):** integrated from `Synora.AdjointRecovery`.
+4. **Internal Arithmetic Mirror (`Synora.InternalHorizon`):** compiles the identical `haltingDepth`
+   and `baireTree` witnesses into `Incomplete.PR` to prove `BProvable clEnv` vs. `¬ BProvable natEnv`.
 -/
 
 @[expose] public section
@@ -1222,9 +1232,15 @@ private theorem findFirstNat_eq_find? {α : Type} (p : α → ℕ → Bool) (a :
       simp only [List.find?_cons, List.find?_nil, Option.none_or]
       cases p a n <;> rfl
 
-private def konigSettled (a : ℕ × List Bool) (m : ℕ) : Bool :=
+def konigSettled (a : ℕ × List Bool) (m : ℕ) : Bool :=
   decide (a.1 < m) && decide ((m + 2 ^ m + 1) ^ 2 ≤ a.2.length) &&
     (histAllMatch false a.1 m a.2 || histAllMatch true a.1 m a.2)
+
+/-- Universal `T`-independent halting predicate for `konigTreeProto`: returns `true` once
+recorded transcript memory `hist` settles bit `k` at some depth `m > k` whose full level of
+`2 ^ m` words has been recorded. -/
+def konigTreeDone (k : ℕ) (hist : List Bool) : Bool :=
+  ((List.range (hist.length + 1)).find? (konigSettled (k, hist))).isSome
 
 private theorem computable_konigSettled : Computable₂ konigSettled := by
   have h1 : Primrec fun q : (ℕ × List Bool) × ℕ => decide (q.1.1 < q.2) :=
@@ -1246,44 +1262,232 @@ private theorem computable_konigSettled : Computable₂ konigSettled := by
     Primrec.or.to_comp.comp hf ht
   exact (Primrec.and.to_comp.comp (Primrec.and.comp h1 h2).to_comp h3).of_eq fun _ => rfl
 
-private theorem computable_konigTreeReadout : Computable₂ konigTreeReadout := by
-  have hfind_comp : Computable fun a : ℕ × List Bool =>
+private theorem computable_konigFind :
+    Computable fun a : ℕ × List Bool =>
       (List.range (a.2.length + 1)).find? (konigSettled a) := by
-    have hif : Computable fun q : (ℕ × List Bool) × ℕ × Option ℕ =>
-        if konigSettled q.1 q.2.1 then some q.2.1 else none :=
-      (Computable.cond
-        (computable_konigSettled.comp Computable.fst (Computable.fst.comp Computable.snd))
-        (Primrec.option_some.to_comp.comp (Computable.fst.comp Computable.snd))
-        (Computable.const none)).of_eq fun q => by cases konigSettled q.1 q.2.1 <;> rfl
-    have hkeep : Computable₂ fun (_ : (ℕ × List Bool) × ℕ × Option ℕ) (m : ℕ) => some m :=
-      (Primrec.option_some.comp Primrec.snd).to_comp
-    have hstep : Computable fun q : (ℕ × List Bool) × ℕ × Option ℕ =>
-        Option.elim q.2.2 (if konigSettled q.1 q.2.1 then some q.2.1 else none) some :=
-      (Computable.option_casesOn (Computable.snd.comp Computable.snd) hif hkeep).of_eq fun q => by
-        cases q.2.2 <;> rfl
-    have hlen1 : Computable fun a : ℕ × List Bool => a.2.length + 1 :=
-      Primrec.succ.to_comp.comp (Primrec.list_length.to_comp.comp Computable.snd)
-    exact (Computable.nat_rec hlen1 (Computable.const (none : Option ℕ)) hstep.to₂).of_eq fun a => by
-      rw [← findFirstNat_eq_find? konigSettled a (a.2.length + 1)]
-      generalize a.2.length + 1 = n
-      induction n with
-      | zero => rfl
-      | succ n ih =>
-        simp only [findFirstNat]
-        rw [ih]
-        cases findFirstNat konigSettled a n <;> rfl
+  have hif : Computable fun q : (ℕ × List Bool) × ℕ × Option ℕ =>
+      if konigSettled q.1 q.2.1 then some q.2.1 else none :=
+    (Computable.cond
+      (computable_konigSettled.comp Computable.fst (Computable.fst.comp Computable.snd))
+      (Primrec.option_some.to_comp.comp (Computable.fst.comp Computable.snd))
+      (Computable.const none)).of_eq fun q => by cases konigSettled q.1 q.2.1 <;> rfl
+  have hkeep : Computable₂ fun (_ : (ℕ × List Bool) × ℕ × Option ℕ) (m : ℕ) => some m :=
+    (Primrec.option_some.comp Primrec.snd).to_comp
+  have hstep : Computable fun q : (ℕ × List Bool) × ℕ × Option ℕ =>
+      Option.elim q.2.2 (if konigSettled q.1 q.2.1 then some q.2.1 else none) some :=
+    (Computable.option_casesOn (Computable.snd.comp Computable.snd) hif hkeep).of_eq fun q => by
+      cases q.2.2 <;> rfl
+  have hlen1 : Computable fun a : ℕ × List Bool => a.2.length + 1 :=
+    Primrec.succ.to_comp.comp (Primrec.list_length.to_comp.comp Computable.snd)
+  exact (Computable.nat_rec hlen1 (Computable.const (none : Option ℕ)) hstep.to₂).of_eq fun a => by
+    rw [← findFirstNat_eq_find? konigSettled a (a.2.length + 1)]
+    generalize a.2.length + 1 = n
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      simp only [findFirstNat]
+      rw [ih]
+      cases findFirstNat konigSettled a n <;> rfl
+
+private theorem computable_konigTreeDone : Computable₂ konigTreeDone := by
+  refine (Computable.option_casesOn computable_konigFind
+    (Computable.const false) (Computable.const true).to₂).of_eq fun a => ?_
+  change Option.casesOn ((List.range (a.2.length + 1)).find? (konigSettled a)) false
+    (fun _ => true) = ((List.range (a.2.length + 1)).find? (konigSettled a)).isSome
+  cases (List.range (a.2.length + 1)).find? (konigSettled a) <;> rfl
+
+private theorem computable_konigTreeReadout : Computable₂ konigTreeReadout := by
   have hsome : Computable₂ fun (a : ℕ × List Bool) (m : ℕ) => histAllMatch true a.1 m a.2 := by
     have harg : Primrec fun q : (ℕ × List Bool) × ℕ => ((q.1.1, q.2), q.1.2) :=
       ((Primrec.fst.comp Primrec.fst).pair Primrec.snd).pair
         (Primrec.snd.comp Primrec.fst)
     exact ((computable_histAllMatch true).comp harg.to_comp).of_eq fun _ => rfl
-  refine (Computable.option_casesOn hfind_comp (Computable.const false) hsome).of_eq fun a => ?_
+  refine (Computable.option_casesOn computable_konigFind (Computable.const false) hsome).of_eq fun a => ?_
   change Option.casesOn ((List.range (a.2.length + 1)).find? (konigSettled a)) false
     (fun m => histAllMatch true a.1 m a.2) =
     match (List.range (a.2.length + 1)).find? (konigSettled a) with
     | none => false
     | some m => histAllMatch true a.1 m a.2
   cases (List.range (a.2.length + 1)).find? (konigSettled a) <;> rfl
+
+/-- **Universal `T`-Independent Computable König Tree Decoder:**
+The single computable protocol `konigTreeProto` with computable halting predicate `konigTreeDone`
+and computable readout `konigTreeReadout` reconstructs the unique infinite branch `b` of *every*
+unique-branch binary tree `T : List Bool → Bool` (even non-computable `T`) solely from
+interactive `treeQueryFace Bool` transcripts. -/
+theorem konig_universal_treeFaceDecoder :
+    Computable konigTreeProto.query ∧
+    Computable₂ konigTreeProto.update ∧
+    Computable₂ konigTreeDone ∧
+    Computable₂ konigTreeReadout ∧
+    ∀ T : List Bool → Bool, IsTree T →
+      ∀ b : ℕ → Bool, IsBranch T b → (∀ b', IsBranch T b' → b' = b) →
+        ∀ k : ℕ,
+          (∃ t : ℕ, konigTreeDone k (run konigTreeProto (treeFaceSystem T) t).1 = true) ∧
+          (∀ t : ℕ, konigTreeDone k (run konigTreeProto (treeFaceSystem T) t).1 = true →
+            konigTreeReadout k (run konigTreeProto (treeFaceSystem T) t).1 = b k) := by
+  have hq_comp : Computable konigTreeProto.query :=
+    (primrec₂_natToBits.comp
+      (Primrec.fst.comp (Primrec.unpair.comp Primrec.list_length))
+      (Primrec.snd.comp (Primrec.unpair.comp Primrec.list_length))).to_comp
+  have hu_comp : Computable₂ konigTreeProto.update :=
+    (Primrec.list_append.comp Primrec.fst
+      (Primrec.list_cons.comp Primrec.snd (Primrec.const []))).to_comp
+  refine ⟨hq_comp, hu_comp, computable_konigTreeDone, computable_konigTreeReadout, ?_⟩
+  intro T hT b hb huniq k
+  let allMatch (c : Bool) (m : ℕ) : Bool :=
+    allLt (fun (p : ℕ × ℕ) i => !T (natToBits p.2 i) ||
+      (bif c then decide ((i / 2 ^ p.1) % 2 = 1) else !decide ((i / 2 ^ p.1) % 2 = 1)))
+      (k, m) (2 ^ m)
+  let settles (m : ℕ) : Bool :=
+    decide (k < m) && (allMatch false m || allMatch true m)
+  have hallMatch_iff : ∀ c m, k < m → (allMatch c m = true ↔
+      ∀ w : List Bool, w.length = m → T w = true → w[k]? = some c) := by
+    intro c m hkm
+    rw [allLt_eq_true_iff]
+    constructor
+    · intro h w hwlen hwT
+      have hi := h (bitsToNat w) (by rw [← hwlen]; exact bitsToNat_lt w)
+      rw [← hwlen, natToBits_bitsToNat] at hi
+      have hget : w[k]? = some (decide ((bitsToNat w / 2 ^ k) % 2 = 1)) := by
+        have hg := natToBits_getElem?_lt w.length (bitsToNat w) k (by omega)
+        rwa [natToBits_bitsToNat] at hg
+      rw [hget]
+      cases c <;> simp [hwT] at hi ⊢ <;> exact hi
+    · intro h i hi
+      have hlen : (natToBits m i).length = m := natToBits_length m i
+      cases hTw : T (natToBits m i) with
+      | false => simp
+      | true =>
+        have hg := h (natToBits m i) hlen hTw
+        rw [natToBits_getElem?_lt m i k hkm] at hg
+        have heq := Option.some.inj hg
+        cases c <;> simp [heq]
+  have hex_settles : ∃ m : ℕ, settles m = true := by
+    by_contra hno
+    have hinf : ∀ m > k, ∃ w : List Bool, w.length = m ∧ T w = true ∧ w[k]? = some (!b k) := by
+      intro m hm
+      have hns : settles m = false := Bool.eq_false_iff.mpr fun h => hno ⟨m, h⟩
+      simp only [settles, hm, decide_true, Bool.true_and, Bool.or_eq_false_iff] at hns
+      have hnot_all : ¬ (∀ w : List Bool, w.length = m → T w = true → w[k]? = some (b k)) := by
+        cases hbk : b k with
+        | false =>
+          intro h
+          have := (hallMatch_iff false m hm).mpr h
+          rw [this] at hns; cases hns.1
+        | true =>
+          intro h
+          have := (hallMatch_iff true m hm).mpr h
+          rw [this] at hns; cases hns.2
+      have hexw : ∃ w : List Bool, w.length = m ∧ T w = true ∧ w[k]? ≠ some (b k) := by
+        by_contra hall
+        apply hnot_all; intro w hwlen hwT; by_contra hne; exact hall ⟨w, hwlen, hwT, hne⟩
+      rcases hexw with ⟨w, hwlen, hwT, hne⟩
+      have hx : w[k]? = some w[k] := List.getElem?_eq_getElem (by omega)
+      refine ⟨w, hwlen, hwT, ?_⟩
+      rw [hx] at hne ⊢
+      cases hx' : w[k] <;> cases hbk : b k <;> simp_all
+    rcases konig_branch_with_bit hT k (!b k) hinf with ⟨b', hb', hbk'⟩
+    rw [huniq b' hb'] at hbk'
+    cases h : b k <;> simp [h] at hbk'
+  have hsettled_val : ∀ m, settles m = true → allMatch true m = b k := by
+    intro m hset
+    simp only [settles, Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true] at hset
+    have hget : (takeSeq b m)[k]? = some (b k) := takeSeq_getElem?_lt b hset.1
+    rcases hset.2 with hF | hT_all
+    · have hfb := (hallMatch_iff false m hset.1).mp hF (takeSeq b m) (takeSeq_length b m) (hb m)
+      rw [hget] at hfb
+      have hbk : b k = false := Option.some.inj hfb
+      rw [hbk]
+      cases hcase : allMatch true m with
+      | false => rfl
+      | true =>
+        have htb := (hallMatch_iff true m hset.1).mp hcase (takeSeq b m) (takeSeq_length b m) (hb m)
+        rw [hget, hbk] at htb; cases htb
+    · have htb := (hallMatch_iff true m hset.1).mp hT_all (takeSeq b m) (takeSeq_length b m) (hb m)
+      rw [hget] at htb
+      rw [hT_all, Option.some.inj htb]
+  let levelCap (m : ℕ) : ℕ := (m + 2 ^ m + 1) ^ 2
+  have hhist_eq : ∀ t c m, levelCap m ≤ t →
+      histAllMatch c k m (run konigTreeProto (treeFaceSystem T) t).1 = allMatch c m := by
+    intro t c m hcap
+    have hall_eq : ∀ n ≤ 2 ^ m,
+        allLt (fun (p : (ℕ × ℕ) × List Bool) i =>
+          !(p.2[Nat.pair p.1.2 i]?.getD false) ||
+            (bif c then decide ((i / 2 ^ p.1.1) % 2 = 1) else !decide ((i / 2 ^ p.1.1) % 2 = 1)))
+          ((k, m), (run konigTreeProto (treeFaceSystem T) t).1) n =
+        allLt (fun (p : ℕ × ℕ) i => !T (natToBits p.2 i) ||
+          (bif c then decide ((i / 2 ^ p.1) % 2 = 1) else !decide ((i / 2 ^ p.1) % 2 = 1)))
+          (k, m) n := by
+      intro n hn
+      induction n with
+      | zero => rfl
+      | succ n ih =>
+        simp only [allLt, ih (Nat.le_of_succ_le hn)]
+        have hi_lt : n < 2 ^ m := Nat.lt_of_succ_le hn
+        have hpair_lt : Nat.pair m n < t := by
+          have h1 : Nat.pair m n < (m + n + 1) ^ 2 := nat_pair_lt_sq m n
+          have h2 : (m + n + 1) ^ 2 ≤ levelCap m := by
+            simp only [levelCap]
+            exact Nat.pow_le_pow_left (by omega) 2
+          omega
+        have hget := konigTreeProto_run_getElem?_lt T hpair_lt
+        simp only [Nat.unpair_pair] at hget
+        exact congrArg (allLt _ _ n && ·) (by
+          show (!((run konigTreeProto (treeFaceSystem T) t).1[Nat.pair m n]?.getD false) || _) =
+            (!T (natToBits m n) || _)
+          rw [hget]
+          rfl)
+    exact hall_eq (2 ^ m) le_rfl
+  constructor
+  · rcases hex_settles with ⟨m₀, hm₀_set⟩
+    refine ⟨levelCap m₀, ?_⟩
+    let hist := (run konigTreeProto (treeFaceSystem T) (levelCap m₀)).1
+    have hlen : hist.length = levelCap m₀ := konigTreeProto_run_length T (levelCap m₀)
+    have hm₀_le : m₀ ≤ hist.length := by
+      rw [hlen]; simp only [levelCap]
+      calc m₀ ≤ m₀ + 2 ^ m₀ + 1 := Nat.le_trans (Nat.le_add_right m₀ (2 ^ m₀)) (Nat.le_succ _)
+        _ ≤ (m₀ + 2 ^ m₀ + 1) ^ 2 := Nat.le_self_pow (by decide) _
+    have hm₀_mem : m₀ ∈ List.range (hist.length + 1) :=
+      List.mem_range.mpr (Nat.lt_succ_of_le hm₀_le)
+    have hm₀_settled : konigSettled (k, hist) m₀ = true := by
+      have hhf : histAllMatch false k m₀ hist = allMatch false m₀ :=
+        hhist_eq (levelCap m₀) false m₀ le_rfl
+      have hht : histAllMatch true k m₀ hist = allMatch true m₀ :=
+        hhist_eq (levelCap m₀) true m₀ le_rfl
+      simp only [konigSettled, hlen, hhf, hht]
+      simp only [settles, Bool.and_eq_true, decide_eq_true_eq] at hm₀_set
+      simp [hm₀_set.1, hm₀_set.2, levelCap]
+    unfold konigTreeDone
+    cases hfind : (List.range (hist.length + 1)).find? (konigSettled (k, hist)) with
+    | none =>
+      have := List.find?_eq_none.mp hfind m₀ hm₀_mem
+      rw [hm₀_settled] at this
+      exact False.elim (this rfl)
+    | some _ => rfl
+  · intro t hdone
+    let hist := (run konigTreeProto (treeFaceSystem T) t).1
+    have hlen : hist.length = t := konigTreeProto_run_length T t
+    unfold konigTreeDone at hdone
+    cases hfind : (List.range (hist.length + 1)).find? (konigSettled (k, hist)) with
+    | none => rw [hfind] at hdone; cases hdone
+    | some m =>
+      have hm_settled : konigSettled (k, hist) m = true := List.find?_some hfind
+      simp only [konigTreeReadout]
+      change (match (List.range (hist.length + 1)).find? (konigSettled (k, hist)) with
+        | none => false
+        | some m => histAllMatch true k m hist) = b k
+      rw [hfind]
+      dsimp only
+      simp only [konigSettled, Bool.and_eq_true, decide_eq_true_eq] at hm_settled
+      have hcap_m : levelCap m ≤ t := by rw [← hlen]; exact hm_settled.1.2
+      rw [hhist_eq t true m hcap_m]
+      have hm_set : settles m = true := by
+        simp only [settles, Bool.and_eq_true, decide_eq_true_eq]
+        have h2 := hm_settled.2
+        rw [hhist_eq t false m hcap_m, hhist_eq t true m hcap_m] at h2
+        exact ⟨hm_settled.1.1, h2⟩
+      exact hsettled_val m hm_set
 
 /-- **Positive Protocol-Level König Reconstruction:**
 Every computable unique-branch binary tree `T : List Bool → Bool` admits a computable adaptive

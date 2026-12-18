@@ -4,24 +4,38 @@ public import Synora.HopfDefs
 public import Synora.ReadMove
 
 /-!
-# Active vs. Passive `D₄ / Q₈ / H₈` Hopf Horizon (Cliff B, Part 2)
+# Intrinsic Hopf Twirls & Four-Step `D₄ / Q₈ / H₈` Operational Hierarchy (Cliff B, Part 2)
 
-Formalizes the sharp separation horizon between the cocommutative finite groups `D₄`, `Q₈`
+Formalizes the sharp separation hierarchy between the cocommutative finite groups `D₄`, `Q₈`
 and the non-cocommutative 8-dimensional Kac–Paljutkin Hopf algebra `H₈` acting on `n`
-copies of their shared 2-dimensional irreducible representation `E ≅ ℂ²` (`Bits n := Fin n → Fin 2`):
+copies of their shared 2-dimensional irreducible representation `E ≅ ℂ²` (`Bits n := Fin n → Fin 2`)
+and on the vacuum-sector extension `|vac⟩ ⊕ E^{⊗2}` (`Unit ⊕ Bits 2`):
 
-1. **All-`n` Local-Scrambled Blindness (`hopf_localUnitary_commutant_eq`):**
-   For **every** chain length `n : ℕ`, the explicit diagonal local-unitary gauge
-   `U(n) = ⨂_{k < n} diag(1, e^{i(2k-1)π/4})` conjugates the `n`-site Kac–Paljutkin
-   commutant algebra `End_{H₈}(E^{⊗n})` **identically** onto `End_{D₄}(E^{⊗n}) = End_{Q₈}(E^{⊗n})`.
-2. **2-Site Aligned-Reference Separation via `SWAP` (`hopf_swap_horizon`):**
-   As soon as the observer holds two aligned identical copies (`n = 2`, 1-qubit reference
-   alignment `d_M* = 2`), the `SWAP` probe (`H = swap2`) lies in `End_{D₄}(E⊗E) = End_{Q₈}(E⊗E)`
-   while `swap2 ∉ End_{H₈}(E⊗E)`. Feeding `swap2` directly into `Synora.ReadMove`:
-   - for `D₄` and `Q₈`, `swap2` preserves `d4Alg2` (`FullFaceEquiv` blindness on all
-     `End`-agreeing states across `quantumFace d4Alg2`);
-   - for `H₈`, `swap2` **strictly moves** `h8Alg2` and enables a tick-0 read across
-     `quantumFace h8Alg2` separating `H₈` from both `D₄` and `Q₈`.
+1. **Intrinsic Sweedler Haar-Integral Twirls & CPTP (`h8HaarTwirl_eq_h8Twirl`, `d4Twirl_cptp`,
+   `h8Twirl_cptp`):** the exact Sweedler Hopf adjoint action `Λ ▷ X = ∑ Λ_{(1)} X S(Λ_{(2)})`
+   of the normalized Kac–Paljutkin Haar integral `Λ = (1/8)(1 + x + y + xy)(1 + z)` equals the
+   intrinsic 4-term generator twirl `h8Twirl n` identically for every `n : ℕ` (both even and
+   odd `n`), and `d4Twirl n = q8Twirl n`, `h8Twirl n` are genuine CPTP channels on `Density (Bits n)`.
+2. **Copy-Number Floor (`hopf_one_copy_blindness`, `n = 1`):** at one copy, all three twirls
+   collapse to complete depolarization and are `FullFaceEquiv` on `hopfCommonFace 1`.
+3. **All-`n` Unaligned Local-Gauge Blindness & Persistent `D₄ ≡ Q₈`
+   (`hopf_localUnitary_commutant_eq`, `localGauge_conj_h8Twirl`, `hopf_all_n_unaligned_blindness`):**
+   for every `n : ℕ`, the explicit diagonal local-unitary gauge
+   `U(n) = ⨂_{k < n} diag(1, e^{i(2k-1)π/4})` conjugates both `h8CommAlg n` onto `d4CommAlg n`
+   and the intrinsic channel `h8Twirl n` onto `d4Twirl n` (proved via Hilbert–Schmidt orthogonal
+   projection uniqueness, not baked into `h8Twirl`), giving all-`n` unaligned `FullFaceEquiv`
+   on `hopfCommonFace n`, while `D₄ ≡ Q₈` persists for all `n` on `E^{⊗n}`.
+4. **Aligned `n = 2` Physical-State Separation (`hopf_two_copy_physical_separation`):**
+   on `Density (Bits 2)`, `H₈` separates from `D₄ ≡ Q₈` at tick 0 under 1-state `PassiveProtocols`
+   on both the singlet `|Ψ⁻⟩⟨Ψ⁻|` (`swap2` shadow `-1` vs. `0`, fidelity `1` vs. `1/2`) and the
+   unentangled aligned product `|++⟩⟨++|` (`swap2` shadow `1` vs. `1/2`), matching `swap2`'s
+   commutation with `D₄`/`Q₈` and non-commutation with `Δ^{(2)}(z)`.
+5. **Vacuum-Sector Coherence Triangle (`hopf_vacuum_sector_triangle_separation`,
+   `h8VacHaarTwirl_eq_h8VacTwirl`, `d4VacTwirl_cptp`, `q8VacTwirl_cptp`, `h8VacTwirl_cptp`):**
+   lifting to `Unit ⊕ Bits 2` via `ε ⊕ Δ^{(2)}` gives CPTP channels (with `h8VacTwirl` equal
+   to the exact Sweedler Haar twirl `h8VacHaarTwirl`) whose fidelities on `|ψ_Φ⟩` and `|ψ_Ψ⟩`
+   are `(1, 1/2)` for `D₄`, `(1/2, 1)` for `Q₈`, and `(1, 3/8)` for `H₈`, separating all three
+   pairs under 1-state `PassiveProtocols`.
 -/
 
 @[expose] public section
@@ -1023,29 +1037,6 @@ theorem q8Twirl_eq_d4Twirl (n : ℕ) (X : Matrix (Bits n) (Bits n) ℂ) :
     q8Twirl n X = d4Twirl n X :=
   (q8Twirl_eq_v4 n X).trans (d4Twirl_eq_v4 n X).symm
 
-/-- **Exact Kac–Paljutkin Hopf Haar-integral identity:** the intrinsic 4-term `h8Twirl n`
-equals the full 8-term `H₈` Hopf Haar-integral adjoint twirl `h8HaarTwirl n` for every `n : ℕ`. -/
-theorem h8HaarTwirl_eq_h8Twirl (n : ℕ) (X : Matrix (Bits n) (Bits n) ℂ) :
-    h8HaarTwirl n X = h8Twirl n X := by
-  have hy : h8Y n = (-1 : ℂ) ^ n • h8X n := rfl
-  have hxy : h8X n * h8Y n = (-1 : ℂ) ^ n • (1 : Matrix (Bits n) (Bits n) ℂ) := by
-    rw [hy, Matrix.mul_smul, h8X, zAll_mul_zAll]
-  have hyz : h8Y n * h8Z n = (-1 : ℂ) ^ n • (h8X n * h8Z n) := by
-    rw [hy, Matrix.smul_mul]
-  have hxyz : h8X n * h8Y n * h8Z n = (-1 : ℂ) ^ n • h8Z n := by
-    rw [hxy, Matrix.smul_mul, Matrix.one_mul]
-  rw [h8HaarTwirl, h8Twirl]
-  dsimp only
-  rw [hxyz, hxy, hyz, hy]
-  rw [neg_one_pow_mul_conj_cancel n (h8X n),
-      neg_one_pow_mul_conj_cancel n 1,
-      neg_one_pow_mul_conj_cancel n (h8X n * h8Z n),
-      neg_one_pow_mul_conj_cancel n (h8Z n)]
-  simp only [Matrix.conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
-  ext a b
-  simp only [Matrix.smul_apply, Matrix.add_apply, smul_eq_mul]
-  ring
-
 private theorem ySign_bitFlip {n : ℕ} (a : Bits n) : ySign (bitFlip a) = zSign a := by
   simp only [ySign, zSign, bitFlip]
   refine Finset.prod_congr rfl fun k _ => ?_
@@ -1130,6 +1121,73 @@ theorem h8Z_conjTranspose (n : ℕ) :
           rw [hpow, one_smul] at hcomm
           exact hcomm.symm
         · simp [hn]
+
+private theorem h8SweedlerAdjoint_even {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (bx bz X : Matrix ι ι ℂ)
+    (hx2 : bx * bx = 1) (hxh : bxᴴ = bx)
+    (hxz : bx * bz = bz * bx) (hzh : bzᴴ = bx * bz) :
+    h8SweedlerAdjoint bx bx bz X =
+      (4 : ℂ)⁻¹ • (X + bx * X * bxᴴ + bz * X * bzᴴ + (bx * bz) * X * (bx * bz)ᴴ) := by
+  have hxzh : (bx * bz)ᴴ = bz := by
+    rw [Matrix.conjTranspose_mul, hzh, hxh, Matrix.mul_assoc, ← hxz, ← Matrix.mul_assoc, hx2,
+      Matrix.one_mul]
+  have hbzx : bz * bx = bx * bz := hxz.symm
+  have hxbzx : bx * bz * bx = bz := by
+    rw [Matrix.mul_assoc, hbzx, ← Matrix.mul_assoc, hx2, Matrix.one_mul]
+  unfold h8SweedlerAdjoint
+  dsimp only
+  rw [hx2, hxh, hzh, hxzh]
+  simp only [Matrix.one_mul, Matrix.mul_one, hbzx, hxbzx]
+  ext a b
+  simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+  ring
+
+private theorem h8SweedlerAdjoint_odd {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (bx bz X : Matrix ι ι ℂ)
+    (hx2 : bx * bx = 1) (hxh : bxᴴ = bx)
+    (hbzx : bz * bx = -(bx * bz)) (hzh : bzᴴ = bz) :
+    h8SweedlerAdjoint bx (-bx) bz X =
+      (4 : ℂ)⁻¹ • (X + bx * X * bxᴴ + bz * X * bzᴴ + (bx * bz) * X * (bx * bz)ᴴ) := by
+  have hxzh : (bx * bz)ᴴ = -(bx * bz) := by
+    rw [Matrix.conjTranspose_mul, hzh, hxh, hbzx]
+  have hxbzx : bx * bz * bx = -bz := by
+    rw [Matrix.mul_assoc, hbzx, Matrix.mul_neg, ← Matrix.mul_assoc, hx2, Matrix.one_mul]
+  unfold h8SweedlerAdjoint
+  dsimp only
+  rw [hxh, hzh, hxzh]
+  simp only [Matrix.neg_mul, Matrix.mul_neg, neg_neg, Matrix.one_mul, Matrix.mul_one,
+    hx2, hbzx, hxbzx]
+  ext a b
+  simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.neg_apply, Matrix.smul_apply, smul_eq_mul]
+  ring
+
+/-- **Exact Kac–Paljutkin Hopf Haar-integral Sweedler identity:** for every `n : ℕ` (both
+even and odd), the true non-cocommutative Sweedler Hopf adjoint action
+`Λ ▷ X = ∑ Λ_{(1)} X S(Λ_{(2)})` (`h8HaarTwirl n X`) equals the intrinsic 4-term
+generator twirl `h8Twirl n X` identically. -/
+theorem h8HaarTwirl_eq_h8Twirl (n : ℕ) (X : Matrix (Bits n) (Bits n) ℂ) :
+    h8HaarTwirl n X = h8Twirl n X := by
+  have hx2 : h8X n * h8X n = 1 := zAll_mul_zAll n
+  have hxh : (h8X n)ᴴ = h8X n := zAll_conjTranspose n
+  rw [h8HaarTwirl, h8Twirl]
+  by_cases hn : Even n
+  · have hpow : (-1 : ℂ) ^ n = 1 := hn.neg_one_pow
+    have hy : h8Y n = h8X n := by simp [h8Y, h8X, hpow]
+    have hxz : h8X n * h8Z n = h8Z n * h8X n := by
+      have h := h8X_mul_h8Z n
+      rwa [hpow, one_smul] at h
+    have hzh : (h8Z n)ᴴ = h8X n * h8Z n := by simp [h8Z_conjTranspose, hn]
+    rw [hy]
+    exact h8SweedlerAdjoint_even (h8X n) (h8Z n) X hx2 hxh hxz hzh
+  · have hpow : (-1 : ℂ) ^ n = -1 := (Nat.not_even_iff_odd.mp hn).neg_one_pow
+    have hy : h8Y n = -(h8X n) := by simp [h8Y, h8X, hpow]
+    have hbzx : h8Z n * h8X n = -(h8X n * h8Z n) := by
+      have h := h8X_mul_h8Z n
+      rw [hpow, neg_one_smul] at h
+      exact neg_eq_iff_eq_neg.mp h.symm
+    have hzh : (h8Z n)ᴴ = h8Z n := by simp [h8Z_conjTranspose, hn]
+    rw [hy]
+    exact h8SweedlerAdjoint_odd (h8X n) (h8Z n) X hx2 hxh hbzx hzh
 
 private theorem h8XZ_mul_conjTranspose (n : ℕ) :
     (h8X n * h8Z n) * (h8X n * h8Z n)ᴴ = 1 := by
@@ -1759,6 +1817,134 @@ theorem hopf_two_copy_physical_separation :
   norm_num at h0
 
 /-! ### Step 4: Vacuum-Sector Coherence on `Unit ⊕ Bits 2` Separating `D₄`, `Q₈`, and `H₈` -/
+
+/-- Vacuum-sector block lift preserves unitarity (`Uᴴ U = 1 → (1 ⊕ U)ᴴ (1 ⊕ U) = 1`). -/
+theorem vacLift_unitary {U : Matrix (Bits 2) (Bits 2) ℂ} (hU : Uᴴ * U = 1) :
+    (vacLift U)ᴴ * vacLift U = 1 := by
+  simp only [vacLift, Matrix.fromBlocks_conjTranspose, Matrix.conjTranspose_one,
+    Matrix.conjTranspose_zero, Matrix.fromBlocks_multiply, Matrix.mul_one, Matrix.mul_zero,
+    Matrix.zero_mul, add_zero, zero_add, hU, Matrix.fromBlocks_one]
+
+/-- Exact vacuum-sector Kac–Paljutkin Sweedler Haar-integral identity on `Unit ⊕ Bits 2`:
+`h8VacHaarTwirl X = h8VacTwirl X` for every `X`. -/
+theorem h8VacHaarTwirl_eq_h8VacTwirl (X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ) :
+    h8VacHaarTwirl X = h8VacTwirl X := by
+  have hy2 : h8Y 2 = h8X 2 := by simp [h8Y, h8X]
+  have hmul : ∀ A B : Matrix (Bits 2) (Bits 2) ℂ,
+      vacLift A * vacLift B = vacLift (A * B) := fun A B => by
+    simp [vacLift, Matrix.fromBlocks_multiply]
+  have hconj : ∀ A : Matrix (Bits 2) (Bits 2) ℂ,
+      (vacLift A)ᴴ = vacLift Aᴴ := fun A => by
+    simp [vacLift, Matrix.fromBlocks_conjTranspose]
+  have hx2 : vacLift (h8X 2) * vacLift (h8X 2) = 1 := by
+    rw [hmul, h8X, zAll_mul_zAll, vacLift, Matrix.fromBlocks_one]
+  have hxh : (vacLift (h8X 2))ᴴ = vacLift (h8X 2) := by
+    rw [hconj, h8X, zAll_conjTranspose]
+  have hxz : vacLift (h8X 2) * vacLift (h8Z 2) = vacLift (h8Z 2) * vacLift (h8X 2) := by
+    rw [hmul, hmul]
+    have h := h8X_mul_h8Z 2
+    norm_num at h
+    rw [h]
+  have hzh : (vacLift (h8Z 2))ᴴ = vacLift (h8X 2) * vacLift (h8Z 2) := by
+    rw [hconj, hmul, h8Z_conjTranspose]
+    simp
+  rw [h8VacHaarTwirl, hy2, h8SweedlerAdjoint_even _ _ X hx2 hxh hxz hzh, h8VacTwirl, hmul]
+
+private theorem vac_unitary_avg_cptp {ι : Type} [Fintype ι] [DecidableEq ι]
+    (ρ : Density (Unit ⊕ Bits 2)) (U : ι → Matrix (Bits 2) (Bits 2) ℂ)
+    (hU : ∀ i, (U i)ᴴ * U i = 1) (hcard : 0 < Fintype.card ι) :
+    (((Fintype.card ι : ℂ)⁻¹ •
+      ∑ i : ι, vacLift (U i) * ρ.val * (vacLift (U i))ᴴ).PosSemidef) ∧
+    (((Fintype.card ι : ℂ)⁻¹ •
+      ∑ i : ι, vacLift (U i) * ρ.val * (vacLift (U i))ᴴ).trace = 1) := by
+  have hpos_card : (0 : ℝ) < (Fintype.card ι : ℝ) := Nat.cast_pos.mpr hcard
+  have hne_card : (Fintype.card ι : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hcard)
+  constructor
+  · have hsum : (∑ i : ι, vacLift (U i) * ρ.val * (vacLift (U i))ᴴ).PosSemidef := by
+      refine Finset.sum_induction (fun i => vacLift (U i) * ρ.val * (vacLift (U i))ᴴ)
+        Matrix.PosSemidef (fun _ _ ha hb => ha.add hb) Matrix.PosSemidef.zero ?_
+      intro i _
+      exact ρ.posSemidef.mul_mul_conjTranspose_same (vacLift (U i))
+    have hsm : ((Fintype.card ι : ℂ)⁻¹ : ℂ) = (((Fintype.card ι : ℝ)⁻¹ : ℝ) : ℂ) := by
+      push_cast; rfl
+    rw [hsm]
+    exact hsum.smul (by exact_mod_cast inv_nonneg.mpr hpos_card.le)
+  · rw [Matrix.trace_smul, Matrix.trace_sum]
+    have htr : ∀ i : ι, (vacLift (U i) * ρ.val * (vacLift (U i))ᴴ).trace = 1 := fun i => by
+      rw [Matrix.trace_mul_cycle, vacLift_unitary (hU i), Matrix.one_mul, ρ.trace_eq_one]
+    simp only [htr, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one, smul_eq_mul]
+    exact inv_mul_cancel₀ hne_card
+
+private theorem unitary_pow {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Matrix ι ι ℂ} (hA : Aᴴ * A = 1) : ∀ k : ℕ, (A ^ k)ᴴ * A ^ k = 1
+  | 0 => by simp
+  | k + 1 => by
+    rw [pow_succ, Matrix.conjTranspose_mul]
+    calc Aᴴ * (A ^ k)ᴴ * (A ^ k * A)
+        = Aᴴ * ((A ^ k)ᴴ * A ^ k) * A := by simp only [Matrix.mul_assoc]
+      _ = 1 := by rw [unitary_pow hA k, Matrix.mul_one, hA]
+
+/-- CPTP (`PosSemidef ∧ trace = 1`) for `d4VacTwirl` on `Density (Unit ⊕ Bits 2)`. -/
+theorem d4VacTwirl_cptp (ρ : Density (Unit ⊕ Bits 2)) :
+    (d4VacTwirl ρ.val).PosSemidef ∧ (d4VacTwirl ρ.val).trace = 1 := by
+  have hR : (d4R 2)ᴴ * d4R 2 = 1 := by
+    simp only [d4R, pow_two, neg_one_mul, neg_neg, one_smul, Matrix.conjTranspose_mul,
+      zAll_conjTranspose, xAll_conjTranspose, Matrix.mul_assoc, ← Matrix.mul_assoc (zAll 2),
+      zAll_mul_zAll, Matrix.one_mul, xAll_mul_xAll]
+  have hS : (d4S 2)ᴴ * d4S 2 = 1 := by rw [d4S, zAll_conjTranspose, zAll_mul_zAll]
+  have hU : ∀ p : Fin 4 × Fin 2, (d4Elem 2 p.1 p.2)ᴴ * d4Elem 2 p.1 p.2 = 1 := fun ⟨j, k⟩ => by
+    rw [d4Elem, Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc ((d4R 2) ^ j.val)ᴴ,
+      unitary_pow hR j.val, Matrix.one_mul, unitary_pow hS k.val]
+  have h := vac_unitary_avg_cptp ρ (fun p : Fin 4 × Fin 2 => d4Elem 2 p.1 p.2) hU (by decide)
+  have heq : ((Fintype.card (Fin 4 × Fin 2) : ℂ)⁻¹ •
+      ∑ p : Fin 4 × Fin 2, vacLift (d4Elem 2 p.1 p.2) * ρ.val * (vacLift (d4Elem 2 p.1 p.2))ᴴ) =
+      d4VacTwirl ρ.val := by
+    rw [d4VacTwirl, Fintype.sum_prod_type]
+    norm_num
+  rwa [heq] at h
+
+/-- CPTP (`PosSemidef ∧ trace = 1`) for `q8VacTwirl` on `Density (Unit ⊕ Bits 2)`. -/
+theorem q8VacTwirl_cptp (ρ : Density (Unit ⊕ Bits 2)) :
+    (q8VacTwirl ρ.val).PosSemidef ∧ (q8VacTwirl ρ.val).trace = 1 := by
+  have hI : (q8I 2)ᴴ * q8I 2 = 1 := by
+    have hI2 : q8I 2 = -(zAll 2) := by simp [q8I]
+    rw [hI2, Matrix.conjTranspose_neg, neg_mul_neg, zAll_conjTranspose, zAll_mul_zAll]
+  have hJ : (q8J 2)ᴴ * q8J 2 = 1 := by
+    simp only [q8J, Matrix.conjTranspose_mul, zAll_conjTranspose, xAll_conjTranspose,
+      Matrix.mul_assoc, ← Matrix.mul_assoc (zAll 2), zAll_mul_zAll, Matrix.one_mul, xAll_mul_xAll]
+  have hU : ∀ p : Fin 4 × Fin 2, (q8Elem 2 p.1 p.2)ᴴ * q8Elem 2 p.1 p.2 = 1 := fun ⟨a, b⟩ => by
+    rw [q8Elem, Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc ((q8I 2) ^ a.val)ᴴ,
+      unitary_pow hI a.val, Matrix.one_mul, unitary_pow hJ b.val]
+  have h := vac_unitary_avg_cptp ρ (fun p : Fin 4 × Fin 2 => q8Elem 2 p.1 p.2) hU (by decide)
+  have heq : ((Fintype.card (Fin 4 × Fin 2) : ℂ)⁻¹ •
+      ∑ p : Fin 4 × Fin 2, vacLift (q8Elem 2 p.1 p.2) * ρ.val * (vacLift (q8Elem 2 p.1 p.2))ᴴ) =
+      q8VacTwirl ρ.val := by
+    rw [q8VacTwirl, Fintype.sum_prod_type]
+    norm_num
+  rwa [heq] at h
+
+/-- CPTP (`PosSemidef ∧ trace = 1`) for `h8VacTwirl` on `Density (Unit ⊕ Bits 2)`. -/
+theorem h8VacTwirl_cptp (ρ : Density (Unit ⊕ Bits 2)) :
+    (h8VacTwirl ρ.val).PosSemidef ∧ (h8VacTwirl ρ.val).trace = 1 := by
+  let U : Fin 4 → Matrix (Bits 2) (Bits 2) ℂ :=
+    ![1, h8X 2, h8Z 2, h8X 2 * h8Z 2]
+  have hU : ∀ i : Fin 4, (U i)ᴴ * U i = 1 := fun i => by
+    fin_cases i
+    · simp [U]
+    · simp [U, h8X, zAll_conjTranspose, zAll_mul_zAll]
+    · exact h8Z_conjTranspose_mul 2
+    · exact h8XZ_conjTranspose_mul 2
+  have h := vac_unitary_avg_cptp ρ U hU (by decide)
+  have hone : vacLift (1 : Matrix (Bits 2) (Bits 2) ℂ) = 1 := by
+    simp [vacLift, Matrix.fromBlocks_one]
+  have heq : ((Fintype.card (Fin 4) : ℂ)⁻¹ •
+      ∑ i : Fin 4, vacLift (U i) * ρ.val * (vacLift (U i))ᴴ) = h8VacTwirl ρ.val := by
+    rw [h8VacTwirl, Fin.sum_univ_four]
+    simp only [U, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.cons_val_three, hone, Matrix.one_mul, Matrix.conjTranspose_one, Matrix.mul_one,
+      Fintype.card_fin]
+    norm_num
+  rwa [heq] at h
 
 /-- Vacuum-sector interferometry face on `Unit ⊕ Bits 2` (`|vac⟩ ⊕ E^{⊗2}`). -/
 abbrev hopfVacFace : Face :=

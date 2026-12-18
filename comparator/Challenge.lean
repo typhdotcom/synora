@@ -13,6 +13,7 @@ import Parallaxis.QuantumRadial
 import Pege.QuantumLedger
 import Synora.Basic
 import Synora.HopfDefs
+import Synora.IncompleteDefs
 import Synora.LogicDefs
 
 /-!
@@ -185,7 +186,7 @@ theorem intrinsic_epistemic_bell_and_cliff_b :
         FullFaceEquiv
           (symSys (traceRightDensity σ) (monomialTwirled Unit ωY hωY (traceRightDensity σ)))
           (symSys cliffState (unitaryTwirled cliffRep cliffRep_unitary cliffState)))) ∧
-    (∀ {G B : Type} [Group G] [Fintype G] [MulAction G (Fin 2)] [MulAction G B]
+    (∀ {G B : Type} [Group G] [Fintype G] [MulAction G (Fin 2)]
         [Fintype B] [DecidableEq B]
         (ωY : G → Fin 2 → ℂ) (hωY : ∀ g y, ‖ωY g y‖ = 1)
         (σ : Density (Fin 2 × B)),
@@ -200,10 +201,12 @@ theorem intrinsic_epistemic_bell_and_cliff_b :
   sorry
 
 /-- **Intrinsic Hopf Twirls & Four-Step Operational Hierarchy (`D₄ / Q₈ / H₈` across `Synora.Face`):**
-1. **Intrinsic `H₈` Haar-Integral Twirl & CPTP:** the 8-term Kac–Paljutkin Hopf Haar-integral
-   adjoint twirl `h8HaarTwirl n` coincides identically with the intrinsic 4-term generator twirl
-   `h8Twirl n` from `h8X n, h8Z n` (not defined via `U_n`), and `d4Twirl n`, `q8Twirl n`,
-   `h8Twirl n` are genuine CPTP channels (`PosSemidef` and trace-preserving) on `Density (Bits n)`.
+1. **Intrinsic Sweedler `H₈` Haar-Integral Twirl & CPTP:** the true non-cocommutative Sweedler
+   Hopf Haar-integral adjoint action `Λ ▷ X = ∑ Λ_{(1)} X S(Λ_{(2)})` (`h8HaarTwirl n`, with
+   `Λ = (1/8)(1 + x + y + xy)(1 + z)`) coincides identically with the intrinsic 4-term generator
+   twirl `h8Twirl n` from `h8X n, h8Z n` (not defined via `U_n`) for every `n : ℕ`, and
+   `d4Twirl n = q8Twirl n`, `h8Twirl n` are genuine CPTP channels (`PosSemidef` and
+   trace-preserving) on `Density (Bits n)`.
 2. **All-`n` Local-Gauge Conjugation & `D₄ ≡ Q₈` on `E^{⊗n}`:** for every `n : ℕ`, there exists a
    diagonal local product unitary `U = ⨂_{k < n} diag(1, φ_k)` conjugating both the `H₈`
    commutant onto `D₄`/`Q₈` AND the intrinsic channel `h8Twirl n` onto `d4Twirl n`, yielding
@@ -215,10 +218,11 @@ theorem intrinsic_epistemic_bell_and_cliff_b :
    `-1` vs. `0`, fidelity `1` vs. `1/2`) and the unentangled aligned product `|++⟩⟨++|`
    (`swap2` shadow `1` vs. `1/2`), matching `swap2`'s commutation with `D₄`/`Q₈` and
    non-commutation with `Δ^{(2)}(z)`.
-5. **Vacuum-Sector Coherence (`Density (Unit ⊕ Bits 2)`):** coherent superposition with `|vac⟩`
-   completes the `D₄ / Q₈ / H₈` triangle via `|ψ_Φ⟩` and `|ψ_Ψ⟩` (fidelities `(1, 1/2)` for
-   `D₄`, `(1/2, 1)` for `Q₈`, `(1, 3/8)` for `H₈`), separating all three pairs under
-   `PassiveProtocols`. -/
+5. **Vacuum-Sector Coherence (`Density (Unit ⊕ Bits 2)`):** `d4VacTwirl`, `q8VacTwirl`, and
+   `h8VacTwirl = h8VacHaarTwirl` (exact Sweedler Haar twirl on `ε ⊕ Δ^{(2)}`) are genuine CPTP
+   channels on `Density (Unit ⊕ Bits 2)` completing the `D₄ / Q₈ / H₈` triangle via `|ψ_Φ⟩` and
+   `|ψ_Ψ⟩` (fidelities `(1, 1/2)` for `D₄`, `(1/2, 1)` for `Q₈`, `(1, 3/8)` for `H₈`),
+   separating all three pairs under `PassiveProtocols`. -/
 theorem hopf_all_n_local_gauge_and_swap_horizon :
     (∀ (n : ℕ) (X : Matrix (Bits n) (Bits n) ℂ),
       h8HaarTwirl n X = h8Twirl n X ∧ q8Twirl n X = d4Twirl n X) ∧
@@ -275,6 +279,11 @@ theorem hopf_all_n_local_gauge_and_swap_horizon :
           (Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ → Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ) →
             FaceSystem Fvac :=
         fun Phi => ⟨Unit, (), fun _ q => ((), (Phi q.1.val * q.2).trace)⟩
+      (∀ X : Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ, h8VacHaarTwirl X = h8VacTwirl X) ∧
+      (∀ ρ : Density (Unit ⊕ Bits 2),
+        (d4VacTwirl ρ.val).PosSemidef ∧ (d4VacTwirl ρ.val).trace = 1 ∧
+        (q8VacTwirl ρ.val).PosSemidef ∧ (q8VacTwirl ρ.val).trace = 1 ∧
+        (h8VacTwirl ρ.val).PosSemidef ∧ (h8VacTwirl ρ.val).trace = 1) ∧
       (∃ ρ_Phi ρ_Psi : Density (Unit ⊕ Bits 2),
         (d4VacTwirl ρ_Phi.val * ρ_Phi.val).trace = 1 ∧
         (d4VacTwirl ρ_Psi.val * ρ_Psi.val).trace = 1 / 2 ∧
@@ -329,10 +338,32 @@ theorem unified_petz_and_friedman_adjoint_recovery :
       (Markov ρ ↔ recover (compare ρ) = ρ) ∧
       (FullFaceEquiv (petzSys (recover (compare ρ))) (petzSys ρ) ↔
         IsStarNormal (Theta (compare ρ)))) ∧
-    (∃ R : RecoverySystem
-        ⟨Matrix (Bool × Bool) (Bool × Bool) ℂ ⊕ Matrix (Bool × Bool) (Bool × Bool) ℂ, ℂ⟩
-        (AllProtocols _),
-      R.NonConstant) ∧
+    (let petzSysB : Density (Bool × Bool × Bool) →
+        FaceSystem ⟨Matrix (Bool × Bool) (Bool × Bool) ℂ ⊕
+          Matrix (Bool × Bool) (Bool × Bool) ℂ, ℂ⟩ :=
+      fun σ =>
+        { State := Unit
+          init := ()
+          step := fun _ q =>
+            Sum.elim
+              (fun O => ((), ((marginalAB σ).val * O).trace))
+              (fun O => ((), ((marginalBC σ).val * O).trace)) q }
+      ∃ (hfaith : ∀ x₁ x₂ : Density (Bool × Bool × Bool),
+          FullFaceEquiv (petzSysB x₁) (petzSysB x₂) ↔ compare x₁ = compare x₂)
+        (hcomm : ∀ d : Datum Bool Bool Bool,
+          IsStarNormal (Theta d) ↔ compare (recover d) = d),
+        RecoverySystem.NonConstant
+          ({ S := Density (Bool × Bool × Bool)
+             O := Datum Bool Bool Bool
+             sys := petzSysB
+             obs := compare
+             faithful := hfaith
+             recover := recover
+             Commutes := fun d => IsStarNormal (Theta d)
+             commutes_iff_reproduces := hcomm } :
+            RecoverySystem
+              ⟨Matrix (Bool × Bool) (Bool × Bool) ℂ ⊕ Matrix (Bool × Bool) (Bool × Bool) ℂ, ℂ⟩
+              (AllProtocols _))) ∧
     (0 < cmi Models.wState ∧
       let petzSys2 : Density (Fin 2 × Fin 2 × Fin 2) →
           FaceSystem ⟨Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ ⊕
@@ -416,9 +447,10 @@ Internal `natEnv`/`clEnv` Separation:**
 3. **Kleene binary tree leftmost branch:** a primitive recursive binary tree `T ⊆ {0, 1}^{<ω}`
    with a unique leftmost infinite branch, no computable infinite branch, and no computable
    adaptive `treeQueryFace Bool` reconstruction protocol.
-4. **König's Protocol-Level Computability Contrast:** every computable unique-branch binary tree
-   admits a computable adaptive `treeQueryFace Bool` reconstruction protocol (and hence a
-   computable branch).
+4. **Universal `T`-Independent König Tree Decoder:** a single computable adaptive `treeQueryFace Bool`
+   protocol `(M, P, done, readout)` (quantified outside `∀ T b`) terminates and reconstructs the
+   unique infinite branch `b` of *every* unique-branch binary tree `T` (even non-computable `T`),
+   yielding `Computable T → Computable b` as a corollary.
 5. **Two-Way `Nat.Primrec ↔ Incomplete.PR` Equivalence & Constructive `Π⁰₂` Skolem Extraction:**
    every `Nat.Primrec` unary function compiles bit-for-bit to `Incomplete.PR` and vice versa, and
    every `BProvable natEnv` `Π⁰₂` sentence admits a total `Computable` Skolem function.
@@ -479,11 +511,18 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
           b = b' ∨ ∃ k, (∀ i < k, b i = b' i) ∧ b k = false ∧ b' k = true) ∧
       (∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) →
         ¬ Computable b ∧ ¬ TreeReconstructsB T b)) ∧
-    (∀ T : List Bool → Bool, Computable T →
-      (∀ w a, T (w ++ [a]) = true → T w = true) →
-      ∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) →
-        (∀ b', (∀ n, T ((List.range n).map b') = true) → b' = b) →
-        TreeReconstructsB T b ∧ Computable b) ∧
+    (∃ (M : Type) (_ : Primcodable M) (P : Protocol ⟨List Bool, Bool⟩ M)
+        (done readout : ℕ → M → Bool),
+      Computable P.query ∧ Computable₂ P.update ∧ Computable₂ done ∧ Computable₂ readout ∧
+      ∀ T : List Bool → Bool,
+        (∀ w a, T (w ++ [a]) = true → T w = true) →
+        ∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) →
+          (∀ b', (∀ n, T ((List.range n).map b') = true) → b' = b) →
+          (∀ k : ℕ,
+            (∃ t : ℕ, done k (run P (treeSysB T) t).1 = true) ∧
+            (∀ t : ℕ, done k (run P (treeSysB T) t).1 = true →
+              readout k (run P (treeSysB T) t).1 = b k)) ∧
+          (Computable T → Computable b)) ∧
     (∃ L : ℕ → ℕ, Primrec L ∧
       (∀ k : ℕ,
         ‖((iidHappyTreeChannel (1 / 10) k (unitMat false false) -
@@ -595,17 +634,48 @@ theorem incomplete_checker_stack_face_recovery :
     BProvable natEnv (Obj.iff (transfer lemBot) (boxN (boxN falseS))) ∧
     ¬ BProvable clEnv (transfer lemBot) ∧
     (∀ P : VExpr, BProvable natEnv (transfer (transfer P))) ∧
-    (∃ R : RecoverySystem
-        ⟨{q : List Bool × VExpr // q.1 ≠ [] ∨ ∃ T R, q.2 = ProvC T R} ⊕ Unit, Bool⟩
-        (AllProtocols _),
-      R.NonConstant ∧
-      (∃ xCl : R.S, ¬ R.Commutes (R.obs xCl) ∧
-        ¬ FullFaceEquiv (R.sys (R.recover (R.obs xCl))) (R.sys xCl)) ∧
-      (∃ x₁ x₂ : R.S, x₁ ≠ x₂ ∧
-        FullFaceEquiv (R.sys x₁) (R.sys x₂) ∧
-        R.Commutes (R.obs x₁) ∧
-        R.recover (R.obs x₁) = x₁ ∧
-        R.recover (R.obs x₂) = x₁)) := by
+    (∃ (rec : IncompleteFace.BDatum → IncompleteFace.BTheory)
+       (Comm : IncompleteFace.BDatum → Prop)
+       (hfaith : ∀ T₁ T₂ : IncompleteFace.BTheory,
+         FullFaceEquiv (IncompleteFace.checkerStackRecoveryFaceSystem T₁)
+           (IncompleteFace.checkerStackRecoveryFaceSystem T₂) ↔
+         IncompleteFace.bObs T₁ = IncompleteFace.bObs T₂)
+       (hcomm : ∀ d : IncompleteFace.BDatum,
+         Comm d ↔ IncompleteFace.bObs (rec d) = d),
+       let R : RecoverySystem IncompleteFace.checkerStackRecoveryFace
+           (AllProtocols IncompleteFace.checkerStackRecoveryFace) :=
+         { S := IncompleteFace.BTheory
+           O := IncompleteFace.BDatum
+           sys := IncompleteFace.checkerStackRecoveryFaceSystem
+           obs := IncompleteFace.bObs
+           faithful := hfaith
+           recover := rec
+           Commutes := Comm
+           commutes_iff_reproduces := hcomm }
+       let xNat : IncompleteFace.BTheory :=
+         IncompleteFace.bExtNat IncompleteFace.trueS (Or.inl rfl)
+       let xBox : IncompleteFace.BTheory :=
+         IncompleteFace.bExtNat (boxN falseS) (Or.inr (Or.inr (Or.inr ⟨bchkT natT, falseS, rfl⟩)))
+       let xCl : IncompleteFace.BTheory :=
+         IncompleteFace.bExtCl IncompleteFace.trueS (Or.inl rfl)
+       let xLem : IncompleteFace.BTheory :=
+         IncompleteFace.bExtNat IncompleteFace.lemBotS (Or.inr (Or.inl rfl))
+       R.NonConstant ∧
+       Comm (IncompleteFace.bObs xNat) ∧
+       Comm (IncompleteFace.bObs (rec (IncompleteFace.bObs xBox))) ∧
+       rec (IncompleteFace.bObs xNat) ≠ rec (IncompleteFace.bObs xBox) ∧
+       ¬ Comm (IncompleteFace.bObs xCl) ∧
+       ¬ FullFaceEquiv
+           (IncompleteFace.checkerStackRecoveryFaceSystem (rec (IncompleteFace.bObs xCl)))
+           (IncompleteFace.checkerStackRecoveryFaceSystem xCl) ∧
+       xNat ≠ xLem ∧
+       FullFaceEquiv (IncompleteFace.checkerStackRecoveryFaceSystem xNat)
+         (IncompleteFace.checkerStackRecoveryFaceSystem xLem) ∧
+       Comm (IncompleteFace.bObs xLem) ∧
+       rec (IncompleteFace.bObs xNat) = xNat ∧
+       rec (IncompleteFace.bObs xLem) = xNat ∧
+       xLem.val ([], lemBot) ∧
+       ¬ xNat.val ([], lemBot)) := by
   sorry
 
 end Headline
