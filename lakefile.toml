@@ -39,12 +39,12 @@ rev = "3e5bbf17531471a147dca1133da611aa651c5f0c"
 [[require]]
 name = "parallaxis"
 git = "https://git.typh.com/typh/parallaxis.git"
-rev = "1d62e1415e582e6170eb6d53f120290de8a36d37"
+rev = "2cabe9decc1cd06d8835d9d0d84bfd3ade3528cc"
 
 [[require]]
 name = "pege"
 git = "https://git.typh.com/typh/pege.git"
-rev = "840ba99771e93ba8e4bb1136f721f16137a63faf"
+rev = "9acee10f88400d9c3db6c66ade911793b6201680"
 
 [[require]]
 name = "anamnesis"
