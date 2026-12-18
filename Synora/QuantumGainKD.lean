@@ -1856,13 +1856,36 @@ noncomputable def kdCatalystState (ρ : Density α) (G : Matrix α α ℂ)
         hG_tr]
       simp }
 
-/-- **Local Qubit-Catalysis Criterion (Theorem 24):**
-If a state `ρ : Density α` is not Kirkwood–Dirac independent for `(X, Y)`, then there exists
-a bipartite qubit-assisted state `ρ_AB : Density (α × Fin 2)` achieving strictly lower budget
-than `noRefBudget U hU ρ`. -/
-theorem qubit_gain_of_not_isKDIndependent (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ : Density α)
+/-- **Face observability of KD independence (`trivialRefAlg`):**
+if two bipartite states are operationally indistinguishable on `refAccessSystem` under the
+trivial reference algebra `trivialRefAlg β` (`ℂ · I_B`), then their `A`-marginals coincide
+and therefore have identical Kirkwood–Dirac independence. -/
+theorem refAccess_trivial_preserves_isKDIndependent
+    {β : Type} [Fintype β] [DecidableEq β]
+    (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ₁ ρ₂ : Density (α × β))
+    (hEq : FaceEquiv (RefAlgebraProtocols (α := α) (trivialRefAlg β))
+      (refAccessSystem ρ₁) (refAccessSystem ρ₂)) :
+    IsKDIndependent U hU (traceRightDensity ρ₁)
+      ↔ IsKDIndependent U hU (traceRightDensity ρ₂) := by
+  rw [(refAccess_trivial_faceEquiv_iff ρ₁ ρ₂).mp hEq]
+
+/-- **Local Qubit-Catalysis Criterion (Theorem 24, explicit family form):**
+If a state `ρ : Density α` is not Kirkwood–Dirac independent for `(X, Y)`, then there exist
+a centered unit-norm direction `G : Matrix α α ℂ` with negative local curvature
+`kdCurvature U hU ρ G < 0`, a positive threshold `ε₀ > 0`, and a one-parameter family
+`ρ_AB : ℝ → Density (α × Fin 2)` converging to `tensorDensity ρ (sectorDensity 0)` as
+`ε → 0⁺` such that every `0 < ε < ε₀` achieves strict qubit-reference gain
+`refBudget U hU (ρ_AB ε) < noRefBudget U hU ρ`. -/
+theorem qubit_gain_family_of_not_isKDIndependent (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ : Density α)
     (hnot : ¬ IsKDIndependent U hU ρ) :
-    ∃ ρ_AB : Density (α × Fin 2), refBudget U hU ρ_AB < noRefBudget U hU ρ := by
+    ∃ (G : Matrix α α ℂ) (ρ_AB : ℝ → Density (α × Fin 2)) (ε₀ : ℝ),
+      (Gᴴ * ρ.val * G).trace.re = 1 ∧
+      (ρ.val * G).trace = 0 ∧
+      kdCurvature U hU ρ G < 0 ∧
+      0 < ε₀ ∧
+      (∀ ε : ℝ, 0 < ε → ε < ε₀ → refBudget U hU (ρ_AB ε) < noRefBudget U hU ρ) ∧
+      Filter.Tendsto (fun ε => (ρ_AB ε).val) (nhdsWithin 0 (Set.Ioi 0))
+        (nhds (tensorDensity ρ (sectorDensity 0)).val) := by
   obtain ⟨G, hG_norm, hG_mean, hQ_neg⟩ :=
     (exists_neg_kdCurvature_iff_not_isKDIndependent U hU ρ).mpr hnot
   set Q := kdCurvature U hU ρ G
@@ -2132,24 +2155,116 @@ theorem qubit_gain_of_not_isKDIndependent (U : Matrix α α ℂ) (hU : IsUnitary
     have := abs_nonneg CY
     linarith
   have hQ_pos : 0 < -Q := by linarith
-  set ε : ℝ := min (Real.exp (-1) / 3) (Real.exp (-(Ctot / (-Q))))
-  have hε0 : 0 < ε := lt_min (by positivity) (Real.exp_pos _)
-  have hε_le_e : ε ≤ Real.exp (-1) / 3 := min_le_left _ _
+  set ε₀ : ℝ := min (Real.exp (-1) / 3) (Real.exp (-(Ctot / (-Q))))
+  have hε₀_pos : 0 < ε₀ := lt_min (by positivity) (Real.exp_pos _)
+  let ρ_AB : ℝ → Density (α × Fin 2) := fun ε =>
+    if h : 0 < ε ∧ ε < 1 then kdCatalystState ρ G hG_norm h.1 h.2
+    else tensorDensity ρ (sectorDensity 0)
+  have htend : Filter.Tendsto (fun ε => (ρ_AB ε).val) (nhdsWithin 0 (Set.Ioi 0))
+      (nhds (tensorDensity ρ (sectorDensity 0)).val) := by
+    let f : (α × Fin 2) → (α × Fin 2) → ℝ → ℂ := fun p q ε =>
+      if p.2 = 0 ∧ q.2 = 0 then ((1 - ε : ℝ) : ℂ) * ρ.val p.1 q.1
+      else if p.2 = 0 ∧ q.2 = 1 then ((Real.sqrt (1 - ε) * Real.sqrt ε : ℝ) : ℂ) * (ρ.val * G) p.1 q.1
+      else if p.2 = 1 ∧ q.2 = 0 then ((Real.sqrt ε * Real.sqrt (1 - ε) : ℝ) : ℂ) * (Gᴴ * ρ.val) p.1 q.1
+      else ((ε : ℝ) : ℂ) * (Gᴴ * ρ.val * G) p.1 q.1
+    have hf_eq : ∀ ε : ℝ, 0 < ε → ε < 1 → ∀ p q : α × Fin 2, (ρ_AB ε).val p q = f p q ε := by
+      intro ε hε0 hε1 p q
+      rcases p with ⟨x₁, b₁⟩
+      rcases q with ⟨x₂, b₂⟩
+      have hρ_eq : ρ_AB ε = kdCatalystState ρ G hG_norm hε0 hε1 := by simp [ρ_AB, hε0, hε1]
+      rw [hρ_eq]
+      match b₁, b₂ with
+      | 0, 0 =>
+        simp only [kdCatalystState, f, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.of_apply,
+          ↓reduceIte, and_self]
+        rw [Finset.sum_eq_single x₂]
+        · rw [Finset.sum_eq_single x₁]
+          · simp only [Matrix.one_apply_eq, mul_one, Complex.star_def, Complex.conj_ofReal]
+            have hsq : ((Real.sqrt (1 - ε) : ℝ) : ℂ) * ((Real.sqrt (1 - ε) : ℝ) : ℂ) = ((1 - ε : ℝ) : ℂ) := by
+              rw [← Complex.ofReal_mul, Real.mul_self_sqrt (by linarith)]
+            calc (Real.sqrt (1 - ε) : ℂ) * ρ.val x₁ x₂ * (Real.sqrt (1 - ε) : ℂ)
+                = ((Real.sqrt (1 - ε) : ℂ) * (Real.sqrt (1 - ε) : ℂ)) * ρ.val x₁ x₂ := by ring
+              _ = ((1 - ε : ℝ) : ℂ) * ρ.val x₁ x₂ := by rw [hsq]
+          · intro k _ hk; simp [Matrix.one_apply_ne (Ne.symm hk)]
+          · simp
+        · intro j _ hj; simp [Matrix.one_apply_ne (Ne.symm hj)]
+        · simp
+      | 0, 1 =>
+        simp only [kdCatalystState, f, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.of_apply,
+          Fin.isValue, one_ne_zero, and_false, and_self, ↓reduceIte, Complex.ofReal_mul]
+        have hinner : ∀ j : α,
+            (∑ k : α, ((Real.sqrt (1 - ε) : ℝ) : ℂ) * (1 : Matrix α α ℂ) x₁ k * ρ.val k j)
+              = ((Real.sqrt (1 - ε) : ℝ) : ℂ) * ρ.val x₁ j := fun j => by
+          rw [Finset.sum_eq_single x₁]
+          · simp
+          · intro k _ hk; simp [Matrix.one_apply_ne (Ne.symm hk)]
+          · simp
+        simp_rw [hinner]
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        simp only [star_mul', Complex.star_def, Complex.conj_ofReal, starRingEnd_self_apply]
+        ring
+      | 1, 0 =>
+        simp only [kdCatalystState, f, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.of_apply,
+          Fin.isValue, one_ne_zero, false_and, and_self, ↓reduceIte, Complex.ofReal_mul]
+        rw [Finset.sum_eq_single x₂]
+        · simp only [Matrix.one_apply_eq, mul_one, Complex.star_def, Complex.conj_ofReal]
+          rw [Finset.sum_mul, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun k _ => ?_
+          ring
+        · intro j _ hj; simp [Matrix.one_apply_ne (Ne.symm hj)]
+        · simp
+      | 1, 1 =>
+        simp only [kdCatalystState, f, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.of_apply,
+          Fin.isValue, one_ne_zero, false_and, and_false, ↓reduceIte]
+        have hsq : ((Real.sqrt ε : ℝ) : ℂ) * ((Real.sqrt ε : ℝ) : ℂ) = ((ε : ℝ) : ℂ) := by
+          rw [← Complex.ofReal_mul, Real.mul_self_sqrt hε0.le]
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [Finset.sum_mul, Finset.sum_mul, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun k _ => ?_
+        simp only [star_mul', Complex.star_def, Complex.conj_ofReal, starRingEnd_self_apply]
+        calc (Real.sqrt ε : ℂ) * (starRingEnd ℂ) (G k x₁) * ρ.val k j * ((Real.sqrt ε : ℂ) * G j x₂)
+            = ((Real.sqrt ε : ℂ) * (Real.sqrt ε : ℂ)) * ((starRingEnd ℂ) (G k x₁) * ρ.val k j * G j x₂) := by ring
+          _ = (ε : ℂ) * ((starRingEnd ℂ) (G k x₁) * ρ.val k j * G j x₂) := by rw [hsq]
+    have hf_0 : ∀ p q : α × Fin 2, f p q 0 = (tensorDensity ρ (sectorDensity 0)).val p q := by
+      rintro ⟨x₁, b₁⟩ ⟨x₂, b₂⟩
+      match b₁, b₂ with
+      | 0, 0 | 0, 1 | 1, 0 | 1, 1 =>
+        simp [f, tensorDensity, sectorDensity, pureDensity]
+    have hf_cont : ∀ p q : α × Fin 2, Continuous (f p q) := fun p q => by
+      dsimp only [f]
+      split_ifs <;> fun_prop
+    change Filter.Tendsto (fun ε p q => (ρ_AB ε).val p q) (nhdsWithin 0 (Set.Ioi 0))
+      (nhds (fun p q => (tensorDensity ρ (sectorDensity 0)).val p q))
+    rw [tendsto_pi_nhds]
+    intro p
+    rw [tendsto_pi_nhds]
+    intro q
+    rw [← hf_0 p q]
+    refine ((hf_cont p q).continuousAt.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
+    filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1)] with ε hε
+    exact (hf_eq ε hε.1 hε.2 p q).symm
+  refine ⟨G, ρ_AB, ε₀, hG_norm, hG_mean, hQ_neg, hε₀_pos, ?_, htend⟩
+  intro ε hε0 hε_lt
+  have hε_le_e : ε ≤ Real.exp (-1) / 3 := le_trans hε_lt.le (min_le_left _ _)
   have hε1 : ε < 1 / 2 := by
     have he1 : Real.exp (-1) < 1 := by
       rw [← Real.exp_zero]; exact Real.exp_lt_exp.mpr (by norm_num)
     linarith
+  have hε_lt1 : ε < 1 := by linarith
   have hε_small : ε * 2 ≤ Real.exp (-1) := by linarith
   have hlog_ge : Ctot / (-Q) ≤ Real.log (1 / ε) := by
-    have hle : ε ≤ Real.exp (-(Ctot / (-Q))) := min_le_right _ _
+    have hle : ε ≤ Real.exp (-(Ctot / (-Q))) := le_trans hε_lt.le (min_le_right _ _)
     have hlog : Real.log ε ≤ -(Ctot / (-Q)) := by
       calc Real.log ε ≤ Real.log (Real.exp (-(Ctot / (-Q)))) := Real.log_le_log hε0 hle
         _ = -(Ctot / (-Q)) := Real.log_exp _
     rw [one_div, Real.log_inv]
     linarith
-  -- Construct ρAB = kdCatalystState ρ G hG_norm hε0 (by linarith)
-  set ρAB := kdCatalystState ρ G hG_norm hε0 (by linarith)
-  refine ⟨ρAB, ?_⟩
+  have hρAB_def : ρ_AB ε = kdCatalystState ρ G hG_norm hε0 hε_lt1 := by
+    simp [ρ_AB, hε0, hε_lt1]
+  rw [hρAB_def]
+  set ρAB := kdCatalystState ρ G hG_norm hε0 hε_lt1
   -- 1. X-measurement bound
   have hX := hCX ε hε0 hε1 hε_small
   -- 2. Y-measurement bound: conjLeftDensity U hU ρAB = kdCatalystState (conjDensity U hU ρ) (U G Uᴴ) ...
@@ -2442,6 +2557,17 @@ theorem qubit_gain_of_not_isKDIndependent (U : Matrix α α ℂ) (hU : IsUnitary
     have hCY_le : CY ≤ |CY| := le_abs_self CY
     linarith
   nlinarith
+
+/-- **Local Qubit-Catalysis Criterion (Theorem 24):**
+If a state `ρ : Density α` is not Kirkwood–Dirac independent for `(X, Y)`, then there exists
+a bipartite qubit-assisted state `ρ_AB : Density (α × Fin 2)` achieving strictly lower budget
+than `noRefBudget U hU ρ`. -/
+theorem qubit_gain_of_not_isKDIndependent (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ : Density α)
+    (hnot : ¬ IsKDIndependent U hU ρ) :
+    ∃ ρ_AB : Density (α × Fin 2), refBudget U hU ρ_AB < noRefBudget U hU ρ := by
+  obtain ⟨_, ρ_AB, ε₀, _, _, _, hε₀, hgain, _⟩ :=
+    qubit_gain_family_of_not_isKDIndependent U hU ρ hnot
+  exact ⟨ρ_AB (ε₀ / 2), hgain (ε₀ / 2) (by linarith) (by linarith)⟩
 
 /-- Corollary of Theorem 24: if an unassisted minimizer `ρ` is not Kirkwood–Dirac independent,
 then a single qubit reference strictly beats `unassistedPrice U hU`. -/

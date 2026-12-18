@@ -3,8 +3,61 @@ cliffU (c_6 <= 548/1000) and SO(3)_5 (c_6 <= 444/1000 < 4/9)."""
 
 from fractions import Fraction
 import math
+import sys
 import numpy as np
-from gen_gain_certs import dr_sos
+
+
+def dr_sos(F_dict, blks, contrib, max_iter=6000, eps_shift=1e-4, tol=1e-11):
+    """Self-contained Douglas-Rachford SOS solver over block-diagonal Gram matrices.
+
+    Finds symmetric matrices `Gs[bi]` (one per parity block `blks[bi]`) with
+    minimum eigenvalue >= `eps_shift` satisfying for every monomial key `k`:
+        sum_{(bi, r, c) in contrib[k]} Gs[bi][r, c] == F_dict[k].
+    """
+    n_blks = len(blks)
+    sizes = [len(blk) for blk in blks]
+
+    def proj_aff(Gs):
+        out = [g.copy() for g in Gs]
+        for k, entries in contrib.items():
+            if not entries:
+                continue
+            cur = sum(out[bi][r, c] for bi, r, c in entries)
+            delta = (F_dict[k] - cur) / len(entries)
+            for bi, r, c in entries:
+                out[bi][r, c] += delta
+        return [0.5 * (g + g.T) for g in out]
+
+    def proj_psd(Gs):
+        out = []
+        for g in Gs:
+            s = 0.5 * (g + g.T)
+            vals, vecs = np.linalg.eigh(s)
+            vals = np.maximum(vals, eps_shift)
+            out.append((vecs * vals) @ vecs.T)
+        return out
+
+    Z = proj_aff([np.zeros((sz, sz), dtype=float) for sz in sizes])
+    for it in range(1, max_iter + 1):
+        Y = proj_psd(Z)
+        X = proj_aff([2.0 * y - z for y, z in zip(Y, Z)])
+        Z = [z + (x - y) for z, x, y in zip(Z, X, Y)]
+        if it % 200 == 0 or it == max_iter:
+            res = max(
+                abs(F_dict[k] - sum(X[bi][r, c] for bi, r, c in entries))
+                for k, entries in contrib.items()
+                if entries
+            )
+            me = min(float(np.min(np.linalg.eigvalsh(0.5 * (g + g.T)))) for g in X)
+            if res < tol and me > 0.5 * eps_shift:
+                return True, it, res, me, X
+    res = max(
+        abs(F_dict[k] - sum(X[bi][r, c] for bi, r, c in entries))
+        for k, entries in contrib.items()
+        if entries
+    )
+    me = min(float(np.min(np.linalg.eigvalsh(0.5 * (g + g.T)))) for g in X)
+    return (res < 1e-8 and me > 0.0), max_iter, res, me, X
 
 
 def to_btree_str(items, indent=0):
@@ -178,7 +231,7 @@ def fmt_form(form):
     return "[" + ", ".join(f"({i}, {j}, {c})" for i, j, c in form) + "]"
 
 
-def write_lean():
+def write_lean(out_path="Synora/QuantumGainSOSData.lean"):
     cliff_forms = build_cliff_forms()
     monos3, so3_forms, qn, row_errs = build_so3_forms()
     row_thms = "\n".join(
@@ -394,10 +447,15 @@ theorem so3SOSErrTotal_le : so3SOSErrTotal ≤ 200000000000000000000000000000000
 
 end Synora
 """
-    with open("Synora/QuantumGainSOSData.lean", "w") as f:
+    with open(out_path, "w") as f:
         f.write(code)
-    print(f"Wrote Synora/QuantumGainSOSData.lean ({len(code.splitlines())} lines)")
+    print(f"Wrote {out_path} ({len(code.splitlines())} lines)")
 
 
 if __name__ == "__main__":
-    write_lean()
+    out = (
+        sys.argv[2]
+        if len(sys.argv) >= 3 and sys.argv[1] == "--out"
+        else "Synora/QuantumGainSOSData.lean"
+    )
+    write_lean(out)

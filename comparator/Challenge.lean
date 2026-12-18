@@ -849,35 +849,52 @@ theorem quantum_reference_catalysis_beats_unassisted :
   sorry
 
 /-- **Mechanisms of Quantum-Reference Gain (Theorem 24, ALT Ladders, Lieb Theorem 29,
-Two-Mechanism Certification, Two-Way Level vs. Price Separation, and `SO(9)₂` Refutation):**
-1. **Pure-bipartite no-gain, KD nonnegativity vs. independence, and Theorem 24:**
+Two-Mechanism Certification, Face Observability on `refAccessSystem`, and `SO(9)₂` Global Resolution):**
+1. **Pure-bipartite no-gain, KD nonnegativity vs. independence, `refAccessSystem` observability, and Theorem 24:**
    every pure bipartite state saves zero (`refBudget |ψ⟩⟨ψ| = noRefBudget ρ_A`);
    KD independence implies KD nonnegativity (`cliffKDNonnegWitness` is KD-nonnegative yet
-   KD-dependent, `cliffKDNegWitness` is KD-negative); and negative local KD curvature exists
-   iff `¬ IsKDIndependent U ρ`, which guarantees strict qubit-reference gain and strict
-   catalysis whenever an unassisted minimizer is not KD-independent.
-2. **Memoryless & reference ALT ladders and branch-wise saving cap (Theorems 16, 20, 22, 27):**
-   `ladderLevel U 1 = -log(maxOverlapSq U)`, `ladderLevel U k` is nondecreasing in `k ≥ 1`
-   and lower-bounds `unassistedPrice U`; uniform bounds on `refLadderVal` lower-bound
-   `assistedPrice U β`; and `branchLadderVal` is strictly positive and caps any saving under
-   `(f)_{2k}` by the Rényi-2 gap `S(ρ_B) - H₂(ρ_B)`.
+   KD-dependent, `cliffKDNegWitness` is KD-negative); trivial reference access fixes the KD test
+   on the `A`-marginal while full reference access determines the full bipartite state (hence every
+   diagnostic); and negative local KD curvature exists iff `¬ IsKDIndependent U ρ`, which exhibits
+   a centered negative-curvature direction `G` and an explicit perturbation family `ρ_AB(ε) → ρ ⊗ |0⟩⟨0|`
+   achieving strict qubit-reference gain for all `0 < ε < ε₀` (and strict catalysis at any minimizer).
+2. **Memoryless & reference ALT ladders, unconditional Theorem 27, and corrected finite-level bounds:**
+   via one-sided Gibbs lower bounds at a state's measured marginals (distinct from the optimized
+   dual equalities of Theorems 16 and 20), `ladderLevel U 1 = -log(maxOverlapSq U)`,
+   `ladderLevel U k` is nondecreasing in `k ≥ 1` and lower-bounds `unassistedPrice U`;
+   uniform bounds on `refLadderVal` lower-bound `assistedPrice U β`; `refLadderVal` is unconditionally
+   bounded above with `0 < refLadderConst U β k`, so `refLadderLevel U β k ≤ assistedPrice U β`
+   holds for every nonempty finite `α, β` and `k ≥ 1` and recovers `ladderLevel U k` at `β = Unit`;
+   on the positive-definite marginal domain, `branchLadderVal` is positive, caps `(-log c) - F_mem(ρ)`
+   by `S(B) - H₂(B)`, caps the finite-level price saving `P - F_mem(ρ)` by
+   `(S(B) - H₂(B)) + (P - L_{2k})` under `(f)_{2k}`, caps `P - F_mem(ρ)` purely by `S(B) - H₂(B)`
+   at the price-normalized threshold `exp(-P)`, and universally satisfies `(f)₂` (`k = 1`).
 3. **Lieb concavity, Carlen–Lieb concavity, and Theorem 29:**
    joint concavity of `Re Tr(Cᴴ X^p C Y^{1-p})`, concavity of `(Re Tr((Cᴴ X^{1/k} C)^k))^{1/k}`,
    and `refLadderVal U σ τ k ≤ ladderConst U k` whenever `σ` is a product family `p_x • ω` or
    `σ.marginal` and all `τ.blocks y` are simultaneously diagonalizable in a common basis `V`.
 4. **Certified Mechanism 1 (`cliffU` + `cliffRefWitness`):**
-   `ladderConst cliffU 3 ≤ 548/1000`, `H₂(ρ_B) < S(ρ_B)`, breaks `(g)₆`, and keeps `(f)₆`.
-5. **Certified Mechanism 2 (`so3_5_S` + `doubleTrineState`):**
+   `ladderConst cliffU 3 ≤ 548/1000`, `H₂(ρ_B) < S(ρ_B)`, breaks `(g)₆`, keeps `(f)₆`,
+   exhibits explicit non-commutativity `([ρ_B, τ₀])_{0,1} = -9298839/254562025 ≠ 0`, and for every
+   fixed reference basis `V` its dephasing has identical `diagRefAlg V` transcripts on `refAccessSystem`,
+   loses price gain, satisfies `(g)₆` by Theorem 29, and separates under `fullRefAlg (Fin 2)`.
+5. **Certified Mechanism 2 (`so3_5_S` + `doubleTrineState`) and level-2 price-gap control:**
    `ladderConst so3_5_S 3 ≤ 444/1000`, maximally mixed reference `ρ_B = I/2`
-   (`S(ρ_B) = H₂(ρ_B) = log 2`), exact `refBudget = 2 log 3 - 2 log 2 < ladderLevel so3_5_S 3 ≤ unassistedPrice`,
-   and breaks `(f)₆`.
+   (`S(ρ_B) = H₂(ρ_B) = log 2`, commuting with every `2 × 2` matrix), exact
+   `refBudget = 2 log 3 - 2 log 2 < ladderLevel so3_5_S 3 ≤ unassistedPrice`, satisfies `(f)₂`
+   with zero Rényi gap while beating `unassistedPrice` (refuting omission of `P - L_{2k}`),
+   breaks both `(f)₆` and `(g)₆`, exhibits `Y`-block non-commutativity `([τ₀, τ₁])_{0,1} = √3 / 36 ≠ 0`,
+   and for every fixed reference basis `V` its dephasing has identical `diagRefAlg V` transcripts on
+   `refAccessSystem`, loses price gain, satisfies `(g)₆` by Theorem 29, and separates under `fullRefAlg (Fin 2)`.
 6. **Two-way level-witness vs. price-gain separation:**
    `cliffLevelOnlyWitness` breaks `(g)₆` while costing strictly more than `unassistedPrice cliffU`,
    whereas `cliffRefWitness` strictly beats `unassistedPrice cliffU` while keeping `(g)₄`.
-7. **`SO(9)₂` non-tight level-6 & KD-independence refutation:**
-   `so9_2_spinorState` is KD-independent with unassisted budget `2 log 2`,
-   `ladderVal so9_2_S so9_2_level6_dist so9_2_level6_dist 3 = 192097/746496 > 1/4`
-   (`ladderLevel so9_2_S 3 < 2 log 2`), and `so9_2_qubitWitness` strictly beats `2 log 2`. -/
+7. **`SO(9)₂` global optimization, non-tight level-6, strict qubit catalysis, and global KD converse refutation:**
+   `so9_2_spinorState` is KD-independent with `noRefBudget = 2 log 2`, the global mixed-state optimum is
+   exactly `unassistedPrice so9_2_S = 2 log 2` (via the level-32 certificate), `ladderVal = 192097/746496`
+   gives `ladderLevel so9_2_S 3 < unassistedPrice so9_2_S`,
+   `assistedPrice so9_2_S (Fin 2) ≤ refBudget so9_2_S so9_2_qubitWitness < unassistedPrice so9_2_S`,
+   and **every** global unassisted minimizer `ρ : Density (Fin 8)` is KD-independent. -/
 theorem quantum_reference_gain_mechanisms :
     ((∀ {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
         (U : Matrix α α ℂ) (hU : IsUnitary U)
@@ -889,6 +906,14 @@ theorem quantum_reference_gain_mechanisms :
       IsKDNonneg cliffU cliffKDNonnegWitness ∧
       ¬ IsKDIndependent cliffU cliffU_isUnitary cliffKDNonnegWitness ∧
       ¬ IsKDNonneg cliffU cliffKDNegWitness ∧
+      (∀ {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
+        (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ₁ ρ₂ : Density (α × β)),
+        (FaceEquiv (RefAlgebraProtocols (α := α) (trivialRefAlg β))
+            (refAccessSystem ρ₁) (refAccessSystem ρ₂) →
+          (IsKDIndependent U hU (traceRightDensity ρ₁) ↔
+            IsKDIndependent U hU (traceRightDensity ρ₂))) ∧
+        (FaceEquiv (RefAlgebraProtocols (α := α) (fullRefAlg β))
+            (refAccessSystem ρ₁) (refAccessSystem ρ₂) ↔ ρ₁ = ρ₂)) ∧
       (∀ {α : Type} [Fintype α] [DecidableEq α] [Nonempty α]
         (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ : Density α),
         ((∃ G : Matrix α α ℂ,
@@ -896,21 +921,28 @@ theorem quantum_reference_gain_mechanisms :
             kdCurvature U hU ρ G < 0) ↔
           ¬ IsKDIndependent U hU ρ) ∧
         (¬ IsKDIndependent U hU ρ →
-          ∃ ρ_AB : Density (α × Fin 2), refBudget U hU ρ_AB < noRefBudget U hU ρ) ∧
+          ∃ (G : Matrix α α ℂ) (ρ_AB : ℝ → Density (α × Fin 2)) (ε₀ : ℝ),
+            (Gᴴ * ρ.val * G).trace.re = 1 ∧ (ρ.val * G).trace = 0 ∧
+            kdCurvature U hU ρ G < 0 ∧ 0 < ε₀ ∧
+            (∀ ε : ℝ, 0 < ε → ε < ε₀ → refBudget U hU (ρ_AB ε) < noRefBudget U hU ρ) ∧
+            Filter.Tendsto (fun ε => (ρ_AB ε).val) (nhdsWithin 0 (Set.Ioi 0))
+              (nhds (tensorDensity ρ (sectorDensity 0)).val)) ∧
         (noRefBudget U hU ρ = unassistedPrice U hU → ¬ IsKDIndependent U hU ρ →
           assistedPrice U hU (Fin 2) < unassistedPrice U hU))) ∧
     ((∀ {α : Type} [Fintype α] [DecidableEq α] [Nonempty α]
         (U : Matrix α α ℂ) (hU : IsUnitary U),
         ladderLevel U 1 = -Real.log (maxOverlapSq U) ∧
         (∀ {k m : ℕ}, 1 ≤ k → k ≤ m → ladderLevel U k ≤ ladderLevel U m) ∧
-        (∀ k : ℕ, 1 ≤ k → ladderLevel U k ≤ unassistedPrice U hU)) ∧
+        (∀ k : ℕ, 1 ≤ k → ladderLevel U k ≤ unassistedPrice U hU) ∧
+        (∀ k : ℕ, 1 ≤ k → refLadderLevel U Unit k = ladderLevel U k)) ∧
       (∀ {α β : Type} [Fintype α] [DecidableEq α] [Nonempty α]
         [Fintype β] [DecidableEq β] [Nonempty β]
         (U : Matrix α α ℂ) (hU : IsUnitary U) (k : ℕ), 1 ≤ k →
         (∀ B : ℝ, 0 < B → (∀ σ τ : CQBlock α β, τ.TraceOne → refLadderVal U σ τ k ≤ B) →
           -Real.log B ≤ assistedPrice U hU β) ∧
-        (BddAbove { r : ℝ | ∃ σ τ : CQBlock α β, τ.TraceOne ∧ r = refLadderVal U σ τ k } →
-          0 < refLadderConst U β k → refLadderLevel U β k ≤ assistedPrice U hU β)) ∧
+        BddAbove { r : ℝ | ∃ σ τ : CQBlock α β, τ.TraceOne ∧ r = refLadderVal U σ τ k } ∧
+        0 < refLadderConst U β k ∧
+        refLadderLevel U β k ≤ assistedPrice U hU β) ∧
       (∀ {α β : Type} [Fintype α] [DecidableEq α] [Nonempty α]
         [Fintype β] [DecidableEq β] [Nonempty β]
         (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ : Density (α × β))
@@ -918,11 +950,24 @@ theorem quantum_reference_gain_mechanisms :
         0 < branchLadderVal U (cqBlockOfX ρ hB) (cqBlockOfY U hU ρ hB) k ∧
         -Real.log (branchLadderVal U (cqBlockOfX ρ hB) (cqBlockOfY U hU ρ hB) k)
             - vonNeumannEntropy (traceLeftDensity ρ) ≤ refBudget U hU ρ ∧
-        ∀ c : ℝ, 0 < c →
+        (∀ c : ℝ, 0 < c →
           branchLadderVal U (cqBlockOfX ρ hB) (cqBlockOfY U hU ρ hB) k
             ≤ c * ((traceLeftDensity ρ).val * (traceLeftDensity ρ).val).trace.re →
           (-Real.log c) - refBudget U hU ρ
-            ≤ vonNeumannEntropy (traceLeftDensity ρ) - renyi2Entropy (traceLeftDensity ρ))) ∧
+            ≤ vonNeumannEntropy (traceLeftDensity ρ) - renyi2Entropy (traceLeftDensity ρ)) ∧
+        (branchLadderVal U (cqBlockOfX ρ hB) (cqBlockOfY U hU ρ hB) k
+            ≤ ladderConst U k * ((traceLeftDensity ρ).val * (traceLeftDensity ρ).val).trace.re →
+          unassistedPrice U hU - refBudget U hU ρ
+            ≤ (vonNeumannEntropy (traceLeftDensity ρ) - renyi2Entropy (traceLeftDensity ρ))
+              + (unassistedPrice U hU - ladderLevel U k)) ∧
+        (branchLadderVal U (cqBlockOfX ρ hB) (cqBlockOfY U hU ρ hB) k
+            ≤ Real.exp (-unassistedPrice U hU)
+                * ((traceLeftDensity ρ).val * (traceLeftDensity ρ).val).trace.re →
+          unassistedPrice U hU - refBudget U hU ρ
+            ≤ vonNeumannEntropy (traceLeftDensity ρ) - renyi2Entropy (traceLeftDensity ρ)) ∧
+        branchLadderVal U (cqBlockOfX ρ hB) (cqBlockOfY U hU ρ hB) 1
+          ≤ ladderConst U 1
+              * ((traceLeftDensity ρ).val * (traceLeftDensity ρ).val).trace.re)) ∧
     ((∀ {ι : Type} [Fintype ι] [DecidableEq ι]
         (X₁ X₂ Y₁ Y₂ C : Matrix ι ι ℂ),
         X₁.PosDef → X₂.PosDef → Y₁.PosDef → Y₂.PosDef →
@@ -952,14 +997,30 @@ theorem quantum_reference_gain_mechanisms :
     (ladderConst cliffU 3 ≤ (548 / 1000 : ℝ) ∧
       renyi2Entropy (traceLeftDensity cliffRefWitness)
         < vonNeumannEntropy (traceLeftDensity cliffRefWitness) ∧
-      ∃ hB : (traceLeftDensity cliffRefWitness).val.PosDef,
-        ladderConst cliffU 3
-          < refLadderVal cliffU (cqBlockOfX cliffRefWitness hB)
-              (cqBlockOfY cliffU cliffU_isUnitary cliffRefWitness hB) 3 ∧
-        branchLadderVal cliffU (cqBlockOfX cliffRefWitness hB)
-            (cqBlockOfY cliffU cliffU_isUnitary cliffRefWitness hB) 3
+      (∃ hB : (traceLeftDensity cliffRefWitness).val.PosDef,
+        let σ := cqBlockOfX cliffRefWitness hB
+        let τ := cqBlockOfY cliffU cliffU_isUnitary cliffRefWitness hB
+        ladderConst cliffU 3 < refLadderVal cliffU σ τ 3 ∧
+        branchLadderVal cliffU σ τ 3
           < ladderConst cliffU 3
-              * ((traceLeftDensity cliffRefWitness).val * (traceLeftDensity cliffRefWitness).val).trace.re) ∧
+              * ((traceLeftDensity cliffRefWitness).val * (traceLeftDensity cliffRefWitness).val).trace.re ∧
+        (σ.marginal * τ.blocks 0 - τ.blocks 0 * σ.marginal) 0 1
+          = -((9298839 : ℂ) / 254562025) ∧
+        σ.marginal * τ.blocks 0 ≠ τ.blocks 0 * σ.marginal) ∧
+      (∀ (V : Matrix (Fin 2) (Fin 2) ℂ) (hV : IsUnitary V),
+        FaceEquiv (RefAlgebraProtocols (α := Fin 2) (diagRefAlg V))
+          (refAccessSystem cliffRefWitness)
+          (refAccessSystem (dephaseRightDensity V hV cliffRefWitness)) ∧
+        unassistedPrice cliffU cliffU_isUnitary
+          ≤ refBudget cliffU cliffU_isUnitary (dephaseRightDensity V hV cliffRefWitness) ∧
+        (∃ hBV : (traceLeftDensity (dephaseRightDensity V hV cliffRefWitness)).val.PosDef,
+          refLadderVal cliffU
+            (cqBlockOfX (dephaseRightDensity V hV cliffRefWitness) hBV)
+            (cqBlockOfY cliffU cliffU_isUnitary (dephaseRightDensity V hV cliffRefWitness) hBV) 3
+            ≤ ladderConst cliffU 3) ∧
+        ¬ FaceEquiv (RefAlgebraProtocols (α := Fin 2) (fullRefAlg (Fin 2)))
+          (refAccessSystem cliffRefWitness)
+          (refAccessSystem (dephaseRightDensity V hV cliffRefWitness)))) ∧
     (ladderConst so3_5_S 3 ≤ (444 / 1000 : ℝ) ∧
       (traceLeftDensity doubleTrineState).val
         = ((2 : ℝ)⁻¹ : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) ∧
@@ -968,11 +1029,33 @@ theorem quantum_reference_gain_mechanisms :
       refBudget so3_5_S so3_5_isUnitary doubleTrineState = 2 * Real.log 3 - 2 * Real.log 2 ∧
       refBudget so3_5_S so3_5_isUnitary doubleTrineState < ladderLevel so3_5_S 3 ∧
       ladderLevel so3_5_S 3 ≤ unassistedPrice so3_5_S so3_5_isUnitary ∧
-      ∃ hB : (traceLeftDensity doubleTrineState).val.PosDef,
+      (∃ hB : (traceLeftDensity doubleTrineState).val.PosDef,
+        let σ := cqBlockOfX doubleTrineState hB
+        let τ := cqBlockOfY so3_5_S so3_5_isUnitary doubleTrineState hB
+        branchLadderVal so3_5_S σ τ 1
+          ≤ ladderConst so3_5_S 1
+              * ((traceLeftDensity doubleTrineState).val * (traceLeftDensity doubleTrineState).val).trace.re ∧
         ladderConst so3_5_S 3
             * ((traceLeftDensity doubleTrineState).val * (traceLeftDensity doubleTrineState).val).trace.re
-          < branchLadderVal so3_5_S (cqBlockOfX doubleTrineState hB)
-              (cqBlockOfY so3_5_S so3_5_isUnitary doubleTrineState hB) 3) ∧
+          < branchLadderVal so3_5_S σ τ 3 ∧
+        (∀ M : Matrix (Fin 2) (Fin 2) ℂ, σ.marginal * M = M * σ.marginal) ∧
+        ladderConst so3_5_S 3 < refLadderVal so3_5_S σ τ 3 ∧
+        (τ.blocks 0 * τ.blocks 1 - τ.blocks 1 * τ.blocks 0) 0 1 = (((Real.sqrt 3 / 36 : ℝ) : ℂ)) ∧
+        τ.blocks 0 * τ.blocks 1 ≠ τ.blocks 1 * τ.blocks 0) ∧
+      (∀ (V : Matrix (Fin 2) (Fin 2) ℂ) (hV : IsUnitary V),
+        FaceEquiv (RefAlgebraProtocols (α := Fin 3) (diagRefAlg V))
+          (refAccessSystem doubleTrineState)
+          (refAccessSystem (dephaseRightDensity V hV doubleTrineState)) ∧
+        unassistedPrice so3_5_S so3_5_isUnitary
+          ≤ refBudget so3_5_S so3_5_isUnitary (dephaseRightDensity V hV doubleTrineState) ∧
+        (∃ hBV : (traceLeftDensity (dephaseRightDensity V hV doubleTrineState)).val.PosDef,
+          refLadderVal so3_5_S
+            (cqBlockOfX (dephaseRightDensity V hV doubleTrineState) hBV)
+            (cqBlockOfY so3_5_S so3_5_isUnitary (dephaseRightDensity V hV doubleTrineState) hBV) 3
+            ≤ ladderConst so3_5_S 3) ∧
+        ¬ FaceEquiv (RefAlgebraProtocols (α := Fin 3) (fullRefAlg (Fin 2)))
+          (refAccessSystem doubleTrineState)
+          (refAccessSystem (dephaseRightDensity V hV doubleTrineState)))) ∧
     ((∃ hB : (traceLeftDensity cliffLevelOnlyWitness).val.PosDef,
         ladderConst cliffU 3
           < refLadderVal cliffU (cqBlockOfX cliffLevelOnlyWitness hB)
@@ -986,10 +1069,16 @@ theorem quantum_reference_gain_mechanisms :
       refBudget cliffU cliffU_isUnitary cliffRefWitness < unassistedPrice cliffU cliffU_isUnitary) ∧
     (IsKDIndependent so9_2_S so9_2_isUnitary so9_2_spinorState ∧
       noRefBudget so9_2_S so9_2_isUnitary so9_2_spinorState = 2 * Real.log 2 ∧
+      unassistedPrice so9_2_S so9_2_isUnitary = 2 * Real.log 2 ∧
       ladderVal so9_2_S so9_2_level6_dist so9_2_level6_dist 3 = 192097 / 746496 ∧
-      ladderLevel so9_2_S 3 < 2 * Real.log 2 ∧
+      ladderLevel so9_2_S 3 < unassistedPrice so9_2_S so9_2_isUnitary ∧
+      assistedPrice so9_2_S so9_2_isUnitary (Fin 2)
+        ≤ refBudget so9_2_S so9_2_isUnitary so9_2_qubitWitness ∧
       refBudget so9_2_S so9_2_isUnitary so9_2_qubitWitness
-        < noRefBudget so9_2_S so9_2_isUnitary so9_2_spinorState) := by
+        < unassistedPrice so9_2_S so9_2_isUnitary ∧
+      ∀ ρ : Density (Fin 8),
+        noRefBudget so9_2_S so9_2_isUnitary ρ = unassistedPrice so9_2_S so9_2_isUnitary →
+        IsKDIndependent so9_2_S so9_2_isUnitary ρ) := by
   sorry
 
 end Headline

@@ -23,3 +23,5 @@ public import Synora.QuantumGainLieb
 public import Synora.QuantumGainSOSData
 public import Synora.QuantumGainSOS
 public import Synora.QuantumGainWitnesses
+public import Synora.QuantumGainSO9Data
+public import Synora.QuantumGainSO9

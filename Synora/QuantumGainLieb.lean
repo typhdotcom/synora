@@ -292,6 +292,25 @@ theorem parallelSum_concave {A₁ A₂ B₁ B₂ : Matrix ι ι ℂ}
   rw [hatt, hlinA, hlinB]
   nlinarith
 
+/-- **Operator monotonicity of the matrix parallel sum** on positive-definite matrices. -/
+private lemma parallelSum_mono {A₁ A₂ B₁ B₂ : Matrix ι ι ℂ}
+    (hA₁ : A₁.PosDef) (hA₂ : A₂.PosDef) (hB₁ : B₁.PosDef) (hB₂ : B₂.PosDef)
+    (hA : (A₂ - A₁).PosSemidef) (hB : (B₂ - B₁).PosSemidef) (v : ι → ℂ) :
+    (star v ⬝ᵥ (parallelSum A₁ B₁ *ᵥ v)).re
+      ≤ (star v ⬝ᵥ (parallelSum A₂ B₂ *ᵥ v)).re := by
+  obtain ⟨u, w, huv, hatt⟩ := dotProduct_parallelSum_attain hA₂ hB₂ v
+  have hle := dotProduct_parallelSum_le hA₁ hB₁ u w
+  rw [huv] at hle
+  have hAu : (star u ⬝ᵥ (A₁ *ᵥ u)).re ≤ (star u ⬝ᵥ (A₂ *ᵥ u)).re := by
+    have hnn := (Complex.nonneg_iff.mp (hA.dotProduct_mulVec_nonneg u)).1
+    simp only [Matrix.sub_mulVec, dotProduct_sub, Complex.sub_re] at hnn
+    linarith
+  have hBw : (star w ⬝ᵥ (B₁ *ᵥ w)).re ≤ (star w ⬝ᵥ (B₂ *ᵥ w)).re := by
+    have hnn := (Complex.nonneg_iff.mp (hB.dotProduct_mulVec_nonneg w)).1
+    simp only [Matrix.sub_mulVec, dotProduct_sub, Complex.sub_re] at hnn
+    linarith
+  linarith
+
 end ParallelSum
 
 /-! ### 2. Integral Representation and Lieb's Concavity Theorem -/
@@ -785,6 +804,163 @@ theorem lieb_concavity {X₁ X₂ Y₁ Y₂ : Matrix ι ι ℂ}
   have hIp : 0 < liebConst p := liebConst_pos hp0 hp1
   nlinarith
 
+/-- **Löwner–Heinz operator monotonicity** on positive-definite matrices for `0 < p < 1`. -/
+private lemma matPow_mono_of_posDef {ι : Type} [Fintype ι] [DecidableEq ι]
+    {A B : Matrix ι ι ℂ} (hA : A.PosDef) (hB : B.PosDef) (hAB : (B - A).PosSemidef)
+    {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
+    (matPow B p - matPow A p).PosSemidef := by
+  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
+    ((matPow_isHermitian B p).sub (matPow_isHermitian A p)) ?_
+  intro v
+  rcases isEmpty_or_nonempty ι with hEmp | hNe
+  · simp [dotProduct]
+  obtain ⟨i₀⟩ := hNe
+  have hre : 0 ≤ (star v ⬝ᵥ ((matPow B p - matPow A p) *ᵥ v)).re := by
+    let C : Matrix ι ι ℂ := Matrix.of fun i j => if j = i₀ then v i else 0
+    let w : ι × ι → ℂ := fun q => C q.1 q.2
+    let F : Matrix ι ι ℂ → ℝ → ℝ := fun X t =>
+      t ^ (p - 1) * (star w ⬝ᵥ (parallelSum (((t⁻¹ : ℝ) : ℂ) • (X ⊗ₖ (1 : Matrix ι ι ℂ)))
+        ((1 : Matrix ι ι ℂ) ⊗ₖ (1 : Matrix ι ι ℂ)ᵀ) *ᵥ w)).re
+    have h1pow : matPow (1 : Matrix ι ι ℂ) (1 - p) = 1 := by
+      have h1d : (1 : Matrix ι ι ℂ) = Matrix.diagonal (fun _ : ι => ((1 : ℝ) : ℂ)) := by
+        ext i j; by_cases hij : i = j
+        · subst hij; simp
+        · simp [hij]
+      rw [h1d, matPow_diagonal_ofReal]
+      ext i j; by_cases hij : i = j
+      · subst hij; simp
+      · simp [hij]
+    have hquad_eq : ∀ {X : Matrix ι ι ℂ},
+        (Cᴴ * matPow X p * C * matPow (1 : Matrix ι ι ℂ) (1 - p)).trace.re
+          = (star v ⬝ᵥ (matPow X p *ᵥ v)).re := fun {X} => by
+      rw [h1pow, Matrix.mul_one]
+      congr 1
+      simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, C, Matrix.conjTranspose_apply,
+        Matrix.of_apply, dotProduct, Matrix.mulVec, Pi.star_apply]
+      rw [Finset.sum_eq_single i₀]
+      · simp only [ite_true]
+        calc ∑ k : ι, (∑ l : ι, star (v l) * matPow X p l k) * v k
+            = ∑ k : ι, ∑ l : ι, star (v l) * (matPow X p l k * v k) := by
+              refine Finset.sum_congr rfl fun k _ => ?_
+              rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun l _ => by ring
+          _ = ∑ l : ι, star (v l) * ∑ k : ι, matPow X p l k * v k := by
+              rw [Finset.sum_comm]
+              refine Finset.sum_congr rfl fun l _ => (Finset.mul_sum ..).symm
+      · intro j _ hj; exact Finset.sum_eq_zero fun k _ => by simp [hj]
+      · simp
+    have hF_rep : ∀ {X : Matrix ι ι ℂ} (hX : X.PosDef),
+        IntegrableOn (F X) (Set.Ioi (0 : ℝ)) ∧
+          (∫ t in Set.Ioi (0 : ℝ), F X t) = liebConst p * (star v ⬝ᵥ (matPow X p *ᵥ v)).re := by
+      intro X hX
+      have h1_pd : (1 : Matrix ι ι ℂ).PosDef := Matrix.PosDef.one
+      set U := (hX.1.eigenvectorUnitary : Matrix ι ι ℂ)
+      set V := (h1_pd.1.eigenvectorUnitary : Matrix ι ι ℂ)
+      let g : ι × ι → ℝ → ℝ := fun q t =>
+        ‖(Uᴴ * C * V) q.1 q.2‖ ^ 2
+          * (t ^ (p - 1) * (hX.1.eigenvalues q.1 * h1_pd.1.eigenvalues q.2
+            / (hX.1.eigenvalues q.1 + t * h1_pd.1.eigenvalues q.2)))
+      have hg_int : ∀ q : ι × ι, IntegrableOn (g q) (Set.Ioi (0 : ℝ)) := fun q =>
+        (integrableOn_liebWeighted hp0 hp1 (hX.eigenvalues_pos q.1) (h1_pd.eigenvalues_pos q.2)).const_mul _
+      have hsum_int : IntegrableOn (fun t => ∑ q : ι × ι, g q t) (Set.Ioi (0 : ℝ)) :=
+        integrableOn_sum_finset Finset.univ fun q _ => hg_int q
+      have hEq : Set.EqOn (F X) (fun t => ∑ q : ι × ι, g q t) (Set.Ioi (0 : ℝ)) := by
+        intro t ht
+        dsimp only [F]
+        rw [kronecker_parallelSum_quad hX h1_pd C ht]
+        simp only [Fintype.sum_prod_type, Finset.mul_sum, g]
+        refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+      refine ⟨hsum_int.congr_fun hEq.symm measurableSet_Ioi, ?_⟩
+      rw [setIntegral_congr_fun measurableSet_Ioi hEq,
+        setIntegral_sum_finset Finset.univ (fun q _ => hg_int q)]
+      have hterm : ∀ q : ι × ι, (∫ t in Set.Ioi (0 : ℝ), g q t)
+          = liebConst p * (‖(Uᴴ * C * V) q.1 q.2‖ ^ 2
+              * hX.1.eigenvalues q.1 ^ p * h1_pd.1.eigenvalues q.2 ^ (1 - p)) := fun q => by
+        simp only [g, integral_const_mul,
+          integral_liebWeighted (hX.eigenvalues_pos q.1) (h1_pd.eigenvalues_pos q.2)]
+        ring
+      simp_rw [hterm, ← Finset.mul_sum, Fintype.sum_prod_type]
+      rw [← trace_conj_matPow_mul_matPow hX h1_pd C p, hquad_eq]
+    obtain ⟨hIntA, hValA⟩ := hF_rep hA
+    obtain ⟨hIntB, hValB⟩ := hF_rep hB
+    have hpt : ∀ t ∈ Set.Ioi (0 : ℝ), F A t ≤ F B t := by
+      intro t ht
+      have ht0 : 0 < t := ht
+      have hXt_pd : ∀ {X : Matrix ι ι ℂ}, X.PosDef → (((t⁻¹ : ℝ) : ℂ) • (X ⊗ₖ (1 : Matrix ι ι ℂ))).PosDef :=
+        fun {X} hX => by
+          have h1 : (((t⁻¹ : ℝ) : ℂ) • (X ⊗ₖ (1 : Matrix ι ι ℂ))) = t⁻¹ • (X ⊗ₖ (1 : Matrix ι ι ℂ)) := by
+            ext p q; simp [Complex.real_smul]
+          have hK : (X ⊗ₖ (1 : Matrix ι ι ℂ)).PosDef := by
+            refine Matrix.PosDef.of_dotProduct_mulVec_pos
+              (by rw [Matrix.IsHermitian, Matrix.conjTranspose_kronecker, hX.1.eq, Matrix.conjTranspose_one]) ?_
+            intro u hu
+            have hsum : star u ⬝ᵥ ((X ⊗ₖ (1 : Matrix ι ι ℂ)) *ᵥ u)
+                = ∑ j : ι, star (fun i => u (i, j)) ⬝ᵥ (X *ᵥ (fun i => u (i, j))) := by
+              simp only [dotProduct, Matrix.mulVec, Fintype.sum_prod_type, Matrix.kroneckerMap_apply,
+                Pi.star_apply]
+              rw [Finset.sum_comm]
+              refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
+              congr 1
+              refine Finset.sum_congr rfl fun i' _ => ?_
+              rw [Finset.sum_eq_single j]
+              · simp
+              · intro j' _ hj'; simp [Matrix.one_apply_ne (Ne.symm hj')]
+              · simp
+            rw [hsum]
+            obtain ⟨⟨i₁, j₁⟩, hne⟩ : ∃ q : ι × ι, u q ≠ 0 := by
+              by_contra hall; push Not at hall; exact hu (funext hall)
+            have hnn : ∀ j : ι, 0 ≤ star (fun i => u (i, j)) ⬝ᵥ (X *ᵥ (fun i => u (i, j))) :=
+              fun j => hX.posSemidef.dotProduct_mulVec_nonneg _
+            have hpos : 0 < star (fun i => u (i, j₁)) ⬝ᵥ (X *ᵥ (fun i => u (i, j₁))) :=
+              hX.dotProduct_mulVec_pos fun h0 => hne (congrFun h0 i₁)
+            rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j₁)]
+            exact add_pos_of_pos_of_nonneg hpos (Finset.sum_nonneg fun j _ => hnn j)
+          rw [h1]; exact hK.smul (inv_pos.mpr ht0)
+      have h1_kr : ((1 : Matrix ι ι ℂ) ⊗ₖ (1 : Matrix ι ι ℂ)ᵀ).PosDef := by
+        rw [Matrix.transpose_one, Matrix.one_kronecker_one]; exact Matrix.PosDef.one
+      have hdiff_psd : ((((t⁻¹ : ℝ) : ℂ) • (B ⊗ₖ (1 : Matrix ι ι ℂ)))
+          - (((t⁻¹ : ℝ) : ℂ) • (A ⊗ₖ (1 : Matrix ι ι ℂ)))).PosSemidef := by
+        have hEq : (((t⁻¹ : ℝ) : ℂ) • (B ⊗ₖ (1 : Matrix ι ι ℂ)))
+            - (((t⁻¹ : ℝ) : ℂ) • (A ⊗ₖ (1 : Matrix ι ι ℂ)))
+            = t⁻¹ • ((B - A) ⊗ₖ (1 : Matrix ι ι ℂ)) := by
+          ext ⟨i₁, j₁⟩ ⟨i₂, j₂⟩; simp [Complex.real_smul]; ring
+        rw [hEq]
+        refine Matrix.PosSemidef.smul ?_ (inv_pos.mpr ht0).le
+        refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
+          (by rw [Matrix.IsHermitian, Matrix.conjTranspose_kronecker, hAB.1.eq, Matrix.conjTranspose_one]) ?_
+        intro u
+        have hsum : star u ⬝ᵥ (((B - A) ⊗ₖ (1 : Matrix ι ι ℂ)) *ᵥ u)
+            = ∑ j : ι, star (fun i => u (i, j)) ⬝ᵥ ((B - A) *ᵥ (fun i => u (i, j))) := by
+          simp only [dotProduct, Matrix.mulVec, Fintype.sum_prod_type, Matrix.kroneckerMap_apply,
+            Pi.star_apply]
+          rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
+          congr 1
+          refine Finset.sum_congr rfl fun i' _ => ?_
+          rw [Finset.sum_eq_single j]
+          · simp
+          · intro j' _ hj'; simp [Matrix.one_apply_ne (Ne.symm hj')]
+          · simp
+        rw [hsum]
+        exact Finset.sum_nonneg fun j _ => hAB.dotProduct_mulVec_nonneg _
+      have hmono := parallelSum_mono (hXt_pd hA) (hXt_pd hB) h1_kr h1_kr hdiff_psd
+        (by rw [sub_self]; exact Matrix.PosSemidef.zero) w
+      exact mul_le_mul_of_nonneg_left hmono (by positivity)
+    have hint_le : (∫ t in Set.Ioi (0 : ℝ), F A t) ≤ ∫ t in Set.Ioi (0 : ℝ), F B t :=
+      setIntegral_mono_on hIntA hIntB measurableSet_Ioi hpt
+    rw [hValA, hValB] at hint_le
+    have hIp : 0 < liebConst p := liebConst_pos hp0 hp1
+    simp only [Matrix.sub_mulVec, dotProduct_sub, Complex.sub_re]
+    nlinarith
+  have him : (star v ⬝ᵥ ((matPow B p - matPow A p) *ᵥ v)).im = 0 := by
+    have hH : (matPow B p - matPow A p).IsHermitian :=
+      (matPow_isHermitian B p).sub (matPow_isHermitian A p)
+    have hstar : star (star v ⬝ᵥ ((matPow B p - matPow A p) *ᵥ v))
+        = star v ⬝ᵥ ((matPow B p - matPow A p) *ᵥ v) := by
+      conv_lhs =>
+        rw [star_dotProduct, star_star, Matrix.star_mulVec, hH.eq, ← Matrix.dotProduct_mulVec]
+    exact Complex.conj_eq_iff_im.mp hstar
+  exact Complex.nonneg_iff.mpr ⟨hre, him.symm⟩
+
 end LiebConcavity
 
 /-! ### 3. PSD Matrix Hölder and Carlen–Lieb Concavity -/
@@ -901,6 +1077,212 @@ private lemma trace_mul_matPow_le_holder {M Y : Matrix ι ι ℂ} (hM : M.PosSem
         _ = 1 := by simpa only [one_div] using hconj.inv_add_inv_eq_one
     exact (div_le_one hA_pos).mp hscaled
 
+/-- Approximate Schatten-Hölder dual witness sequence for any positive-semidefinite matrix `N`. -/
+private lemma psd_holder_dual [Nonempty ι] {N : Matrix ι ι ℂ} (hN : N.PosSemidef)
+    {k : ℕ} (hk : 1 ≤ k) :
+    ∃ Y : ℕ → Matrix ι ι ℂ,
+      (∀ n, (Y n).PosDef ∧ (Y n).trace.re = 1) ∧
+      ∃ L : ℕ → ℝ,
+        (∀ n, L n ≤ (N * matPow (Y n) (1 - 1 / (k : ℝ))).trace.re) ∧
+        Tendsto L atTop (𝓝 (((N ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ)))) := by
+  have hNk_nn := trace_pow_re_nonneg hN k hk
+  rcases eq_or_lt_of_le hNk_nn with hNk0 | hNk_pos
+  · have hzero : ∀ i : ι, hN.1.eigenvalues i = 0 := fun i => by
+      have htr : (N ^ k).trace = ∑ j : ι, (((hN.1.eigenvalues j) ^ k : ℝ) : ℂ) := by
+        rw [← matPow_natCast hN k hk, matPow, trace_cfc hN.1]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        by_cases hpos : 0 < hN.1.eigenvalues j
+        · simp [hpos]
+        · have h0 : hN.1.eigenvalues j = 0 := le_antisymm (not_lt.mp hpos) (hN.eigenvalues_nonneg j)
+          simp [h0, zero_pow (by omega : k ≠ 0)]
+      have hsum0 : ∑ j : ι, (hN.1.eigenvalues j) ^ k = 0 := by
+        rw [← Complex.ofReal_sum] at htr
+        have hre := congrArg Complex.re htr
+        rw [Complex.ofReal_re] at hre
+        linarith
+      have hi0 : (hN.1.eigenvalues i) ^ k = 0 :=
+        (Finset.sum_eq_zero_iff_of_nonneg fun j _ => pow_nonneg (hN.eigenvalues_nonneg j) k).mp
+          hsum0 i (Finset.mem_univ i)
+      by_contra hne; exact pow_ne_zero k hne hi0
+    have hN0 : N = 0 := by
+      have hspec := (cfc_id' ℝ N hN.1).symm.trans (cfc_eq_conj_diagonal hN.1 id)
+      rw [hspec]; simp [hzero]
+    refine ⟨fun _ => (((Fintype.card ι : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ), ?_,
+      fun _ => 0, ?_, ?_⟩
+    · intro _
+      have hdiag : ((((Fintype.card ι : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ))
+          = Matrix.diagonal (fun _ : ι => (((Fintype.card ι : ℝ)⁻¹ : ℝ) : ℂ)) := by
+        ext i j; by_cases h : i = j <;> simp [h]
+      refine ⟨by rw [hdiag]; exact Matrix.PosDef.diagonal fun _ => Complex.zero_lt_real.mpr (by positivity), ?_⟩
+      simp [Matrix.trace_smul, Matrix.trace_one, Fintype.card_pos.ne']
+    · intro _; rw [hN0, Matrix.zero_mul]; simp
+    · rw [← hNk0, Real.zero_rpow (by positivity)]; exact tendsto_const_nhds
+  · set W := (hN.1.eigenvectorUnitary : Matrix ι ι ℂ)
+    have hW : IsUnitary W := ⟨Unitary.coe_mul_star_self _, Unitary.coe_star_mul_self _⟩
+    have hNspec : N = W * Matrix.diagonal (fun i => ((hN.1.eigenvalues i : ℝ) : ℂ)) * Wᴴ :=
+      (cfc_id' ℝ N hN.1).symm.trans (cfc_eq_conj_diagonal hN.1 id)
+    let δ : ℕ → ℝ := fun n => ((n + 1 : ℕ) : ℝ)⁻¹
+    let Z : ℕ → ℝ := fun n => ∑ i : ι, (hN.1.eigenvalues i + δ n) ^ k
+    have hZ_pos : ∀ n, 0 < Z n := fun n =>
+      Finset.sum_pos (fun i _ => pow_pos (add_pos_of_nonneg_of_pos (hN.eigenvalues_nonneg i) (by positivity)) k)
+        Finset.univ_nonempty
+    let Y : ℕ → Matrix ι ι ℂ := fun n =>
+      W * Matrix.diagonal (fun i => ((((hN.1.eigenvalues i + δ n) ^ k / Z n : ℝ) : ℂ))) * Wᴴ
+    let L : ℕ → ℝ := fun n => (N ^ k).trace.re / (Z n) ^ (1 - 1 / (k : ℝ))
+    refine ⟨Y, ?_, L, ?_, ?_⟩
+    · intro n
+      refine ⟨posDef_conj_unitary hW (Matrix.PosDef.diagonal fun i => Complex.zero_lt_real.mpr
+        (div_pos (pow_pos (add_pos_of_nonneg_of_pos (hN.eigenvalues_nonneg i) (by positivity)) k)
+          (hZ_pos n))), ?_⟩
+      rw [show Y n = _ from rfl, Matrix.trace_mul_cycle, hW.2, Matrix.one_mul,
+        Matrix.trace_diagonal, ← Complex.ofReal_sum, Complex.ofReal_re, ← Finset.sum_div]
+      exact div_self (hZ_pos n).ne'
+    · intro n
+      have hYpow : matPow (Y n) (1 - 1 / (k : ℝ))
+          = W * Matrix.diagonal (fun i =>
+              ((((hN.1.eigenvalues i + δ n) ^ (k - 1) / (Z n) ^ (1 - 1 / (k : ℝ)) : ℝ) : ℂ))) * Wᴴ := by
+        rw [show Y n = _ from rfl, matPow_conj_unitary hW (isHermitian_diagonal_ofReal _),
+          matPow_diagonal_ofReal]
+        congr 2; ext i j
+        by_cases hij : i = j
+        · subst hij
+          have hval_pos : 0 < (hN.1.eigenvalues i + δ n) ^ k / Z n :=
+            div_pos (pow_pos (add_pos_of_nonneg_of_pos (hN.eigenvalues_nonneg i) (by positivity)) k)
+              (hZ_pos n)
+          simp only [Matrix.diagonal_apply_eq, ite_eq_left hval_pos]
+          refine congrArg ((↑) : ℝ → ℂ) ?_
+          have hbase : 0 < hN.1.eigenvalues i + δ n :=
+            add_pos_of_nonneg_of_pos (hN.eigenvalues_nonneg i) (by positivity)
+          rw [Real.div_rpow (by positivity) (hZ_pos n).le, ← Real.rpow_natCast,
+            ← Real.rpow_mul hbase.le,
+            show (k : ℝ) * (1 - 1 / (k : ℝ)) = ((k - 1 : ℕ) : ℝ) by
+              rw [Nat.cast_sub hk, Nat.cast_one]; field_simp [(by positivity : (k : ℝ) ≠ 0)],
+            Real.rpow_natCast]
+        · simp [hij]
+      have hmul_tr : (N * matPow (Y n) (1 - 1 / (k : ℝ))).trace.re
+          = (∑ i : ι, hN.1.eigenvalues i * (hN.1.eigenvalues i + δ n) ^ (k - 1))
+              / (Z n) ^ (1 - 1 / (k : ℝ)) := by
+        have hprod : N * matPow (Y n) (1 - 1 / (k : ℝ))
+            = W * Matrix.diagonal (fun i =>
+                (((hN.1.eigenvalues i * ((hN.1.eigenvalues i + δ n) ^ (k - 1)
+                    / (Z n) ^ (1 - 1 / (k : ℝ))) : ℝ) : ℂ))) * Wᴴ := by
+          conv_lhs => rw [hNspec, hYpow]
+          calc _ = W * Matrix.diagonal (fun i => ((hN.1.eigenvalues i : ℝ) : ℂ)) * (Wᴴ * W)
+                * Matrix.diagonal (fun i =>
+                    ((((hN.1.eigenvalues i + δ n) ^ (k - 1) / (Z n) ^ (1 - 1 / (k : ℝ)) : ℝ) : ℂ))) * Wᴴ := by
+                  simp only [Matrix.mul_assoc]
+            _ = W * (Matrix.diagonal (fun i => ((hN.1.eigenvalues i : ℝ) : ℂ))
+                * Matrix.diagonal (fun i =>
+                    ((((hN.1.eigenvalues i + δ n) ^ (k - 1) / (Z n) ^ (1 - 1 / (k : ℝ)) : ℝ) : ℂ)))) * Wᴴ := by
+                  rw [hW.2, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+            _ = _ := by
+                  rw [Matrix.diagonal_mul_diagonal]
+                  congr 2; ext i j; by_cases h : i = j <;> simp [h, Complex.ofReal_mul]
+        rw [hprod, Matrix.trace_mul_cycle, hW.2, Matrix.one_mul, Matrix.trace_diagonal,
+          ← Complex.ofReal_sum, Complex.ofReal_re, Finset.sum_div]
+        refine Finset.sum_congr rfl fun i _ => by ring
+      rw [hmul_tr]
+      dsimp only [L]
+      refine div_le_div_of_nonneg_right ?_ (Real.rpow_nonneg (hZ_pos n).le _)
+      have htr_Nk : (N ^ k).trace.re = ∑ i : ι, (hN.1.eigenvalues i) ^ k := by
+        have htr : (N ^ k).trace = ∑ i : ι, (((hN.1.eigenvalues i) ^ k : ℝ) : ℂ) := by
+          rw [← matPow_natCast hN k hk, matPow, trace_cfc hN.1]
+          refine Finset.sum_congr rfl fun i _ => ?_
+          by_cases hpos : 0 < hN.1.eigenvalues i
+          · simp [hpos]
+          · have h0 : hN.1.eigenvalues i = 0 := le_antisymm (not_lt.mp hpos) (hN.eigenvalues_nonneg i)
+            simp [h0, zero_pow (by omega : k ≠ 0)]
+        rw [htr, ← Complex.ofReal_sum, Complex.ofReal_re]
+      rw [htr_Nk]
+      refine Finset.sum_le_sum fun i _ => ?_
+      have hpow : (hN.1.eigenvalues i) ^ k = hN.1.eigenvalues i * (hN.1.eigenvalues i) ^ (k - 1) := by
+        conv_lhs => rw [show k = (k - 1) + 1 by omega, pow_succ']
+      rw [hpow]
+      refine mul_le_mul_of_nonneg_left
+        (pow_le_pow_left₀ (hN.eigenvalues_nonneg i) (by linarith [show 0 < δ n by positivity]) _)
+        (hN.eigenvalues_nonneg i)
+    · have hδ0 : Tendsto δ atTop (𝓝 (0 : ℝ)) :=
+        tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1))
+      have hZ_lim : Tendsto Z atTop (𝓝 ((N ^ k).trace.re)) := by
+        have htr_Nk : (N ^ k).trace.re = ∑ i : ι, (hN.1.eigenvalues i + 0) ^ k := by
+          have htr : (N ^ k).trace = ∑ i : ι, (((hN.1.eigenvalues i) ^ k : ℝ) : ℂ) := by
+            rw [← matPow_natCast hN k hk, matPow, trace_cfc hN.1]
+            refine Finset.sum_congr rfl fun i _ => ?_
+            by_cases hpos : 0 < hN.1.eigenvalues i
+            · simp [hpos]
+            · have h0 : hN.1.eigenvalues i = 0 := le_antisymm (not_lt.mp hpos) (hN.eigenvalues_nonneg i)
+              simp [h0, zero_pow (by omega : k ≠ 0)]
+          rw [htr, ← Complex.ofReal_sum, Complex.ofReal_re]
+          simp
+        rw [htr_Nk]
+        exact tendsto_sum_finset Finset.univ fun i _ =>
+          ((tendsto_const_nhds.add hδ0).pow k)
+      have hlim_eq : (N ^ k).trace.re / ((N ^ k).trace.re) ^ (1 - 1 / (k : ℝ))
+          = ((N ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ)) := by
+        calc (N ^ k).trace.re / ((N ^ k).trace.re) ^ (1 - 1 / (k : ℝ))
+            = ((N ^ k).trace.re) ^ (1 : ℝ) / ((N ^ k).trace.re) ^ (1 - 1 / (k : ℝ)) := by
+              rw [Real.rpow_one]
+          _ = ((N ^ k).trace.re) ^ (1 - (1 - 1 / (k : ℝ))) := (Real.rpow_sub hNk_pos _ _).symm
+          _ = ((N ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ)) := by congr 1; ring
+      rw [← hlim_eq]
+      exact tendsto_const_nhds.div
+        (hZ_lim.rpow_const (Or.inl hNk_pos.ne'))
+        (Real.rpow_pos_of_pos hNk_pos _).ne'
+
+/-- **Trace-power monotonicity on PSD matrices:**
+If `0 ≤ A ≤ B` and `k ≥ 1`, then `Re Tr(A^k) ≤ Re Tr(B^k)`. -/
+theorem trace_pow_mono [Nonempty ι] {A B : Matrix ι ι ℂ}
+    (hA : A.PosSemidef) (hB : B.PosSemidef) (hAB : (B - A).PosSemidef)
+    {k : ℕ} (hk : 1 ≤ k) :
+    (A ^ k).trace.re ≤ (B ^ k).trace.re := by
+  rcases eq_or_lt_of_le hk with rfl | hk_gt1
+  · simp only [pow_one]
+    have hnn := trace_mul_posSemidef_re_nonneg hAB Matrix.PosSemidef.one
+    rw [Matrix.mul_one, Matrix.trace_sub, Complex.sub_re] at hnn
+    linarith
+  · have hk2 : 2 ≤ k := hk_gt1
+    obtain ⟨Y, hY_ok, L, hL_le, hL_lim⟩ := psd_holder_dual hA hk
+    have hstep : ∀ n : ℕ, L n ≤ ((B ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ)) := fun n => by
+      have hYp : (matPow (Y n) (1 - 1 / (k : ℝ))).PosSemidef :=
+        (matPow_posDef (hY_ok n).1 _).posSemidef
+      have hmono : (A * matPow (Y n) (1 - 1 / (k : ℝ))).trace.re
+          ≤ (B * matPow (Y n) (1 - 1 / (k : ℝ))).trace.re := by
+        have hnn := trace_mul_posSemidef_re_nonneg hAB hYp
+        rw [Matrix.sub_mul, Matrix.trace_sub, Complex.sub_re] at hnn
+        linarith
+      exact (hL_le n).trans (hmono.trans (trace_mul_matPow_le_holder hB (hY_ok n).1 (hY_ok n).2 hk2))
+    have hroot : ((A ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ))
+        ≤ ((B ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ)) :=
+      le_of_tendsto hL_lim (Eventually.of_forall hstep)
+    have hpow := Real.rpow_le_rpow (Real.rpow_nonneg (trace_pow_re_nonneg hA k hk) _) hroot
+      (by positivity : (0 : ℝ) ≤ (k : ℝ))
+    rw [← Real.rpow_mul (trace_pow_re_nonneg hA k hk),
+      ← Real.rpow_mul (trace_pow_re_nonneg hB k hk),
+      one_div_mul_cancel (by positivity : (k : ℝ) ≠ 0), Real.rpow_one, Real.rpow_one] at hpow
+    exact hpow
+
+/-- **Schatten-`k` triangle inequality (Minkowski) for PSD matrices:**
+For `A, B ≥ 0` and `k ≥ 1`, `(Re Tr((A + B)^k))^{1/k} ≤ (Re Tr(A^k))^{1/k} + (Re Tr(B^k))^{1/k}`. -/
+theorem trace_pow_add_le [Nonempty ι] {A B : Matrix ι ι ℂ}
+    (hA : A.PosSemidef) (hB : B.PosSemidef) {k : ℕ} (hk : 1 ≤ k) :
+    (((A + B) ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ))
+      ≤ ((A ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ))
+        + ((B ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ)) := by
+  rcases eq_or_lt_of_le hk with rfl | hk_gt1
+  · simp [Matrix.trace_add]
+  · have hk2 : 2 ≤ k := hk_gt1
+    obtain ⟨Y, hY_ok, L, hL_le, hL_lim⟩ := psd_holder_dual (hA.add hB) hk
+    have hstep : ∀ n : ℕ, L n ≤ ((A ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ))
+        + ((B ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ)) := fun n => by
+      have hA_le := trace_mul_matPow_le_holder hA (hY_ok n).1 (hY_ok n).2 hk2
+      have hB_le := trace_mul_matPow_le_holder hB (hY_ok n).1 (hY_ok n).2 hk2
+      have hsplit : ((A + B) * matPow (Y n) (1 - 1 / (k : ℝ))).trace.re
+          = (A * matPow (Y n) (1 - 1 / (k : ℝ))).trace.re
+            + (B * matPow (Y n) (1 - 1 / (k : ℝ))).trace.re := by
+        rw [Matrix.add_mul, Matrix.trace_add, Complex.add_re]
+      linarith [hL_le n]
+    exact le_of_tendsto hL_lim (Eventually.of_forall hstep)
+
 /-- **Carlen–Lieb Concavity:** for `k ≥ 1` and any `C : Matrix ι ι ℂ`, the functional
 `X ↦ (Re Tr((Cᴴ X^{1/k} C)^k))^{1/k}` is concave on positive-definite matrices. -/
 theorem carlen_lieb_concavity [Nonempty ι] {X₁ X₂ : Matrix ι ι ℂ}
@@ -948,162 +1330,8 @@ theorem carlen_lieb_concavity [Nonempty ι] {X₁ X₂ : Matrix ι ι ℂ}
         · simp [hX₂]
         · exact (hX₁.smul (by linarith)).add (hX₂.smul hs_pos)
     have hM : M.PosSemidef := (matPow_posDef hX _).posSemidef.conjTranspose_mul_mul_same C
-    -- For any PosSemidef N and δ > 0, build normalized PosDef Y_δ(N) approximating the Holder dual
-    have hdual : ∀ (N : Matrix ι ι ℂ) (hN : N.PosSemidef),
-        ∃ Y : ℕ → Matrix ι ι ℂ,
-          (∀ n, (Y n).PosDef ∧ (Y n).trace.re = 1) ∧
-          ∃ L : ℕ → ℝ,
-            (∀ n, L n ≤ (N * matPow (Y n) (1 - 1 / (k : ℝ))).trace.re) ∧
-            Tendsto L atTop (𝓝 (((N ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ)))) := by
-      intro N hN
-      have hNk_nn := trace_pow_re_nonneg hN k hk
-      rcases eq_or_lt_of_le hNk_nn with hNk0 | hNk_pos
-      · -- N^k has trace 0, so N = 0, and constant uniform Y works
-        have hzero : ∀ i : ι, hN.1.eigenvalues i = 0 := fun i => by
-          have htr : (N ^ k).trace = ∑ j : ι, (((hN.1.eigenvalues j) ^ k : ℝ) : ℂ) := by
-            rw [← matPow_natCast hN k hk, matPow, trace_cfc hN.1]
-            refine Finset.sum_congr rfl fun j _ => ?_
-            by_cases hpos : 0 < hN.1.eigenvalues j
-            · simp [hpos]
-            · have h0 : hN.1.eigenvalues j = 0 := le_antisymm (not_lt.mp hpos) (hN.eigenvalues_nonneg j)
-              simp [h0, zero_pow (by omega : k ≠ 0)]
-          have hsum0 : ∑ j : ι, (hN.1.eigenvalues j) ^ k = 0 := by
-            rw [← Complex.ofReal_sum] at htr
-            have hre := congrArg Complex.re htr
-            rw [Complex.ofReal_re] at hre
-            linarith
-          have hi0 : (hN.1.eigenvalues i) ^ k = 0 :=
-            (Finset.sum_eq_zero_iff_of_nonneg fun j _ => pow_nonneg (hN.eigenvalues_nonneg j) k).mp
-              hsum0 i (Finset.mem_univ i)
-          by_contra hne; exact pow_ne_zero k hne hi0
-        have hN0 : N = 0 := by
-          have hspec := (cfc_id' ℝ N hN.1).symm.trans (cfc_eq_conj_diagonal hN.1 id)
-          rw [hspec]; simp [hzero]
-        refine ⟨fun _ => (((Fintype.card ι : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ), ?_,
-          fun _ => 0, ?_, ?_⟩
-        · intro _
-          have hdiag : ((((Fintype.card ι : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ))
-              = Matrix.diagonal (fun _ : ι => (((Fintype.card ι : ℝ)⁻¹ : ℝ) : ℂ)) := by
-            ext i j; by_cases h : i = j <;> simp [h]
-          refine ⟨by rw [hdiag]; exact Matrix.PosDef.diagonal fun _ => Complex.zero_lt_real.mpr (by positivity), ?_⟩
-          simp [Matrix.trace_smul, Matrix.trace_one, Fintype.card_pos.ne']
-        · intro _; rw [hN0, Matrix.zero_mul]; simp
-        · rw [← hNk0, Real.zero_rpow (by positivity)]; exact tendsto_const_nhds
-      · -- Positive trace: set N_n = N + δ_n I, Y_n = N_n^k / Tr(N_n^k)
-        set W := (hN.1.eigenvectorUnitary : Matrix ι ι ℂ)
-        have hW : IsUnitary W := ⟨Unitary.coe_mul_star_self _, Unitary.coe_star_mul_self _⟩
-        have hNspec : N = W * Matrix.diagonal (fun i => ((hN.1.eigenvalues i : ℝ) : ℂ)) * Wᴴ :=
-          (cfc_id' ℝ N hN.1).symm.trans (cfc_eq_conj_diagonal hN.1 id)
-        let δ : ℕ → ℝ := fun n => ((n + 1 : ℕ) : ℝ)⁻¹
-        let Z : ℕ → ℝ := fun n => ∑ i : ι, (hN.1.eigenvalues i + δ n) ^ k
-        have hZ_pos : ∀ n, 0 < Z n := fun n =>
-          Finset.sum_pos (fun i _ => pow_pos (add_pos_of_nonneg_of_pos (hN.eigenvalues_nonneg i) (by positivity)) k)
-            Finset.univ_nonempty
-        let Y : ℕ → Matrix ι ι ℂ := fun n =>
-          W * Matrix.diagonal (fun i => ((((hN.1.eigenvalues i + δ n) ^ k / Z n : ℝ) : ℂ))) * Wᴴ
-        let L : ℕ → ℝ := fun n => (N ^ k).trace.re / (Z n) ^ (1 - 1 / (k : ℝ))
-        refine ⟨Y, ?_, L, ?_, ?_⟩
-        · intro n
-          refine ⟨posDef_conj_unitary hW (Matrix.PosDef.diagonal fun i => Complex.zero_lt_real.mpr
-            (div_pos (pow_pos (add_pos_of_nonneg_of_pos (hN.eigenvalues_nonneg i) (by positivity)) k)
-              (hZ_pos n))), ?_⟩
-          rw [show Y n = _ from rfl, Matrix.trace_mul_cycle, hW.2, Matrix.one_mul,
-            Matrix.trace_diagonal, ← Complex.ofReal_sum, Complex.ofReal_re, ← Finset.sum_div]
-          exact div_self (hZ_pos n).ne'
-        · intro n
-          have hYpow : matPow (Y n) (1 - 1 / (k : ℝ))
-              = W * Matrix.diagonal (fun i =>
-                  ((((hN.1.eigenvalues i + δ n) ^ (k - 1) / (Z n) ^ (1 - 1 / (k : ℝ)) : ℝ) : ℂ))) * Wᴴ := by
-            rw [show Y n = _ from rfl, matPow_conj_unitary hW (isHermitian_diagonal_ofReal _),
-              matPow_diagonal_ofReal]
-            congr 2; ext i j
-            by_cases hij : i = j
-            · subst hij
-              have hval_pos : 0 < (hN.1.eigenvalues i + δ n) ^ k / Z n :=
-                div_pos (pow_pos (add_pos_of_nonneg_of_pos (hN.eigenvalues_nonneg i) (by positivity)) k)
-                  (hZ_pos n)
-              simp only [Matrix.diagonal_apply_eq, ite_eq_left hval_pos]
-              refine congrArg ((↑) : ℝ → ℂ) ?_
-              have hbase : 0 < hN.1.eigenvalues i + δ n :=
-                add_pos_of_nonneg_of_pos (hN.eigenvalues_nonneg i) (by positivity)
-              rw [Real.div_rpow (by positivity) (hZ_pos n).le, ← Real.rpow_natCast,
-                ← Real.rpow_mul hbase.le,
-                show (k : ℝ) * (1 - 1 / (k : ℝ)) = ((k - 1 : ℕ) : ℝ) by
-                  rw [Nat.cast_sub hk, Nat.cast_one]; field_simp [(by positivity : (k : ℝ) ≠ 0)],
-                Real.rpow_natCast]
-            · simp [hij]
-          have hmul_tr : (N * matPow (Y n) (1 - 1 / (k : ℝ))).trace.re
-              = (∑ i : ι, hN.1.eigenvalues i * (hN.1.eigenvalues i + δ n) ^ (k - 1))
-                  / (Z n) ^ (1 - 1 / (k : ℝ)) := by
-            have hprod : N * matPow (Y n) (1 - 1 / (k : ℝ))
-                = W * Matrix.diagonal (fun i =>
-                    (((hN.1.eigenvalues i * ((hN.1.eigenvalues i + δ n) ^ (k - 1)
-                        / (Z n) ^ (1 - 1 / (k : ℝ))) : ℝ) : ℂ))) * Wᴴ := by
-              conv_lhs => rw [hNspec, hYpow]
-              calc _ = W * Matrix.diagonal (fun i => ((hN.1.eigenvalues i : ℝ) : ℂ)) * (Wᴴ * W)
-                    * Matrix.diagonal (fun i =>
-                        ((((hN.1.eigenvalues i + δ n) ^ (k - 1) / (Z n) ^ (1 - 1 / (k : ℝ)) : ℝ) : ℂ))) * Wᴴ := by
-                      simp only [Matrix.mul_assoc]
-                _ = W * (Matrix.diagonal (fun i => ((hN.1.eigenvalues i : ℝ) : ℂ))
-                    * Matrix.diagonal (fun i =>
-                        ((((hN.1.eigenvalues i + δ n) ^ (k - 1) / (Z n) ^ (1 - 1 / (k : ℝ)) : ℝ) : ℂ)))) * Wᴴ := by
-                      rw [hW.2, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-                _ = _ := by
-                      rw [Matrix.diagonal_mul_diagonal]
-                      congr 2; ext i j; by_cases h : i = j <;> simp [h, Complex.ofReal_mul]
-            rw [hprod, Matrix.trace_mul_cycle, hW.2, Matrix.one_mul, Matrix.trace_diagonal,
-              ← Complex.ofReal_sum, Complex.ofReal_re, Finset.sum_div]
-            refine Finset.sum_congr rfl fun i _ => by ring
-          rw [hmul_tr]
-          dsimp only [L]
-          refine div_le_div_of_nonneg_right ?_ (Real.rpow_nonneg (hZ_pos n).le _)
-          have htr_Nk : (N ^ k).trace.re = ∑ i : ι, (hN.1.eigenvalues i) ^ k := by
-            have htr : (N ^ k).trace = ∑ i : ι, (((hN.1.eigenvalues i) ^ k : ℝ) : ℂ) := by
-              rw [← matPow_natCast hN k hk, matPow, trace_cfc hN.1]
-              refine Finset.sum_congr rfl fun i _ => ?_
-              by_cases hpos : 0 < hN.1.eigenvalues i
-              · simp [hpos]
-              · have h0 : hN.1.eigenvalues i = 0 := le_antisymm (not_lt.mp hpos) (hN.eigenvalues_nonneg i)
-                simp [h0, zero_pow (by omega : k ≠ 0)]
-            rw [htr, ← Complex.ofReal_sum, Complex.ofReal_re]
-          rw [htr_Nk]
-          refine Finset.sum_le_sum fun i _ => ?_
-          have hpow : (hN.1.eigenvalues i) ^ k = hN.1.eigenvalues i * (hN.1.eigenvalues i) ^ (k - 1) := by
-            conv_lhs => rw [show k = (k - 1) + 1 by omega, pow_succ']
-          rw [hpow]
-          refine mul_le_mul_of_nonneg_left
-            (pow_le_pow_left₀ (hN.eigenvalues_nonneg i) (by linarith [show 0 < δ n by positivity]) _)
-            (hN.eigenvalues_nonneg i)
-        · -- Z n → (N ^ k).trace.re > 0, so L n → ((N^k).trace.re)^(1/k)
-          have hδ0 : Tendsto δ atTop (𝓝 (0 : ℝ)) :=
-            tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1))
-          have hZ_lim : Tendsto Z atTop (𝓝 ((N ^ k).trace.re)) := by
-            have htr_Nk : (N ^ k).trace.re = ∑ i : ι, (hN.1.eigenvalues i + 0) ^ k := by
-              have htr : (N ^ k).trace = ∑ i : ι, (((hN.1.eigenvalues i) ^ k : ℝ) : ℂ) := by
-                rw [← matPow_natCast hN k hk, matPow, trace_cfc hN.1]
-                refine Finset.sum_congr rfl fun i _ => ?_
-                by_cases hpos : 0 < hN.1.eigenvalues i
-                · simp [hpos]
-                · have h0 : hN.1.eigenvalues i = 0 := le_antisymm (not_lt.mp hpos) (hN.eigenvalues_nonneg i)
-                  simp [h0, zero_pow (by omega : k ≠ 0)]
-              rw [htr, ← Complex.ofReal_sum, Complex.ofReal_re]
-              simp
-            rw [htr_Nk]
-            exact tendsto_sum_finset Finset.univ fun i _ =>
-              ((tendsto_const_nhds.add hδ0).pow k)
-          have hlim_eq : (N ^ k).trace.re / ((N ^ k).trace.re) ^ (1 - 1 / (k : ℝ))
-              = ((N ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ)) := by
-            calc (N ^ k).trace.re / ((N ^ k).trace.re) ^ (1 - 1 / (k : ℝ))
-                = ((N ^ k).trace.re) ^ (1 : ℝ) / ((N ^ k).trace.re) ^ (1 - 1 / (k : ℝ)) := by
-                  rw [Real.rpow_one]
-              _ = ((N ^ k).trace.re) ^ (1 - (1 - 1 / (k : ℝ))) := (Real.rpow_sub hNk_pos _ _).symm
-              _ = ((N ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ)) := by congr 1; ring
-          rw [← hlim_eq]
-          exact tendsto_const_nhds.div
-            (hZ_lim.rpow_const (Or.inl hNk_pos.ne'))
-            (Real.rpow_pos_of_pos hNk_pos _).ne'
-    obtain ⟨Y₁, hY₁_ok, L₁, hL₁_le, hL₁_lim⟩ := hdual M₁ hM₁
-    obtain ⟨Y₂, hY₂_ok, L₂, hL₂_le, hL₂_lim⟩ := hdual M₂ hM₂
+    obtain ⟨Y₁, hY₁_ok, L₁, hL₁_le, hL₁_lim⟩ := psd_holder_dual hM₁ hk
+    obtain ⟨Y₂, hY₂_ok, L₂, hL₂_le, hL₂_lim⟩ := psd_holder_dual hM₂ hk
     have hstep : ∀ n : ℕ,
         (1 - s) * L₁ n + s * L₂ n ≤ ((M ^ k).trace.re) ^ ((1 : ℝ) / (k : ℝ)) := fun n => by
       have hY1_pd := (hY₁_ok n).1
@@ -1197,20 +1425,19 @@ private lemma carlen_lieb_finset_avg [Nonempty ι] {γ : Type} [DecidableEq γ]
     · rw [Finset.not_nonempty_iff_eq_empty] at ht
       subst ht; simp
 
-private lemma tendsto_matPow_add_smul_one {M : Matrix ι ι ℂ} (hM : M.PosSemidef)
-    {k : ℕ} (hk : 1 ≤ k) :
+private lemma tendsto_matPow_add_smul_one_pos {M : Matrix ι ι ℂ} (hM : M.PosSemidef)
+    {p : ℝ} (hp : 0 < p) :
     ∀ i j : ι, Tendsto
-      (fun n : ℕ => matPow (M + ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ))
-        ((1 : ℝ) / (k : ℝ)) i j)
-      atTop (𝓝 (matPow M ((1 : ℝ) / (k : ℝ)) i j)) := by
+      (fun n : ℕ => matPow (M + ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ)) p i j)
+      atTop (𝓝 (matPow M p i j)) := by
   set W := (hM.1.eigenvectorUnitary : Matrix ι ι ℂ)
   have hW : IsUnitary W := ⟨Unitary.coe_mul_star_self _, Unitary.coe_star_mul_self _⟩
   have hMspec : M = W * Matrix.diagonal (fun l => ((hM.1.eigenvalues l : ℝ) : ℂ)) * Wᴴ :=
     (cfc_id' ℝ M hM.1).symm.trans (cfc_eq_conj_diagonal hM.1 id)
   have h1spec : (1 : Matrix ι ι ℂ) = W * Matrix.diagonal (fun _ : ι => ((1 : ℝ) : ℂ)) * Wᴴ := by
     simp only [Complex.ofReal_one, Matrix.diagonal_one, Matrix.mul_one, hW.1]
-  have hMp : matPow M ((1 : ℝ) / (k : ℝ))
-      = W * Matrix.diagonal (fun l => (((hM.1.eigenvalues l) ^ ((1 : ℝ) / (k : ℝ)) : ℝ) : ℂ)) * Wᴴ := by
+  have hMp : matPow M p
+      = W * Matrix.diagonal (fun l => (((hM.1.eigenvalues l) ^ p : ℝ) : ℂ)) * Wᴴ := by
     conv_lhs => rw [hMspec]
     rw [matPow_conj_unitary hW (isHermitian_diagonal_ofReal _), matPow_diagonal_ofReal]
     congr 2; ext a b
@@ -1220,12 +1447,12 @@ private lemma tendsto_matPow_add_smul_one {M : Matrix ι ι ℂ} (hM : M.PosSemi
       · simp [hpos]
       · have h0 : hM.1.eigenvalues a = 0 := le_antisymm (not_lt.mp hpos) (hM.eigenvalues_nonneg a)
         simp only [Matrix.diagonal_apply_eq, h0, lt_irrefl, ite_false]
-        rw [Real.zero_rpow (by positivity : (1 : ℝ) / (k : ℝ) ≠ 0)]
+        rw [Real.zero_rpow hp.ne']
     · simp [hab]
   have hMnp : ∀ n : ℕ,
-      matPow (M + ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ)) ((1 : ℝ) / (k : ℝ))
+      matPow (M + ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ)) p
         = W * Matrix.diagonal (fun l =>
-            (((hM.1.eigenvalues l + ((n + 1 : ℕ) : ℝ)⁻¹) ^ ((1 : ℝ) / (k : ℝ)) : ℝ) : ℂ)) * Wᴴ := fun n => by
+            (((hM.1.eigenvalues l + ((n + 1 : ℕ) : ℝ)⁻¹) ^ p : ℝ) : ℂ)) * Wᴴ := fun n => by
     have hadd : M + ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ)
         = W * Matrix.diagonal (fun l => ((hM.1.eigenvalues l + ((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ)) * Wᴴ := by
       conv_lhs => rw [hMspec, h1spec]
@@ -1248,13 +1475,68 @@ private lemma tendsto_matPow_add_smul_one {M : Matrix ι ι ℂ} (hM : M.PosSemi
   by_cases hml : m = l
   · subst hml
     simp only [Matrix.diagonal_apply_eq]
-    have hpow_lim : Tendsto (fun n : ℕ => (hM.1.eigenvalues m + ((n + 1 : ℕ) : ℝ)⁻¹) ^ ((1 : ℝ) / (k : ℝ)))
-        atTop (𝓝 ((hM.1.eigenvalues m) ^ ((1 : ℝ) / (k : ℝ)))) := by
+    have hpow_lim : Tendsto (fun n : ℕ => (hM.1.eigenvalues m + ((n + 1 : ℕ) : ℝ)⁻¹) ^ p)
+        atTop (𝓝 ((hM.1.eigenvalues m) ^ p)) := by
       have h0 : hM.1.eigenvalues m = hM.1.eigenvalues m + 0 := (add_zero _).symm
       conv_rhs => rw [h0]
-      exact (tendsto_const_nhds.add hδ0).rpow_const (Or.inr (by positivity))
+      exact (tendsto_const_nhds.add hδ0).rpow_const (Or.inr hp.le)
     exact tendsto_const_nhds.mul (Complex.continuous_ofReal.continuousAt.tendsto.comp hpow_lim)
   · simp [Matrix.diagonal_apply_ne _ hml]
+
+private lemma tendsto_matPow_add_smul_one {M : Matrix ι ι ℂ} (hM : M.PosSemidef)
+    {k : ℕ} (hk : 1 ≤ k) :
+    ∀ i j : ι, Tendsto
+      (fun n : ℕ => matPow (M + ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ))
+        ((1 : ℝ) / (k : ℝ)) i j)
+      atTop (𝓝 (matPow M ((1 : ℝ) / (k : ℝ)) i j)) :=
+  tendsto_matPow_add_smul_one_pos hM (by positivity)
+
+/-- **Löwner–Heinz operator monotonicity** on positive-semidefinite matrices for `0 < p ≤ 1`. -/
+theorem matPow_mono_of_le {A B : Matrix ι ι ℂ}
+    (hA : A.PosSemidef) (hB : B.PosSemidef) (hAB : (B - A).PosSemidef)
+    {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) :
+    (matPow B p - matPow A p).PosSemidef := by
+  rcases eq_or_lt_of_le hp1 with rfl | hp_lt
+  · rw [matPow_one hB, matPow_one hA]; exact hAB
+  · refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
+      ((matPow_isHermitian B p).sub (matPow_isHermitian A p)) ?_
+    intro v
+    have hre : 0 ≤ (star v ⬝ᵥ ((matPow B p - matPow A p) *ᵥ v)).re := by
+      have hAn_pd : ∀ n : ℕ, (A + ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ)).PosDef := fun n => by
+        have h1 : ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ)
+            = ((n + 1 : ℕ) : ℝ)⁻¹ • (1 : Matrix ι ι ℂ) := by ext i j; simp [Complex.real_smul]
+        rw [h1]; exact posSemidef_add_posDef hA (Matrix.PosDef.one.smul (by positivity))
+      have hBn_pd : ∀ n : ℕ, (B + ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ)).PosDef := fun n => by
+        have h1 : ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ)
+            = ((n + 1 : ℕ) : ℝ)⁻¹ • (1 : Matrix ι ι ℂ) := by ext i j; simp [Complex.real_smul]
+        rw [h1]; exact posSemidef_add_posDef hB (Matrix.PosDef.one.smul (by positivity))
+      have hstep : ∀ n : ℕ,
+          0 ≤ (star v ⬝ᵥ ((matPow (B + ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ)) p
+            - matPow (A + ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ)) p) *ᵥ v)).re := fun n => by
+        have hdiff : ((B + ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ))
+            - (A + ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ))).PosSemidef := by
+          simpa [add_sub_add_right_eq_sub] using hAB
+        exact (Complex.nonneg_iff.mp ((matPow_mono_of_posDef (hAn_pd n) (hBn_pd n) hdiff hp0 hp_lt).dotProduct_mulVec_nonneg v)).1
+      have htend : Tendsto (fun n : ℕ =>
+          (star v ⬝ᵥ ((matPow (B + ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ)) p
+            - matPow (A + ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) • (1 : Matrix ι ι ℂ)) p) *ᵥ v)).re)
+          atTop (𝓝 ((star v ⬝ᵥ ((matPow B p - matPow A p) *ᵥ v)).re)) := by
+        refine Complex.continuous_re.continuousAt.tendsto.comp ?_
+        simp only [dotProduct, Matrix.mulVec, Matrix.sub_apply]
+        refine tendsto_sum_finset Finset.univ fun i _ =>
+          tendsto_const_nhds.mul (tendsto_sum_finset Finset.univ fun j _ =>
+            ((tendsto_matPow_add_smul_one_pos hB hp0 i j).sub
+              (tendsto_matPow_add_smul_one_pos hA hp0 i j)).mul tendsto_const_nhds)
+      exact ge_of_tendsto htend (Eventually.of_forall hstep)
+    have him : (star v ⬝ᵥ ((matPow B p - matPow A p) *ᵥ v)).im = 0 := by
+      have hH : (matPow B p - matPow A p).IsHermitian :=
+        (matPow_isHermitian B p).sub (matPow_isHermitian A p)
+      have hstar : star (star v ⬝ᵥ ((matPow B p - matPow A p) *ᵥ v))
+          = star v ⬝ᵥ ((matPow B p - matPow A p) *ᵥ v) := by
+        conv_lhs =>
+          rw [star_dotProduct, star_star, Matrix.star_mulVec, hH.eq, ← Matrix.dotProduct_mulVec]
+      exact Complex.conj_eq_iff_im.mp hstar
+    exact Complex.nonneg_iff.mpr ⟨hre, him.symm⟩
 
 /-- **Carlen–Lieb Unitary Pinching Inequality:**
 For any positive-semidefinite `X`, any `C : Matrix ι ι ℂ`, `k ≥ 1`, and any finite nonempty family
@@ -2214,6 +2496,519 @@ theorem theorem29_commuting_weights [Nonempty α] [Nonempty β]
     rw [hC_eq, hcyc, hΓ'_eq, hT_eq]
   rw [hrhs_eq] at hpinch
   exact hpinch.trans (diag_block_ladder_le_ladderConst U hU hk p_diag dτ hp_nn hp_sum hdτ_nn hdτ_tot)
+
+/-! ### 5. Unconditional Theorem 27 (Boundedness & Positivity of `refLadderConst`) and Dephasing Corollary -/
+
+/-- **Uniform upper bound `refLadderVal U σ τ k ≤ 1` (D19):**
+For every unitary `U`, every `k ≥ 1`, and every `σ, τ : CQBlock α β` with `τ.TraceOne`,
+`refLadderVal U σ τ k ≤ 1`, regardless of how near-singular `σ.marginal` is. -/
+theorem refLadderVal_le_one [Nonempty α] [Nonempty β]
+    (U : Matrix α α ℂ) (hU : IsUnitary U) (σ τ : CQBlock α β) (hτ1 : τ.TraceOne)
+    (k : ℕ) (hk : 1 ≤ k) :
+    refLadderVal U σ τ k ≤ 1 := by
+  set sBinv := matPow σ.marginal (-(1 : ℝ) / (2 * (k : ℝ)))
+  have hsBinv_h : sBinvᴴ = sBinv := (matPow_isHermitian _ _).eq
+  set Γ := blockDiagCQ fun x => sBinv * matPow (σ.blocks x) ((1 : ℝ) / (k : ℝ)) * sBinv
+  set T := (Uᴴ ⊗ₖ (1 : Matrix β β ℂ))
+    * blockDiagCQ (fun y => matPow (τ.blocks y) ((1 : ℝ) / (k : ℝ)))
+    * (U ⊗ₖ (1 : Matrix β β ℂ))
+  have hΓ_psd : Γ.PosSemidef := by
+    refine blockDiagCQ_posSemidef fun x => ?_
+    simpa only [hsBinv_h] using
+      (matPow_posSemidef (σ.posSemidef x) _).conjTranspose_mul_mul_same sBinv
+  have hΓ_le_one : ((1 : Matrix (α × β) (α × β) ℂ) - Γ).PosSemidef := by
+    have h1_blk : (1 : Matrix (α × β) (α × β) ℂ) - Γ
+        = blockDiagCQ fun x =>
+            (1 : Matrix β β ℂ) - sBinv * matPow (σ.blocks x) ((1 : ℝ) / (k : ℝ)) * sBinv := by
+      ext ⟨x₁, b₁⟩ ⟨x₂, b₂⟩
+      by_cases hx : x₁ = x₂
+      · subst hx
+        by_cases hb : b₁ = b₂
+        · subst hb; simp [Γ, blockDiagCQ]
+        · simp [Γ, blockDiagCQ, hb]
+      · simp [Γ, blockDiagCQ, hx]
+    rw [h1_blk]
+    refine blockDiagCQ_posSemidef fun x => ?_
+    have hsub_psd : (σ.marginal - σ.blocks x).PosSemidef := by
+      have hEq : σ.marginal - σ.blocks x = ∑ x' ∈ Finset.univ.erase x, σ.blocks x' := by
+        rw [CQBlock.marginal, ← Finset.add_sum_erase _ _ (Finset.mem_univ x), add_sub_cancel_left]
+      rw [hEq]
+      exact Finset.sum_induction (fun x' => σ.blocks x') (fun M => M.PosSemidef)
+        (fun _ _ h1 h2 => h1.add h2) Matrix.PosSemidef.zero (fun x' _ => σ.posSemidef x')
+    have hσm_pd : σ.marginal.PosDef := σ.sumPosDef
+    have hpow_le : (matPow σ.marginal ((1 : ℝ) / (k : ℝ))
+        - matPow (σ.blocks x) ((1 : ℝ) / (k : ℝ))).PosSemidef :=
+      matPow_mono_of_le (σ.posSemidef x) hσm_pd.posSemidef hsub_psd
+        (by positivity) (div_le_one_of_le₀ (by exact_mod_cast hk) (by positivity))
+    have hconj_id : sBinv * matPow σ.marginal ((1 : ℝ) / (k : ℝ)) * sBinv = 1 := by
+      rw [show sBinv = matPow σ.marginal (-(1 : ℝ) / (2 * (k : ℝ))) from rfl,
+        ← matPow_add hσm_pd.posSemidef, ← matPow_add hσm_pd.posSemidef]
+      have h0 : -(1 : ℝ) / (2 * (k : ℝ)) + (1 : ℝ) / (k : ℝ) + -(1 : ℝ) / (2 * (k : ℝ)) = 0 := by ring
+      rw [h0]
+      exact matPow_zero_posDef hσm_pd
+    have hdiff_eq : (1 : Matrix β β ℂ) - sBinv * matPow (σ.blocks x) ((1 : ℝ) / (k : ℝ)) * sBinv
+        = sBinvᴴ * (matPow σ.marginal ((1 : ℝ) / (k : ℝ))
+            - matPow (σ.blocks x) ((1 : ℝ) / (k : ℝ))) * sBinv := by
+      rw [hsBinv_h, Matrix.mul_sub, Matrix.sub_mul, hconj_id]
+    rw [hdiff_eq]
+    exact hpow_le.conjTranspose_mul_mul_same sBinv
+  have hT_psd : T.PosSemidef := by
+    have hblk : (blockDiagCQ fun y => matPow (τ.blocks y) ((1 : ℝ) / (k : ℝ))).PosSemidef :=
+      blockDiagCQ_posSemidef fun y => matPow_posSemidef (τ.posSemidef y) _
+    have hU1H : (Uᴴ ⊗ₖ (1 : Matrix β β ℂ)) = (U ⊗ₖ (1 : Matrix β β ℂ))ᴴ := by
+      rw [Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one]
+    simpa only [T, hU1H] using hblk.conjTranspose_mul_mul_same (U ⊗ₖ (1 : Matrix β β ℂ))
+  set Thalf := matPow T (1 / 2)
+  have hThalf_h : Thalfᴴ = Thalf := (matPow_isHermitian T _).eq
+  have hThalf_sq : Thalf * Thalf = T := by
+    rw [show Thalf = matPow T (1 / 2) from rfl, ← matPow_add hT_psd,
+      show (1 / 2 : ℝ) + 1 / 2 = 1 by norm_num, matPow_one hT_psd]
+  have hcyc : ((Γ * T) ^ k).trace = ((Thalf * Γ * Thalf) ^ k).trace := by
+    rw [← hThalf_sq]
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hk
+    have hsh : ∀ l : ℕ, (Γ * Thalf) * (Thalf * Γ * Thalf) ^ l
+        = (Γ * (Thalf * Thalf)) ^ l * (Γ * Thalf) := fun l => by
+      induction l with
+      | zero => simp
+      | succ l ih =>
+        rw [pow_succ', pow_succ']
+        calc Γ * Thalf * (Thalf * Γ * Thalf * (Thalf * Γ * Thalf) ^ l)
+            = (Γ * (Thalf * Thalf)) * (Γ * Thalf * (Thalf * Γ * Thalf) ^ l) := by simp only [Matrix.mul_assoc]
+          _ = (Γ * (Thalf * Thalf)) * ((Γ * (Thalf * Thalf)) ^ l * (Γ * Thalf)) := by rw [ih]
+          _ = _ := by simp only [Matrix.mul_assoc]
+    symm
+    calc ((Thalf * Γ * Thalf) ^ (j + 1)).trace
+        = (Thalf * ((Γ * Thalf) * (Thalf * Γ * Thalf) ^ j)).trace := by
+            rw [pow_succ']; congr 1; simp only [Matrix.mul_assoc]
+      _ = ((Γ * Thalf) * (Thalf * Γ * Thalf) ^ j * Thalf).trace := Matrix.trace_mul_comm Thalf _
+      _ = ((Γ * (Thalf * Thalf)) ^ (j + 1)).trace := by rw [hsh j, pow_succ]; congr 1; simp only [Matrix.mul_assoc]
+  have hsand_psd : (Thalf * Γ * Thalf).PosSemidef := by
+    simpa only [hThalf_h] using hΓ_psd.conjTranspose_mul_mul_same Thalf
+  have hsand_le : (T - Thalf * Γ * Thalf).PosSemidef := by
+    have hEq : T - Thalf * Γ * Thalf = Thalfᴴ * ((1 : Matrix (α × β) (α × β) ℂ) - Γ) * Thalf := by
+      rw [hThalf_h, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, hThalf_sq]
+    rw [hEq]
+    exact hΓ_le_one.conjTranspose_mul_mul_same Thalf
+  have htr_T : (T ^ k).trace.re = 1 := by
+    have hU1 := isUnitary_kronecker hU (isUnitary_one (α := β))
+    have hU1H : (Uᴴ ⊗ₖ (1 : Matrix β β ℂ)) = (U ⊗ₖ (1 : Matrix β β ℂ))ᴴ := by
+      rw [Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one]
+    have hpow_conj : ∀ (M : Matrix (α × β) (α × β) ℂ) (n : ℕ),
+        ((U ⊗ₖ (1 : Matrix β β ℂ))ᴴ * M * (U ⊗ₖ (1 : Matrix β β ℂ))) ^ n
+          = (U ⊗ₖ (1 : Matrix β β ℂ))ᴴ * (M ^ n) * (U ⊗ₖ (1 : Matrix β β ℂ)) := fun M n => by
+      induction n with
+      | zero => simp [hU1.2]
+      | succ n ih =>
+        rw [pow_succ, ih, pow_succ]
+        calc (U ⊗ₖ (1 : Matrix β β ℂ))ᴴ * M ^ n * (U ⊗ₖ (1 : Matrix β β ℂ))
+              * ((U ⊗ₖ (1 : Matrix β β ℂ))ᴴ * M * (U ⊗ₖ (1 : Matrix β β ℂ)))
+            = (U ⊗ₖ (1 : Matrix β β ℂ))ᴴ * M ^ n * ((U ⊗ₖ (1 : Matrix β β ℂ)) * (U ⊗ₖ (1 : Matrix β β ℂ))ᴴ)
+              * M * (U ⊗ₖ (1 : Matrix β β ℂ)) := by simp only [Matrix.mul_assoc]
+          _ = _ := by rw [hU1.1, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+    have hblk_pow : ∀ (A : α → Matrix β β ℂ) (n : ℕ),
+        (blockDiagCQ A) ^ n = blockDiagCQ (fun y => A y ^ n) := fun A n => by
+      induction n with
+      | zero =>
+        ext ⟨x₁, b₁⟩ ⟨x₂, b₂⟩
+        by_cases hx : x₁ = x₂
+        · subst hx
+          by_cases hb : b₁ = b₂
+          · subst hb; simp [blockDiagCQ]
+          · simp [blockDiagCQ, hb]
+        · simp [blockDiagCQ, hx]
+      | succ n ih => simp only [pow_succ, ih, blockDiagCQ_mul]
+    simp only [T]
+    rw [hU1H, hpow_conj, Matrix.trace_mul_cycle, hU1.1, Matrix.one_mul, hblk_pow]
+    have hpow_y : ∀ y : α, matPow (τ.blocks y) ((1 : ℝ) / (k : ℝ)) ^ k = τ.blocks y := fun y => by
+      have hgen : ∀ n : ℕ, 1 ≤ n →
+          matPow (τ.blocks y) ((1 : ℝ) / (k : ℝ)) ^ n
+            = matPow (τ.blocks y) ((n : ℝ) / (k : ℝ)) := fun n hn => by
+        induction n with
+        | zero => omega
+        | succ m ih =>
+          cases m with
+          | zero => simp
+          | succ m' =>
+            rw [pow_succ, ih (by omega), ← matPow_add (τ.posSemidef y)]
+            congr 1; push_cast; ring
+      rw [hgen k hk, div_self (by positivity : (k : ℝ) ≠ 0), matPow_one (τ.posSemidef y)]
+    simp_rw [hpow_y]
+    have htr_blk : (blockDiagCQ τ.blocks).trace = τ.marginal.trace := by
+      simp [blockDiagCQ, CQBlock.marginal, Matrix.trace, Fintype.sum_prod_type]
+      rw [Finset.sum_comm]
+    rw [htr_blk, hτ1, Complex.one_re]
+  change ((Γ * T) ^ k).trace.re ≤ 1
+  rw [hcyc, ← htr_T]
+  exact trace_pow_mono hsand_psd hT_psd hsand_le hk
+
+/-- The feasible set of `refLadderVal U σ τ k` is unconditionally bounded above by `1`. -/
+theorem refLadderVal_bddAbove [Nonempty α] [Nonempty β]
+    (U : Matrix α α ℂ) (hU : IsUnitary U) (k : ℕ) (hk : 1 ≤ k) :
+    BddAbove { r : ℝ | ∃ σ τ : CQBlock α β, τ.TraceOne ∧ r = refLadderVal U σ τ k } :=
+  ⟨1, by rintro _ ⟨σ, τ, hτ1, rfl⟩; exact refLadderVal_le_one U hU σ τ hτ1 k hk⟩
+
+/-- `0 < refLadderConst U β k` unconditionally for all nonempty finite `α, β`, unitary `U`, `k ≥ 1`. -/
+theorem refLadderConst_pos [Nonempty α] [Nonempty β]
+    (U : Matrix α α ℂ) (hU : IsUnitary U) (k : ℕ) (hk : 1 ≤ k) :
+    0 < refLadderConst U β k := by
+  have hda : (0 : ℝ) < (Fintype.card α : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  have hdb : (0 : ℝ) < (Fintype.card β : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  let c1 : ℝ := (Fintype.card α : ℝ)⁻¹
+  let c2 : ℝ := ((Fintype.card α : ℝ) * (Fintype.card β : ℝ))⁻¹
+  have hc1_pos : 0 < c1 := by positivity
+  have hc2_pos : 0 < c2 := by positivity
+  let σ : CQBlock α β :=
+    { blocks := fun _ => Matrix.diagonal fun _ : β => ((c1 : ℝ) : ℂ)
+      posSemidef := fun _ => Matrix.PosSemidef.diagonal fun _ => Complex.zero_le_real.mpr hc1_pos.le
+      sumPosDef := by
+        have hsum : (∑ _ : α, Matrix.diagonal fun _ : β => ((c1 : ℝ) : ℂ)) = 1 := by
+          ext b₁ b₂
+          by_cases hb : b₁ = b₂
+          · subst hb
+            simp only [Matrix.sum_apply, Matrix.diagonal_apply_eq, Finset.sum_const, Finset.card_univ,
+              nsmul_eq_mul, Matrix.one_apply_eq, c1, ← Complex.ofReal_natCast, ← Complex.ofReal_mul]
+            exact congrArg ((↑) : ℝ → ℂ) (mul_inv_cancel₀ hda.ne')
+          · simp [hb]
+        rw [hsum]; exact Matrix.PosDef.one }
+  let τ : CQBlock α β :=
+    { blocks := fun _ => Matrix.diagonal fun _ : β => ((c2 : ℝ) : ℂ)
+      posSemidef := fun _ => Matrix.PosSemidef.diagonal fun _ => Complex.zero_le_real.mpr hc2_pos.le
+      sumPosDef := by
+        have hsum : (∑ _ : α, Matrix.diagonal fun _ : β => ((c2 : ℝ) : ℂ))
+            = Matrix.diagonal fun _ : β => (((Fintype.card β : ℝ)⁻¹ : ℝ) : ℂ) := by
+          ext b₁ b₂
+          by_cases hb : b₁ = b₂
+          · subst hb
+            simp only [Matrix.sum_apply, Matrix.diagonal_apply_eq, Finset.sum_const, Finset.card_univ,
+              nsmul_eq_mul, c2, ← Complex.ofReal_natCast, ← Complex.ofReal_mul]
+            refine congrArg ((↑) : ℝ → ℂ) ?_
+            field_simp [hda.ne', hdb.ne']
+          · simp [hb]
+        rw [hsum]
+        exact Matrix.PosDef.diagonal fun _ => Complex.zero_lt_real.mpr (inv_pos.mpr hdb) }
+  have hτ1 : τ.TraceOne := by
+    have hsum : τ.marginal = Matrix.diagonal fun _ : β => (((Fintype.card β : ℝ)⁻¹ : ℝ) : ℂ) := by
+      ext b₁ b₂
+      by_cases hb : b₁ = b₂
+      · subst hb
+        simp only [CQBlock.marginal, τ, Matrix.sum_apply, Matrix.diagonal_apply_eq, Finset.sum_const,
+          Finset.card_univ, nsmul_eq_mul, c2, ← Complex.ofReal_natCast, ← Complex.ofReal_mul]
+        refine congrArg ((↑) : ℝ → ℂ) ?_
+        field_simp [hda.ne', hdb.ne']
+      · simp [CQBlock.marginal, τ, hb]
+    rw [CQBlock.TraceOne, hsum, Matrix.trace_diagonal, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+      ← Complex.ofReal_natCast, ← Complex.ofReal_mul]
+    exact congrArg ((↑) : ℝ → ℂ) (mul_inv_cancel₀ hdb.ne')
+  have hval : refLadderVal U σ τ k = (Fintype.card α : ℝ)⁻¹ := by
+    have hσm : σ.marginal = 1 := by
+      ext b₁ b₂
+      by_cases hb : b₁ = b₂
+      · subst hb
+        simp only [CQBlock.marginal, σ, Matrix.sum_apply, Matrix.diagonal_apply_eq, Finset.sum_const,
+          Finset.card_univ, nsmul_eq_mul, Matrix.one_apply_eq, c1, ← Complex.ofReal_natCast,
+          ← Complex.ofReal_mul]
+        exact congrArg ((↑) : ℝ → ℂ) (mul_inv_cancel₀ hda.ne')
+      · simp [CQBlock.marginal, σ, hb]
+    have h1pow : ∀ r : ℝ, matPow (1 : Matrix β β ℂ) r = 1 := fun r => by
+      have h1d : (1 : Matrix β β ℂ) = Matrix.diagonal (fun _ : β => ((1 : ℝ) : ℂ)) := by
+        ext i j; by_cases hij : i = j
+        · subst hij; simp
+        · simp [hij]
+      rw [h1d, matPow_diagonal_ofReal]
+      ext i j; by_cases hij : i = j
+      · subst hij; simp
+      · simp [hij]
+    have hΓ : (blockDiagCQ fun x =>
+        matPow σ.marginal (-(1 : ℝ) / (2 * (k : ℝ)))
+          * matPow (σ.blocks x) ((1 : ℝ) / (k : ℝ))
+          * matPow σ.marginal (-(1 : ℝ) / (2 * (k : ℝ))))
+        = (((c1 ^ ((1 : ℝ) / (k : ℝ)) : ℝ) : ℂ)) • (1 : Matrix (α × β) (α × β) ℂ) := by
+      rw [hσm, h1pow]
+      ext ⟨x₁, b₁⟩ ⟨x₂, b₂⟩
+      by_cases hx : x₁ = x₂
+      · subst hx
+        simp only [blockDiagCQ, Matrix.of_apply, ite_true, Matrix.one_mul, Matrix.mul_one, σ,
+          matPow_diagonal_ofReal, ite_eq_left hc1_pos, Matrix.smul_apply, smul_eq_mul]
+        by_cases hb : b₁ = b₂
+        · subst hb; simp
+        · simp [hb]
+      · simp [blockDiagCQ, hx]
+    have hT : (Uᴴ ⊗ₖ (1 : Matrix β β ℂ))
+        * blockDiagCQ (fun y => matPow (τ.blocks y) ((1 : ℝ) / (k : ℝ)))
+        * (U ⊗ₖ (1 : Matrix β β ℂ))
+        = (((c2 ^ ((1 : ℝ) / (k : ℝ)) : ℝ) : ℂ)) • (1 : Matrix (α × β) (α × β) ℂ) := by
+      have hblk : blockDiagCQ (fun y => matPow (τ.blocks y) ((1 : ℝ) / (k : ℝ)))
+          = (((c2 ^ ((1 : ℝ) / (k : ℝ)) : ℝ) : ℂ)) • (1 : Matrix (α × β) (α × β) ℂ) := by
+        ext ⟨x₁, b₁⟩ ⟨x₂, b₂⟩
+        by_cases hx : x₁ = x₂
+        · subst hx
+          simp only [blockDiagCQ, Matrix.of_apply, ite_true, τ, matPow_diagonal_ofReal,
+            ite_eq_left hc2_pos, Matrix.smul_apply, smul_eq_mul]
+          by_cases hb : b₁ = b₂
+          · subst hb; simp
+          · simp [hb]
+        · simp [blockDiagCQ, hx]
+      rw [hblk, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, ← Matrix.mul_kronecker_mul,
+        hU.2, Matrix.mul_one, Matrix.one_kronecker_one]
+    simp only [refLadderVal, hΓ, hT, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.one_mul,
+      smul_pow, one_pow, Matrix.trace_smul, Matrix.trace_one, Fintype.card_prod, Nat.cast_mul,
+      smul_eq_mul, ← Complex.ofReal_mul, ← Complex.ofReal_pow, ← Complex.ofReal_natCast,
+      Complex.ofReal_re]
+    rw [mul_pow, ← Real.rpow_natCast, ← Real.rpow_natCast,
+      ← Real.rpow_mul hc1_pos.le, ← Real.rpow_mul hc2_pos.le,
+      one_div_mul_cancel (by positivity : (k : ℝ) ≠ 0), Real.rpow_one, Real.rpow_one]
+    dsimp only [c1, c2]
+    field_simp [hda.ne', hdb.ne']
+  have hle : (Fintype.card α : ℝ)⁻¹ ≤ refLadderConst U β k := by
+    rw [← hval]
+    exact le_csSup (refLadderVal_bddAbove U hU k hk) ⟨σ, τ, hτ1, rfl⟩
+  exact lt_of_lt_of_le (inv_pos.mpr hda) hle
+
+/-- **Unconditional Theorem 27 (Reference ALT ladder lower-bounds `assistedPrice`):**
+For every nonempty finite `α, β`, every unitary `U : Matrix α α ℂ`, and every `k ≥ 1`,
+`refLadderLevel U β k ≤ assistedPrice U hU β` (with no side-conditions `hbdd`/`hpos`). -/
+theorem refLadderLevel_le_assistedPrice [Nonempty α] [Nonempty β]
+    (U : Matrix α α ℂ) (hU : IsUnitary U) (k : ℕ) (hk : 1 ≤ k) :
+    refLadderLevel U β k ≤ assistedPrice U hU β :=
+  refLadderLevel_le_assistedPrice_of_bdd U hU k hk
+    (refLadderVal_bddAbove U hU k hk) (refLadderConst_pos U hU k hk)
+
+/-- Dephasing the reference register `B` in any unitary basis `V` preserves positive-definiteness
+of the `B`-marginal `traceLeftDensity`. -/
+theorem dephaseRightDensity_traceLeft_posDef [Nonempty α] [Nonempty β]
+    (V : Matrix β β ℂ) (hV : IsUnitary V) (ρ : Density (α × β))
+    (hB : (traceLeftDensity ρ).val.PosDef) :
+    (traceLeftDensity (dephaseRightDensity V hV ρ)).val.PosDef := by
+  have hEq : (traceLeftDensity (dephaseRightDensity V hV ρ)).val
+      = V * Matrix.diagonal (fun b : β => (Vᴴ * (traceLeftDensity ρ).val * V) b b) * Vᴴ := by
+    ext b₁ b₂
+    have hW : IsUnitary ((1 : Matrix α α ℂ) ⊗ₖ V) := isUnitary_kronecker isUnitary_one hV
+    have houter : (dephaseRightDensity V hV ρ).val
+        = ((1 : Matrix α α ℂ) ⊗ₖ V)
+          * dephaseRight (((1 : Matrix α α ℂ) ⊗ₖ V)ᴴ * ρ.val * ((1 : Matrix α α ℂ) ⊗ₖ V))
+          * ((1 : Matrix α α ℂ) ⊗ₖ V)ᴴ := by
+      simp only [dephaseRightDensity, conjRightDensity, dephaseRightStdDensity,
+        Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one, Matrix.conjTranspose_conjTranspose]
+    simp only [traceLeftDensity, traceLeft_apply, houter]
+    have hterm : ∀ x : α,
+        (((1 : Matrix α α ℂ) ⊗ₖ V)
+          * dephaseRight (((1 : Matrix α α ℂ) ⊗ₖ V)ᴴ * ρ.val * ((1 : Matrix α α ℂ) ⊗ₖ V))
+          * ((1 : Matrix α α ℂ) ⊗ₖ V)ᴴ) (x, b₁) (x, b₂)
+        = ∑ b : β, V b₁ b * (∑ b₃ : β, ∑ b₄ : β, Vᴴ b b₃ * ρ.val (x, b₃) (x, b₄) * V b₄ b) * Vᴴ b b₂ := by
+      intro x
+      simp only [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.kroneckerMap_apply,
+        Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one, dephaseRight, Matrix.of_apply]
+      rw [Finset.sum_eq_single x]
+      · refine Finset.sum_congr rfl fun b _ => ?_
+        rw [Matrix.one_apply_eq, one_mul]
+        congr 1
+        rw [Finset.sum_eq_single x]
+        · rw [Finset.sum_eq_single b]
+          · rw [Matrix.one_apply_eq, one_mul, ite_eq_left rfl]
+            congr 1
+            rw [Finset.sum_eq_single x]
+            · simp only [Matrix.one_apply_eq, one_mul]
+              trans ∑ b₄ : β, (∑ b₃ : β, Vᴴ b b₃ * ρ.val (x, b₃) (x, b₄)) * V b₄ b
+              · refine Finset.sum_congr rfl fun b₄ _ => ?_
+                congr 1
+                rw [Finset.sum_eq_single x]
+                · refine Finset.sum_congr rfl fun b₃ _ => by rw [Matrix.one_apply_eq, one_mul]
+                · intro x' _ hx'; exact Finset.sum_eq_zero fun c' _ => by
+                    rw [Matrix.one_apply_ne (Ne.symm hx'), zero_mul, zero_mul]
+                · simp
+              · simp_rw [Finset.sum_mul]; exact Finset.sum_comm
+            · intro u _ hu; exact Finset.sum_eq_zero fun d _ => by
+                rw [Matrix.one_apply_ne hu, zero_mul, mul_zero]
+            · simp
+          · intro d _ hd; simp [hd]
+          · simp
+        · intro u _ hu; exact Finset.sum_eq_zero fun d _ => by
+            rw [Matrix.one_apply_ne (Ne.symm hu), zero_mul, zero_mul]
+        · simp
+      · intro y _ hy; exact Finset.sum_eq_zero fun c _ => by
+          rw [Matrix.one_apply_ne hy, zero_mul, mul_zero]
+      · simp
+    simp_rw [hterm]
+    rw [Finset.sum_comm]
+    rw [Matrix.mul_apply]
+    simp only [Matrix.mul_diagonal]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    simp only [← Finset.sum_mul, ← Finset.mul_sum]
+    congr 1; congr 1
+    simp only [Matrix.mul_apply, traceLeft_apply, Finset.sum_mul, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    conv_lhs =>
+      arg 2; ext b₄
+      rw [Finset.sum_comm]
+    rw [Finset.sum_comm]
+  rw [hEq]
+  have hVB : (Vᴴ * (traceLeftDensity ρ).val * V).PosDef := by
+    simpa only [Matrix.conjTranspose_conjTranspose] using posDef_conj_unitary hV.conjTranspose hB
+  refine posDef_conj_unitary hV (Matrix.PosDef.diagonal fun b => ?_)
+  exact hVB.diag_pos
+
+/-- **Dephasing onto any commutative reference subalgebra forces `(g)_{2k}` (via Theorem 29):**
+For every unitary `U`, every `k ≥ 1`, every bipartite density `ρ` with `ρ_B > 0`, and every
+unitary `V` on `β`, `ρ_V := dephaseRightDensity V hV ρ` has `ρ_{V,B} > 0` and satisfies
+`refLadderVal U (cqBlockOfX ρ_V hBV) (cqBlockOfY U hU ρ_V hBV) k ≤ ladderConst U k`. -/
+theorem dephaseRightDensity_satisfies_refLadder [Nonempty α] [Nonempty β]
+    (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ : Density (α × β))
+    (hB : (traceLeftDensity ρ).val.PosDef) (V : Matrix β β ℂ) (hV : IsUnitary V)
+    (k : ℕ) (hk : 1 ≤ k) :
+    ∃ hBV : (traceLeftDensity (dephaseRightDensity V hV ρ)).val.PosDef,
+      refLadderVal U
+        (cqBlockOfX (dephaseRightDensity V hV ρ) hBV)
+        (cqBlockOfY U hU (dephaseRightDensity V hV ρ) hBV) k
+        ≤ ladderConst U k := by
+  have hBV := dephaseRightDensity_traceLeft_posDef V hV ρ hB
+  refine ⟨hBV, ?_⟩
+  set ρV := dephaseRightDensity V hV ρ
+  set σV := cqBlockOfX ρV hBV
+  set τV := cqBlockOfY U hU ρV hBV
+  have hτ1 : τV.TraceOne := by
+    have hEq : τV.marginal = (traceLeftDensity (conjLeftDensity U hU ρV)).val := by
+      ext b₁ b₂; simp [τV, cqBlockOfY, cqBlockOfX, CQBlock.marginal, traceLeftDensity, traceLeft_apply]
+    rw [CQBlock.TraceOne, hEq]
+    exact (traceLeftDensity (conjLeftDensity U hU ρV)).trace_eq_one
+  have hblk_diag : ∀ (η : Density (α × β)),
+      (∀ (x : α) (b₁ b₂ : β), b₁ ≠ b₂ → (Vᴴ * (Matrix.of fun c₁ c₂ => η.val (x, c₁) (x, c₂)) * V) b₁ b₂ = 0) →
+      ∀ (x : α) (b₁ b₂ : β), b₁ ≠ b₂ → (Vᴴ * (Matrix.of fun c₁ c₂ => η.val (x, c₁) (x, c₂)) * V) b₁ b₂ = 0 :=
+    fun _ h => h
+  have hdeph_blk : ∀ (W : Matrix α α ℂ) (hW : IsUnitary W) (y : α) (b₁ b₂ : β), b₁ ≠ b₂ →
+      (Vᴴ * (Matrix.of fun c₁ c₂ => (conjLeftDensity W hW ρV).val (y, c₁) (y, c₂)) * V) b₁ b₂ = 0 := by
+    intro W hW y b₁ b₂ hb
+    have hcomm : conjLeftDensity W hW ρV
+        = conjRightDensity V hV (dephaseRightStdDensity
+            (conjRightDensity Vᴴ hV.conjTranspose (conjLeftDensity W hW ρ))) := by
+      apply Density.ext
+      simp only [ρV, conjLeftDensity, dephaseRightDensity, conjRightDensity, dephaseRightStdDensity,
+        Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one, Matrix.conjTranspose_conjTranspose]
+      have hL1 : (W ⊗ₖ (1 : Matrix β β ℂ)) * ((1 : Matrix α α ℂ) ⊗ₖ V)
+          = ((1 : Matrix α α ℂ) ⊗ₖ V) * (W ⊗ₖ (1 : Matrix β β ℂ)) := by
+        simp only [← Matrix.mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
+      have hL2 : ((1 : Matrix α α ℂ) ⊗ₖ Vᴴ) * (Wᴴ ⊗ₖ (1 : Matrix β β ℂ))
+          = (Wᴴ ⊗ₖ (1 : Matrix β β ℂ)) * ((1 : Matrix α α ℂ) ⊗ₖ Vᴴ) := by
+        simp only [← Matrix.mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
+      have hL3 : (W ⊗ₖ (1 : Matrix β β ℂ)) * ((1 : Matrix α α ℂ) ⊗ₖ Vᴴ)
+          = ((1 : Matrix α α ℂ) ⊗ₖ Vᴴ) * (W ⊗ₖ (1 : Matrix β β ℂ)) := by
+        simp only [← Matrix.mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
+      have hL4 : ((1 : Matrix α α ℂ) ⊗ₖ V) * (Wᴴ ⊗ₖ (1 : Matrix β β ℂ))
+          = (Wᴴ ⊗ₖ (1 : Matrix β β ℂ)) * ((1 : Matrix α α ℂ) ⊗ₖ V) := by
+        simp only [← Matrix.mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
+      have hdeph_comm : ∀ M : Matrix (α × β) (α × β) ℂ,
+          (W ⊗ₖ (1 : Matrix β β ℂ)) * dephaseRight M * (Wᴴ ⊗ₖ (1 : Matrix β β ℂ))
+            = dephaseRight ((W ⊗ₖ (1 : Matrix β β ℂ)) * M * (Wᴴ ⊗ₖ (1 : Matrix β β ℂ))) := fun M => by
+        ext ⟨a₁, c₁⟩ ⟨a₂, c₂⟩
+        have hsum1 : ∀ (N : Matrix (α × β) (α × β) ℂ),
+            ((W ⊗ₖ (1 : Matrix β β ℂ)) * N * (Wᴴ ⊗ₖ (1 : Matrix β β ℂ))) (a₁, c₁) (a₂, c₂)
+            = ∑ x : α, ∑ u : α, W a₁ u * N (u, c₁) (x, c₂) * Wᴴ x a₂ := fun N => by
+          simp only [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.kroneckerMap_apply]
+          refine Finset.sum_congr rfl fun x _ => ?_
+          rw [Finset.sum_eq_single c₂]
+          · simp only [Matrix.one_apply_eq, mul_one, Finset.sum_mul]
+            refine Finset.sum_congr rfl fun u _ => ?_
+            rw [Finset.sum_eq_single c₁]
+            · simp
+            · intro d _ hd; simp [Matrix.one_apply_ne (Ne.symm hd)]
+            · simp
+          · intro b _ hb'; simp [Matrix.one_apply_ne hb']
+          · simp
+        rw [hsum1 (dephaseRight M)]
+        by_cases hc : c₁ = c₂
+        · subst hc
+          simp only [dephaseRight, Matrix.of_apply, ite_true]
+          exact (hsum1 M).symm
+        · simp [dephaseRight, hc]
+      calc (W ⊗ₖ (1 : Matrix β β ℂ))
+            * (((1 : Matrix α α ℂ) ⊗ₖ V)
+              * dephaseRight (((1 : Matrix α α ℂ) ⊗ₖ Vᴴ) * ρ.val * ((1 : Matrix α α ℂ) ⊗ₖ V))
+              * ((1 : Matrix α α ℂ) ⊗ₖ Vᴴ))
+            * (Wᴴ ⊗ₖ (1 : Matrix β β ℂ))
+          = ((1 : Matrix α α ℂ) ⊗ₖ V)
+            * ((W ⊗ₖ (1 : Matrix β β ℂ))
+              * dephaseRight (((1 : Matrix α α ℂ) ⊗ₖ Vᴴ) * ρ.val * ((1 : Matrix α α ℂ) ⊗ₖ V))
+              * (Wᴴ ⊗ₖ (1 : Matrix β β ℂ)))
+            * ((1 : Matrix α α ℂ) ⊗ₖ Vᴴ) := by
+            calc _ = ((W ⊗ₖ (1 : Matrix β β ℂ)) * ((1 : Matrix α α ℂ) ⊗ₖ V))
+                  * dephaseRight (((1 : Matrix α α ℂ) ⊗ₖ Vᴴ) * ρ.val * ((1 : Matrix α α ℂ) ⊗ₖ V))
+                  * (((1 : Matrix α α ℂ) ⊗ₖ Vᴴ) * (Wᴴ ⊗ₖ (1 : Matrix β β ℂ))) := by simp only [Matrix.mul_assoc]
+              _ = (((1 : Matrix α α ℂ) ⊗ₖ V) * (W ⊗ₖ (1 : Matrix β β ℂ)))
+                  * dephaseRight (((1 : Matrix α α ℂ) ⊗ₖ Vᴴ) * ρ.val * ((1 : Matrix α α ℂ) ⊗ₖ V))
+                  * ((Wᴴ ⊗ₖ (1 : Matrix β β ℂ)) * ((1 : Matrix α α ℂ) ⊗ₖ Vᴴ)) := by rw [hL1, hL2]
+              _ = _ := by simp only [Matrix.mul_assoc]
+        _ = ((1 : Matrix α α ℂ) ⊗ₖ V)
+            * dephaseRight ((W ⊗ₖ (1 : Matrix β β ℂ))
+              * (((1 : Matrix α α ℂ) ⊗ₖ Vᴴ) * ρ.val * ((1 : Matrix α α ℂ) ⊗ₖ V))
+              * (Wᴴ ⊗ₖ (1 : Matrix β β ℂ)))
+            * ((1 : Matrix α α ℂ) ⊗ₖ Vᴴ) := by rw [hdeph_comm]
+        _ = _ := by
+            congr 2; congr 1
+            calc (W ⊗ₖ (1 : Matrix β β ℂ))
+                  * (((1 : Matrix α α ℂ) ⊗ₖ Vᴴ) * ρ.val * ((1 : Matrix α α ℂ) ⊗ₖ V))
+                  * (Wᴴ ⊗ₖ (1 : Matrix β β ℂ))
+                = ((W ⊗ₖ (1 : Matrix β β ℂ)) * ((1 : Matrix α α ℂ) ⊗ₖ Vᴴ)) * ρ.val
+                  * (((1 : Matrix α α ℂ) ⊗ₖ V) * (Wᴴ ⊗ₖ (1 : Matrix β β ℂ))) := by simp only [Matrix.mul_assoc]
+              _ = (((1 : Matrix α α ℂ) ⊗ₖ Vᴴ) * (W ⊗ₖ (1 : Matrix β β ℂ))) * ρ.val
+                  * ((Wᴴ ⊗ₖ (1 : Matrix β β ℂ)) * ((1 : Matrix α α ℂ) ⊗ₖ V)) := by rw [hL3, hL4]
+              _ = _ := by simp only [Matrix.mul_assoc]
+    set M := (dephaseRightStdDensity (conjRightDensity Vᴴ hV.conjTranspose (conjLeftDensity W hW ρ))).val
+    have hblk_eq : (Matrix.of fun c₁ c₂ => (conjLeftDensity W hW ρV).val (y, c₁) (y, c₂))
+        = V * (Matrix.of fun c₁ c₂ => M (y, c₁) (y, c₂)) * Vᴴ := by
+      rw [hcomm]
+      ext c₁ c₂
+      simp only [conjRightDensity, Matrix.of_apply, Matrix.mul_apply, Fintype.sum_prod_type,
+        Matrix.kroneckerMap_apply, Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one]
+      rw [Finset.sum_eq_single y]
+      · refine Finset.sum_congr rfl fun d _ => ?_
+        rw [Matrix.one_apply_eq, one_mul]
+        congr 1
+        rw [Finset.sum_eq_single y]
+        · refine Finset.sum_congr rfl fun e _ => by
+            rw [Matrix.one_apply_eq, one_mul]
+            congr 1
+            simp [M, conjRightDensity, dephaseRightStdDensity, Matrix.conjTranspose_kronecker,
+              Matrix.conjTranspose_one]
+        · intro u _ hu; exact Finset.sum_eq_zero fun e _ => by
+            rw [Matrix.one_apply_ne (Ne.symm hu), zero_mul, zero_mul]
+        · simp
+      · intro a _ ha; exact Finset.sum_eq_zero fun d _ => by
+          rw [Matrix.one_apply_ne ha, zero_mul, mul_zero]
+      · simp
+    rw [hblk_eq]
+    have hcancel : Vᴴ * (V * (Matrix.of fun c₁ c₂ => M (y, c₁) (y, c₂)) * Vᴴ) * V
+        = Matrix.of fun c₁ c₂ => M (y, c₁) (y, c₂) := by
+      calc Vᴴ * (V * (Matrix.of fun c₁ c₂ => M (y, c₁) (y, c₂)) * Vᴴ) * V
+          = (Vᴴ * V) * (Matrix.of fun c₁ c₂ => M (y, c₁) (y, c₂)) * (Vᴴ * V) := by simp only [Matrix.mul_assoc]
+        _ = _ := by rw [hV.2, Matrix.one_mul, Matrix.mul_one]
+    rw [hcancel]
+    simp [M, dephaseRightStdDensity, dephaseRight, hb]
+  have hdiag_of_offdiag : ∀ {N : Matrix β β ℂ}, N.IsHermitian →
+      (∀ b₁ b₂ : β, b₁ ≠ b₂ → (Vᴴ * N * V) b₁ b₂ = 0) →
+      ∃ d : β → ℝ, Vᴴ * N * Vᴴᴴ = Matrix.diagonal fun b => ((d b : ℝ) : ℂ) := by
+    intro N hN hoff
+    refine ⟨fun b => ((Vᴴ * N * V) b b).re, ?_⟩
+    rw [Matrix.conjTranspose_conjTranspose]
+    have hH : (Vᴴ * N * V).IsHermitian := by
+      rw [Matrix.IsHermitian, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
+        Matrix.conjTranspose_conjTranspose, hN.eq, Matrix.mul_assoc]
+    ext b₁ b₂
+    by_cases hb : b₁ = b₂
+    · subst hb; simp only [Matrix.diagonal_apply_eq]; exact (hH.coe_re_apply_self b₁).symm
+    · simp only [Matrix.diagonal_apply_ne _ hb]; exact hoff b₁ b₂ hb
+  have hσB : ∃ d : β → ℝ, Vᴴ * σV.marginal * Vᴴᴴ = Matrix.diagonal fun b => ((d b : ℝ) : ℂ) := by
+    refine hdiag_of_offdiag σV.sumPosDef.1 fun b₁ b₂ hb => ?_
+    have hsum : Vᴴ * σV.marginal * V = ∑ x : α, Vᴴ * σV.blocks x * V := by
+      simp [CQBlock.marginal, Matrix.mul_sum, Matrix.sum_mul]
+    rw [hsum, Matrix.sum_apply]
+    refine Finset.sum_eq_zero fun x _ => ?_
+    have h1 : conjLeftDensity (1 : Matrix α α ℂ) isUnitary_one ρV = ρV := by
+      apply Density.ext; simp [conjLeftDensity]
+    have h := hdeph_blk 1 isUnitary_one x b₁ b₂ hb
+    rw [h1] at h
+    exact h
+  have hτ_diag : ∀ y : α, ∃ d : β → ℝ, Vᴴ * τV.blocks y * Vᴴᴴ = Matrix.diagonal fun b => ((d b : ℝ) : ℂ) :=
+    fun y => hdiag_of_offdiag (τV.posSemidef y).1 (fun b₁ b₂ hb => hdeph_blk U hU y b₁ b₂ hb)
+  exact theorem29_commuting_weights U hU k hk σV τV hτ1 Vᴴ hV.conjTranspose hσB hτ_diag
 
 end Theorem29
 

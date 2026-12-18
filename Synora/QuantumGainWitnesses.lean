@@ -16,11 +16,19 @@ Certifies all concrete witness separations for Pillar II, Part 2 using pure kern
    - `cliffRefWitness_keeps_branchwise_6`: preserves the branch-wise bound `(f)₆`.
    - `cliffRefWitness_breaks_refLadder_6`: breaks the reference level-6 bound `(g)₆`.
    - `cliffRefWitness_keeps_refLadder_4`: preserves `(g)₄` even while beating `unassistedPrice cliffU`.
+   - `cliffRefWitness_comm_entry`: explicit non-commutativity `([ρ_B, τ₀])_{0,1} = -9298839/254562025`.
+   - `cliffRefWitness_refAccess_mechanism`: for every unitary `V`, `dephaseRightDensity V hV cliffRefWitness`
+     is `diagRefAlg V`-indistinguishable, loses price gain, satisfies `(g)₆`, and separates under `fullRefAlg`.
 2. **Mechanism 2 (`so3_5_S` + `doubleTrineState`):**
-   - `doubleTrineState_traceLeft_eq`: `ρ_B = I/2` (flat reference, `H₂(ρ_B) = S(ρ_B) = log 2`).
+   - `doubleTrineState_traceLeft_val`: `ρ_B = I/2` (flat reference, `H₂(ρ_B) = S(ρ_B) = log 2`).
    - `doubleTrineState_refBudget_eq`: exact closed form `2 log 3 - 2 log 2`.
    - `doubleTrine_beats_unassistedPrice`: strictly beats `ladderLevel so3_5_S 3 ≤ unassistedPrice so3_5_S`.
    - `doubleTrine_breaks_branchwise_6`: breaks the branch-wise bound `(f)₆` (via `saving_le_renyi2_gap_of_branchwise`).
+   - `doubleTrine_level2_refutes_omitting_price_gap`: satisfies `(f)₂` with zero Rényi gap yet strictly beats `P`.
+   - `doubleTrine_refAccess_mechanism`: for every unitary `V`, `dephaseRightDensity V hV doubleTrineState`
+     is `diagRefAlg V`-indistinguishable, loses price gain, satisfies `(g)₆`, and separates under `fullRefAlg`.
+   - `doubleTrine_comm_and_refLadder_violation`: `ρ_B` commutes with every `2 × 2` matrix, yet
+     `ladderConst so3_5_S 3 < refLadderVal so3_5_S σ τ 3` and `([τ₀, τ₁])_{0,1} = √3 / 36 ≠ 0`.
 3. **Two-way level-witness vs. price-gain separation:**
    - `cliffLevelOnlyWitness_breaks_refLadder_6_without_price_gain`: breaks `(g)₆` yet
      `unassistedPrice cliffU < refBudget cliffU cliffLevelOnlyWitness`.
@@ -1933,6 +1941,61 @@ theorem cliffLevelOnlyWitness_breaks_refLadder_6_without_price_gain :
       (unassistedPrice_le_noRefBudget cliffU cliffU_isUnitary cliffUnassistedOptWitness)
       (lt_trans cliffUnassistedOptWitness_noRefBudget_lt cliffLevelOnlyWitness_refBudget_gt)
 
+/-- **Mechanism 1 commutator witness (`cliffU` + `cliffRefWitness`):**
+the reference marginal `ρ_B` fails to commute with the `Y`-block `τ₀`, with exact `(0, 1)` entry
+`([ρ_B, τ₀])_{0, 1} = -9298839 / 254562025`. -/
+theorem cliffRefWitness_comm_entry :
+    let hB := cliffRefWitness_traceLeft_posDef
+    let σ := cqBlockOfX cliffRefWitness hB
+    let τ := cqBlockOfY cliffU cliffU_isUnitary cliffRefWitness hB
+    (σ.marginal * τ.blocks 0 - τ.blocks 0 * σ.marginal) 0 1
+        = -((9298839 : ℂ) / 254562025) ∧
+      σ.marginal * τ.blocks 0 ≠ τ.blocks 0 * σ.marginal := by
+  dsimp only
+  obtain ⟨⟨hsB00, hsB01, _, hsB11⟩, _, _, ⟨ht000, ht001, _, ht011⟩, _⟩ :=
+    cliffRef_blocks_entries
+  have hent : ((cqBlockOfX cliffRefWitness cliffRefWitness_traceLeft_posDef).marginal
+        * (cqBlockOfY cliffU cliffU_isUnitary cliffRefWitness cliffRefWitness_traceLeft_posDef).blocks 0
+      - (cqBlockOfY cliffU cliffU_isUnitary cliffRefWitness cliffRefWitness_traceLeft_posDef).blocks 0
+        * (cqBlockOfX cliffRefWitness cliffRefWitness_traceLeft_posDef).marginal) 0 1
+      = -((9298839 : ℂ) / 254562025) := by
+    simp only [Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two,
+      hsB00, hsB01, hsB11, ht000, ht001, ht011]
+    push_cast
+    norm_num
+  refine ⟨hent, fun hEq => ?_⟩
+  have h0 : ((cqBlockOfX cliffRefWitness cliffRefWitness_traceLeft_posDef).marginal
+        * (cqBlockOfY cliffU cliffU_isUnitary cliffRefWitness cliffRefWitness_traceLeft_posDef).blocks 0
+      - (cqBlockOfY cliffU cliffU_isUnitary cliffRefWitness cliffRefWitness_traceLeft_posDef).blocks 0
+        * (cqBlockOfX cliffRefWitness cliffRefWitness_traceLeft_posDef).marginal) 0 1 = 0 := by
+    rw [hEq, sub_self, Matrix.zero_apply]
+  rw [hent] at h0
+  norm_num at h0
+
+/-- **Mechanism 1 face-observability (`cliffU` + `cliffRefWitness`):**
+in every fixed reference basis `V`, dephasing `cliffRefWitness` produces a state with identical
+`diagRefAlg V` transcripts that loses price gain, satisfies the level-6 reference inequality `(g)₆`
+by Theorem 29, and is distinguished by full reference access `fullRefAlg (Fin 2)`. -/
+theorem cliffRefWitness_refAccess_mechanism (V : Matrix (Fin 2) (Fin 2) ℂ) (hV : IsUnitary V) :
+    FaceEquiv (RefAlgebraProtocols (α := Fin 2) (diagRefAlg V))
+      (refAccessSystem cliffRefWitness)
+      (refAccessSystem (dephaseRightDensity V hV cliffRefWitness)) ∧
+    unassistedPrice cliffU cliffU_isUnitary ≤
+      refBudget cliffU cliffU_isUnitary (dephaseRightDensity V hV cliffRefWitness) ∧
+    (∃ hBV : (traceLeftDensity (dephaseRightDensity V hV cliffRefWitness)).val.PosDef,
+      refLadderVal cliffU
+        (cqBlockOfX (dephaseRightDensity V hV cliffRefWitness) hBV)
+        (cqBlockOfY cliffU cliffU_isUnitary (dephaseRightDensity V hV cliffRefWitness) hBV) 3
+        ≤ ladderConst cliffU 3) ∧
+    ¬ FaceEquiv (RefAlgebraProtocols (α := Fin 2) (fullRefAlg (Fin 2)))
+      (refAccessSystem cliffRefWitness)
+      (refAccessSystem (dephaseRightDensity V hV cliffRefWitness)) := by
+  have ⟨hdiag, _, hprice, hfull⟩ := cliffU_refAccess_noncommuting_separation V hV
+  exact ⟨hdiag, hprice,
+    dephaseRightDensity_satisfies_refLadder cliffU cliffU_isUnitary
+      cliffRefWitness cliffRefWitness_traceLeft_posDef V hV 3 (by omega),
+    hfull⟩
+
 end CliffMechanismAndSeparation
 
 /-! ### Mechanism 2 (`SO(3)₅` + Closed-Form `doubleTrineState`) -/
@@ -2104,6 +2167,76 @@ theorem doubleTrineState_measX_ent :
       ring_nf
   rw [h0, h1, h2]; ring
 
+/-- Algebraic row identities for `so3Real` (`u² + v² + w² = 1` and `vw - uv - uw = 0`). -/
+private theorem so3_5_row_identities :
+    so3SVal 0 ^ 2 + so3SVal 1 ^ 2 + so3SVal 2 ^ 2 = 1 ∧
+    so3SVal 1 * so3SVal 2 - so3SVal 0 * so3SVal 1 - so3SVal 0 * so3SVal 2 = 0 := by
+  have hunit := so3_5_isUnitary.1
+  have hsym : so3_5_Sᴴ = so3_5_S := by
+    ext i j; simp [so3_5_S_eq_so3Real, Matrix.conjTranspose_apply]
+    fin_cases i <;> fin_cases j <;> rfl
+  rw [hsym] at hunit
+  constructor
+  · have h00 := congrFun (congrFun hunit 0) 0
+    simp only [Matrix.mul_apply, Fin.sum_univ_three, so3_5_S_eq_so3Real, so3Real,
+      Matrix.one_apply_eq, ← Complex.ofReal_mul, ← Complex.ofReal_add] at h00
+    have hre := congrArg Complex.re h00
+    simp only [Complex.ofReal_re, Complex.one_re] at hre
+    linarith
+  · have h01 := congrFun (congrFun hunit 0) 1
+    simp only [Matrix.mul_apply, Fin.sum_univ_three, so3_5_S_eq_so3Real, so3Real,
+      Matrix.one_apply_ne (show (0 : Fin 3) ≠ 1 by decide),
+      ← Complex.ofReal_mul, ← Complex.ofReal_add] at h01
+    have hre := congrArg Complex.re h01
+    simp only [Complex.ofReal_re, Complex.zero_re] at hre
+    linarith
+
+/-- Closed-form entries of the `Y`-basis block `τ_y` of `doubleTrineState` under `so3_5_S`. -/
+private theorem doubleTrine_Y_block_entry (y : Fin 3) (b1 b2 : Fin 2) :
+    let u := so3Real y 0
+    let v := so3Real y 1
+    let w := so3Real y 2
+    let a00 : ℝ := -u + (v + w) / 4
+    let a01 : ℝ := (Real.sqrt 3 / 4) * (w - v)
+    let a11 : ℝ := (3 / 4 : ℝ) * (v + w)
+    (conjLeftDensity so3_5_S so3_5_isUnitary doubleTrineState).val (y, b1) (y, b2)
+      = ((((if b1 = 0 ∧ b2 = 0 then (a00 ^ 2 + a01 ^ 2) / 3
+            else if b1 = 1 ∧ b2 = 1 then (a01 ^ 2 + a11 ^ 2) / 3
+            else (a00 * a01 + a01 * a11) / 3) : ℝ)) : ℂ) := by
+  dsimp only
+  set u := so3Real y 0
+  set v := so3Real y 1
+  set w := so3Real y 2
+  set a00 : ℝ := -u + (v + w) / 4
+  set a01 : ℝ := (Real.sqrt 3 / 4) * (w - v)
+  set a11 : ℝ := (3 / 4 : ℝ) * (v + w)
+  have hfac : (conjLeftDensity so3_5_S so3_5_isUnitary doubleTrineState).val
+      = ((so3_5_S ⊗ₖ (1 : Matrix (Fin 2) (Fin 2) ℂ)) * doubleTrineL)
+        * ((so3_5_S ⊗ₖ (1 : Matrix (Fin 2) (Fin 2) ℂ)) * doubleTrineL)ᴴ := by
+    simp [conjLeftDensity, doubleTrineState, Matrix.conjTranspose_mul, Matrix.mul_assoc]
+  have hSL : ∀ b k : Fin 2,
+      ((so3_5_S ⊗ₖ (1 : Matrix (Fin 2) (Fin 2) ℂ)) * doubleTrineL) (y, b) k
+        = Complex.I * (((Real.sqrt 3 : ℝ)⁻¹ : ℝ) : ℂ)
+          * ((if b = 0 ∧ k = 0 then a00 else if b = 1 ∧ k = 1 then a11 else a01 : ℝ) : ℂ) := by
+    intro b k
+    have hsq3c : ((Real.sqrt 3 : ℝ) : ℂ) ^ 2 = 3 := by
+      rw [sq, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
+    fin_cases b <;> fin_cases k <;>
+      simp [Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_three,
+        Matrix.kroneckerMap_apply, so3_5_S_eq_so3Real, Matrix.one_apply, doubleTrineL,
+        phasedTrineVec, trineVec, a00, a01, a11, u, v, w]
+    all_goals ring_nf
+    rw [hsq3c]; ring
+  rw [hfac, Matrix.mul_apply, Fin.sum_univ_two, Matrix.conjTranspose_apply,
+    Matrix.conjTranspose_apply, hSL b1 0, hSL b1 1, hSL b2 0, hSL b2 1]
+  have h3 : ((Real.sqrt 3 : ℝ) : ℂ)⁻¹ ^ 2 = (3 : ℂ)⁻¹ := by
+    rw [sq, ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
+  fin_cases b1 <;> fin_cases b2 <;>
+    simp [Complex.conj_I, Complex.conj_ofReal]
+  all_goals
+    ring_nf
+    rw [h3, Complex.I_sq]; ring
+
 /-- Exact closed-form `Y`-measurement entropy `S(measYDensity so3_5_S doubleTrineState) = Real.log 3`
 proved purely algebraically from `so3_5_isUnitary` (`u² + v² + w² = 1` and `vw - uv - uw = 0`). -/
 theorem doubleTrineState_measY_ent :
@@ -2113,27 +2246,7 @@ theorem doubleTrineState_measY_ent :
   have hblk_psd : ∀ y : Fin 3,
       (Matrix.of fun b₁ b₂ : Fin 2 => ρY.val (y, b₁) (y, b₂)).PosSemidef := fun y =>
     (cqBlockOfY so3_5_S so3_5_isUnitary doubleTrineState doubleTrineState_traceLeft_posDef).posSemidef y
-  -- Extract row-norm and off-diagonal identities of so3Real from so3_5_isUnitary
-  have hunit := so3_5_isUnitary.1
-  have hsym : so3_5_Sᴴ = so3_5_S := by
-    ext i j; simp [so3_5_S_eq_so3Real, Matrix.conjTranspose_apply]
-    fin_cases i <;> fin_cases j <;> rfl
-  rw [hsym] at hunit
-  have hnorm : so3SVal 0 ^ 2 + so3SVal 1 ^ 2 + so3SVal 2 ^ 2 = 1 := by
-    have h00 := congrFun (congrFun hunit 0) 0
-    simp only [Matrix.mul_apply, Fin.sum_univ_three, so3_5_S_eq_so3Real, so3Real,
-      Matrix.one_apply_eq, ← Complex.ofReal_mul, ← Complex.ofReal_add] at h00
-    have hre := congrArg Complex.re h00
-    simp only [Complex.ofReal_re, Complex.one_re] at hre
-    linarith
-  have horth : so3SVal 1 * so3SVal 2 - so3SVal 0 * so3SVal 1 - so3SVal 0 * so3SVal 2 = 0 := by
-    have h01 := congrFun (congrFun hunit 0) 1
-    simp only [Matrix.mul_apply, Fin.sum_univ_three, so3_5_S_eq_so3Real, so3Real,
-      Matrix.one_apply_ne (show (0 : Fin 3) ≠ 1 by decide),
-      ← Complex.ofReal_mul, ← Complex.ofReal_add] at h01
-    have hre := congrArg Complex.re h01
-    simp only [Complex.ofReal_re, Complex.zero_re] at hre
-    linarith
+  obtain ⟨hnorm, horth⟩ := so3_5_row_identities
   -- General rank-1 third lemma for any y : Fin 3 given row (u, v, w) of so3Real
   have hy_ent : ∀ y : Fin 3,
       let u := so3Real y 0
@@ -2144,7 +2257,6 @@ theorem doubleTrineState_measY_ent :
         * matLog (Matrix.of fun b₁ b₂ => ρY.val (y, b₁) (y, b₂))).trace.re
       = (1 / 3 : ℝ) * Real.log 3 := by
     intro y u v w hrow hoff
-    -- Compute the 2x2 real symmetric factor A_y = ∑_x so3Real y x * (-1,1,1)_x * (t_x t_x^T)
     set a00 : ℝ := -u + (v + w) / 4
     set a01 : ℝ := (Real.sqrt 3 / 4) * (w - v)
     set a11 : ℝ := (3 / 4 : ℝ) * (v + w)
@@ -2155,45 +2267,15 @@ theorem doubleTrineState_measY_ent :
     have htrA2 : a00 ^ 2 + 2 * a01 ^ 2 + a11 ^ 2 = 1 := by
       simp only [a00, a01, a11]
       nlinarith [hsq3, hrow, hoff]
-    -- Show ρY(y, b1)(y, b2) = (1/3) * (A_y^2)_{b1, b2}
-    have hent : ∀ b1 b2 : Fin 2,
-        ρY.val (y, b1) (y, b2)
-          = ((((if b1 = 0 ∧ b2 = 0 then (a00 ^ 2 + a01 ^ 2) / 3
-                else if b1 = 1 ∧ b2 = 1 then (a01 ^ 2 + a11 ^ 2) / 3
-                else (a00 * a01 + a01 * a11) / 3) : ℝ)) : ℂ) := by
-      -- Factor ρY = ((S ⊗ I) L) * ((S ⊗ I) L)ᴴ
-      have hfac : ρY.val = ((so3_5_S ⊗ₖ (1 : Matrix (Fin 2) (Fin 2) ℂ)) * doubleTrineL)
-          * ((so3_5_S ⊗ₖ (1 : Matrix (Fin 2) (Fin 2) ℂ)) * doubleTrineL)ᴴ := by
-        simp [ρY, conjLeftDensity, doubleTrineState, Matrix.conjTranspose_mul, Matrix.mul_assoc]
-      have hSL : ∀ b k : Fin 2,
-          ((so3_5_S ⊗ₖ (1 : Matrix (Fin 2) (Fin 2) ℂ)) * doubleTrineL) (y, b) k
-            = Complex.I * (((Real.sqrt 3 : ℝ)⁻¹ : ℝ) : ℂ)
-              * ((if b = 0 ∧ k = 0 then a00 else if b = 1 ∧ k = 1 then a11 else a01 : ℝ) : ℂ) := by
-        intro b k
-        have hsq3c : ((Real.sqrt 3 : ℝ) : ℂ) ^ 2 = 3 := by
-          rw [sq, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
-        fin_cases b <;> fin_cases k <;>
-          simp [Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_three,
-            Matrix.kroneckerMap_apply, so3_5_S_eq_so3Real, Matrix.one_apply, doubleTrineL,
-            phasedTrineVec, trineVec, a00, a01, a11, u, v, w]
-        all_goals ring_nf
-        rw [hsq3c]; ring
-      intro b1 b2
-      rw [hfac, Matrix.mul_apply, Fin.sum_univ_two, Matrix.conjTranspose_apply,
-        Matrix.conjTranspose_apply, hSL b1 0, hSL b1 1, hSL b2 0, hSL b2 1]
-      have h3 : ((Real.sqrt 3 : ℝ) : ℂ)⁻¹ ^ 2 = (3 : ℂ)⁻¹ := by
-        rw [sq, ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
-      fin_cases b1 <;> fin_cases b2 <;>
-        simp [Complex.conj_I, Complex.conj_ofReal]
-      all_goals
-        ring_nf
-        rw [h3, Complex.I_sq]; ring
+    have hent := doubleTrine_Y_block_entry y
     refine neg_trace_matLog_rank1_third (hblk_psd y)
       (a := (a00 ^ 2 + a01 ^ 2) / 3)
       (b := (a00 * a01 + a01 * a11) / 3)
       (d := (a01 ^ 2 + a11 ^ 2) / 3)
-      (by simpa using hent 0 0) (by simpa using hent 0 1)
-      (by simpa using hent 1 0) (by simpa using hent 1 1)
+      (by simpa [ρY, a00, a01, a11, u, v, w] using hent 0 0)
+      (by simpa [ρY, a00, a01, a11, u, v, w] using hent 0 1)
+      (by simpa [ρY, a00, a01, a11, u, v, w] using hent 1 0)
+      (by simpa [ρY, a00, a01, a11, u, v, w] using hent 1 1)
       (by linarith [htrA2])
       (by
         have hdet2 : ((a00 ^ 2 + a01 ^ 2) / 3) * ((a01 ^ 2 + a11 ^ 2) / 3)
@@ -2246,6 +2328,143 @@ theorem doubleTrine_breaks_branchwise_6 :
   have ⟨hbeat, _⟩ := doubleTrine_beats_unassistedPrice
   rw [ladderLevel] at hbeat
   linarith
+
+/-- **Finite-level price-gap control (`doubleTrineState` at level 2):**
+at level `k = 1`, `doubleTrineState` satisfies `(f)₂` (by `branchLadderVal_one_le`) and has zero
+Rényi gap `S(ρ_B) - H₂(ρ_B) = 0`, yet strictly beats `unassistedPrice so3_5_S` — refuting any
+finite-level price cap that omits the ladder-to-price gap `P - L_{2k}`. -/
+theorem doubleTrine_level2_refutes_omitting_price_gap :
+    branchLadderVal so3_5_S
+        (cqBlockOfX doubleTrineState doubleTrineState_traceLeft_posDef)
+        (cqBlockOfY so3_5_S so3_5_isUnitary doubleTrineState doubleTrineState_traceLeft_posDef) 1
+      ≤ ladderConst so3_5_S 1
+        * ((traceLeftDensity doubleTrineState).val * (traceLeftDensity doubleTrineState).val).trace.re ∧
+    vonNeumannEntropy (traceLeftDensity doubleTrineState)
+      - renyi2Entropy (traceLeftDensity doubleTrineState) = 0 ∧
+    refBudget so3_5_S so3_5_isUnitary doubleTrineState
+      < unassistedPrice so3_5_S so3_5_isUnitary := by
+  refine ⟨branchLadderVal_one_le so3_5_S so3_5_isUnitary doubleTrineState
+      doubleTrineState_traceLeft_posDef, ?_, ?_⟩
+  · have ⟨hSB, hH2⟩ := doubleTrineState_traceLeft_ent
+    linarith
+  · have ⟨h1, h2⟩ := doubleTrine_beats_unassistedPrice
+    exact lt_of_lt_of_le h1 h2
+
+/-- **Mechanism 2 face-observability (`so3_5_S` + `doubleTrineState`):**
+in every fixed reference basis `V`, dephasing `doubleTrineState` produces a state with identical
+`diagRefAlg V` transcripts that loses price gain, satisfies the level-6 reference inequality `(g)₆`
+by Theorem 29, and is distinguished by full reference access `fullRefAlg (Fin 2)`. -/
+theorem doubleTrine_refAccess_mechanism (V : Matrix (Fin 2) (Fin 2) ℂ) (hV : IsUnitary V) :
+    FaceEquiv (RefAlgebraProtocols (α := Fin 3) (diagRefAlg V))
+      (refAccessSystem doubleTrineState)
+      (refAccessSystem (dephaseRightDensity V hV doubleTrineState)) ∧
+    unassistedPrice so3_5_S so3_5_isUnitary ≤
+      refBudget so3_5_S so3_5_isUnitary (dephaseRightDensity V hV doubleTrineState) ∧
+    (∃ hBV : (traceLeftDensity (dephaseRightDensity V hV doubleTrineState)).val.PosDef,
+      refLadderVal so3_5_S
+        (cqBlockOfX (dephaseRightDensity V hV doubleTrineState) hBV)
+        (cqBlockOfY so3_5_S so3_5_isUnitary (dephaseRightDensity V hV doubleTrineState) hBV) 3
+        ≤ ladderConst so3_5_S 3) ∧
+    ¬ FaceEquiv (RefAlgebraProtocols (α := Fin 3) (fullRefAlg (Fin 2)))
+      (refAccessSystem doubleTrineState)
+      (refAccessSystem (dephaseRightDensity V hV doubleTrineState)) := by
+  have hdiag := refAccess_diag_equiv_dephaseRight V hV doubleTrineState
+  have hprice := unassistedPrice_le_refBudget_dephaseRight so3_5_S so3_5_isUnitary V hV doubleTrineState
+  have hlad := dephaseRightDensity_satisfies_refLadder so3_5_S so3_5_isUnitary
+    doubleTrineState doubleTrineState_traceLeft_posDef V hV 3 (by omega)
+  refine ⟨hdiag, hprice, hlad, fun hEq => ?_⟩
+  have hst := (refAccess_full_faceEquiv_iff doubleTrineState
+    (dephaseRightDensity V hV doubleTrineState)).mp hEq
+  rw [← hst] at hprice
+  have ⟨h1, h2⟩ := doubleTrine_beats_unassistedPrice
+  linarith
+
+/-- **Mechanism 2 commutator & `(g)₆` witness (`so3_5_S` + `doubleTrineState`):**
+the reference marginal `ρ_B = I/2` commutes with every `2 × 2` matrix, yet `doubleTrineState`
+violates `(g)₆` (`ladderConst so3_5_S 3 < refLadderVal so3_5_S σ τ 3`, exposed via
+`refLadderVal_eq_card_mul_branchLadderVal`) and its `Y`-blocks fail to commute with exact entry
+`([τ₀, τ₁])_{0, 1} = √3 / 36 ≠ 0`. -/
+theorem doubleTrine_comm_and_refLadder_violation :
+    let hB := doubleTrineState_traceLeft_posDef
+    let σ := cqBlockOfX doubleTrineState hB
+    let τ := cqBlockOfY so3_5_S so3_5_isUnitary doubleTrineState hB
+    (∀ M : Matrix (Fin 2) (Fin 2) ℂ, σ.marginal * M = M * σ.marginal) ∧
+    ladderConst so3_5_S 3 < refLadderVal so3_5_S σ τ 3 ∧
+    (τ.blocks 0 * τ.blocks 1 - τ.blocks 1 * τ.blocks 0) 0 1 = (((Real.sqrt 3 / 36 : ℝ) : ℂ)) ∧
+    τ.blocks 0 * τ.blocks 1 ≠ τ.blocks 1 * τ.blocks 0 := by
+  dsimp only
+  set hB := doubleTrineState_traceLeft_posDef
+  set σ := cqBlockOfX doubleTrineState hB
+  set τ := cqBlockOfY so3_5_S so3_5_isUnitary doubleTrineState hB
+  have hσm : σ.marginal = ((2 : ℝ)⁻¹ : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+    have h1 : σ.marginal = (traceLeftDensity doubleTrineState).val := by
+      ext b₁ b₂; simp [σ, cqBlockOfX, CQBlock.marginal, traceLeftDensity, traceLeft_apply]
+    rw [h1, doubleTrineState_traceLeft_val]
+  have hcomm_ent : (τ.blocks 0 * τ.blocks 1 - τ.blocks 1 * τ.blocks 0) 0 1
+      = (((Real.sqrt 3 / 36 : ℝ) : ℂ)) := by
+    obtain ⟨hnorm, horth⟩ := so3_5_row_identities
+    have h0 := doubleTrine_Y_block_entry 0
+    have h1 := doubleTrine_Y_block_entry 1
+    set s0 := so3SVal 0
+    set s1 := so3SVal 1
+    set s2 := so3SVal 2
+    set a00_0 : ℝ := -s0 + (s1 + s2) / 4
+    set a01_0 : ℝ := (Real.sqrt 3 / 4) * (s2 - s1)
+    set a11_0 : ℝ := (3 / 4 : ℝ) * (s1 + s2)
+    set a00_1 : ℝ := -s1 + (-s2 + s0) / 4
+    set a01_1 : ℝ := (Real.sqrt 3 / 4) * (s0 - (-s2))
+    set a11_1 : ℝ := (3 / 4 : ℝ) * (-s2 + s0)
+    have ht0_00 : τ.blocks 0 0 0 = (((a00_0 ^ 2 + a01_0 ^ 2) / 3 : ℝ) : ℂ) := by
+      simpa [τ, cqBlockOfY, cqBlockOfX, so3Real, s0, s1, s2, a00_0, a01_0, a11_0] using h0 0 0
+    have ht0_01 : τ.blocks 0 0 1 = (((a00_0 * a01_0 + a01_0 * a11_0) / 3 : ℝ) : ℂ) := by
+      simpa [τ, cqBlockOfY, cqBlockOfX, so3Real, s0, s1, s2, a00_0, a01_0, a11_0] using h0 0 1
+    have ht0_11 : τ.blocks 0 1 1 = (((a01_0 ^ 2 + a11_0 ^ 2) / 3 : ℝ) : ℂ) := by
+      simpa [τ, cqBlockOfY, cqBlockOfX, so3Real, s0, s1, s2, a00_0, a01_0, a11_0] using h0 1 1
+    have ht1_00 : τ.blocks 1 0 0 = (((a00_1 ^ 2 + a01_1 ^ 2) / 3 : ℝ) : ℂ) := by
+      simpa [τ, cqBlockOfY, cqBlockOfX, so3Real, s0, s1, s2, a00_1, a01_1, a11_1] using h1 0 0
+    have ht1_01 : τ.blocks 1 0 1 = (((a00_1 * a01_1 + a01_1 * a11_1) / 3 : ℝ) : ℂ) := by
+      simpa [τ, cqBlockOfY, cqBlockOfX, so3Real, s0, s1, s2, a00_1, a01_1, a11_1] using h1 0 1
+    have ht1_11 : τ.blocks 1 1 1 = (((a01_1 ^ 2 + a11_1 ^ 2) / 3 : ℝ) : ℂ) := by
+      simpa [τ, cqBlockOfY, cqBlockOfX, so3Real, s0, s1, s2, a00_1, a01_1, a11_1] using h1 1 1
+    simp only [Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two,
+      ht0_00, ht0_01, ht0_11, ht1_00, ht1_01, ht1_11,
+      ← Complex.ofReal_mul, ← Complex.ofReal_add, ← Complex.ofReal_sub]
+    refine congrArg ((↑) : ℝ → ℂ) ?_
+    have hfac :
+        ((a00_0 ^ 2 + a01_0 ^ 2) / 3 * ((a00_1 * a01_1 + a01_1 * a11_1) / 3) +
+          (a00_0 * a01_0 + a01_0 * a11_0) / 3 * ((a01_1 ^ 2 + a11_1 ^ 2) / 3)) -
+        ((a00_1 ^ 2 + a01_1 ^ 2) / 3 * ((a00_0 * a01_0 + a01_0 * a11_0) / 3) +
+          (a00_1 * a01_1 + a01_1 * a11_1) / 3 * ((a01_0 ^ 2 + a11_0 ^ 2) / 3))
+        = -((s1 + s2 - s0) ^ 2) * (Real.sqrt 3 / 36)
+          * (-(s0 ^ 2 + s1 ^ 2 + s2 ^ 2) + (s1 * s2 - s0 * s1 - s0 * s2)) := by
+      simp only [a00_0, a01_0, a11_0, a00_1, a01_1, a11_1]
+      ring
+    have ht0sq : (s1 + s2 - s0) ^ 2 = 1 := by
+      have : (s1 + s2 - s0) ^ 2 = (s0 ^ 2 + s1 ^ 2 + s2 ^ 2) + 2 * (s1 * s2 - s0 * s1 - s0 * s2) := by
+        ring
+      rw [this, hnorm, horth]; ring
+    rw [hfac, ht0sq, hnorm, horth]
+    ring
+  refine ⟨fun M => by rw [hσm, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one],
+    ?_, hcomm_ent, ?_⟩
+  · have hcard : (Fintype.card (Fin 2) : ℝ) = 2 := by simp
+    have href := refLadderVal_eq_card_mul_branchLadderVal so3_5_S σ τ 3 (by omega) (by
+      rw [hσm, hcard, Complex.ofReal_inv, Complex.ofReal_ofNat])
+    rw [href, hcard]
+    have htr2 : ((traceLeftDensity doubleTrineState).val
+        * (traceLeftDensity doubleTrineState).val).trace.re = 1 / 2 := by
+      rw [doubleTrineState_traceLeft_val]
+      simp [Matrix.trace]
+    have hbr := doubleTrine_breaks_branchwise_6
+    rw [htr2] at hbr
+    linarith
+  · intro hEq
+    have h0 : (τ.blocks 0 * τ.blocks 1 - τ.blocks 1 * τ.blocks 0) 0 1 = 0 := by
+      rw [hEq, sub_self, Matrix.zero_apply]
+    rw [hcomm_ent] at h0
+    have hr : Real.sqrt 3 / 36 = 0 := Complex.ofReal_eq_zero.mp h0
+    have hpos : (0 : ℝ) < Real.sqrt 3 / 36 := by positivity
+    linarith
 
 end DoubleTrineMechanism2
 

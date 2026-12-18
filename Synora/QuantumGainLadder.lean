@@ -10,11 +10,14 @@ public import Synora.QuantumGainKD
 # Araki–Lieb–Thirring Ladders, Gibbs Duals, and Branch-wise Saving Cap
 
 This module proves:
-1. **Matrix powers, matrix exponential, upper semi-concavity, and Gibbs variational principle:**
+1. **Matrix powers, matrix exponential, upper semi-concavity, and Gibbs variational bounds:**
    - `vonNeumannEntropy_convex_comb_le`: `S((1-ε) A + ε B) ≤ (1-ε) S(A) + ε S(B) + h₂(ε)`,
    - `gibbs_variational_le`, `gibbs_variational_eq`,
-   - `noRefBudget_ge_gibbs_of_posDef` (Theorem 16),
-   - `refBudget_ge_gibbs_of_posDef` (Theorem 20).
+   - `noRefBudget_ge_gibbs_of_posDef`: one-sided Gibbs lower bound evaluated at the measured
+     marginals `(D_p, D_q)` (a one-sided specialization of Theorem 16's optimized dual equality),
+   - `refBudget_ge_gibbs`, `refBudget_ge_branch_gibbs`: one-sided Gibbs lower bounds evaluated
+     at the measured CQ marginals `(ρ_XB, ρ_B, ρ_YB)` (one-sided specializations of Theorem 20's
+     optimized dual equality).
 2. **Three-matrix Hadamard three-lines interpolation & symmetric Lie–Trotter:**
    - `hadamard_three_matrix_alt`,
    - `tendsto_trace_symm_trotter_three`.
@@ -22,10 +25,15 @@ This module proves:
    - `ladderVal_mono`, `ladderConst_one_eq_maxOverlapSq`, `ladderLevel_one_eq_mu`,
    - `ladderLevel_mono`, `ladderLevel_le_unassistedPrice`.
 4. **Reference ALT ladder (Theorem 27):**
-   - `refLadderVal_unit_eq_ladderVal`, `refLadderLevel_le_assistedPrice`.
+   - `refLadderVal_unit_eq_ladderVal`, `refLadderConst_unit_eq_ladderConst`,
+     `refLadderLevel_unit_eq_ladderLevel`, `refLadderLevel_le_assistedPrice_of_bdd`
+     (upgraded to unconditional `refLadderLevel_le_assistedPrice` in `QuantumGainLieb`).
 5. **Branch-wise `(f)_{2k}` vs. `(g)_{2k}` saving cap:**
-   - `branchLadderVal_eq_of_uniform_ref`,
-   - `saving_le_renyi2_gap_of_branchwise`.
+   - `refLadderVal_eq_card_mul_branchLadderVal`,
+   - `saving_le_renyi2_gap_of_branchwise`,
+   - `price_saving_le_renyi2_gap_add_level_gap`,
+   - `price_saving_le_renyi2_gap_of_price_threshold`,
+   - `branchLadderVal_one_le`.
 -/
 
 @[expose] public section
@@ -405,8 +413,10 @@ theorem gibbs_variational_eq [Nonempty ι] (H : Matrix ι ι ℂ) (hH : H.IsHerm
     relEntropy, matLog_matExp hH, Matrix.mul_sub, Matrix.trace_sub, Complex.sub_re] at hscale
   linarith [vonNeumannEntropy_eq_neg_trace γ]
 
-/-- **Theorem 16 (Gibbs dual lower bound for any positive-definite state `σ`):**
-`-log Tr exp(log D_p + Uᴴ log D_q U) ≤ noRefBudget U hU σ`, where `p_x = σ_{xx}` and `q_y = (U σ Uᴴ)_{yy}`. -/
+/-- **One-sided Gibbs lower bound for any positive-definite state `σ`:**
+`-log Tr exp(log D_p + Uᴴ log D_q U) ≤ noRefBudget U hU σ`, where `p_x = σ_{xx}` and `q_y = (U σ Uᴴ)_{yy}`.
+This is the one-sided Gibbs variational inequality evaluated at the measured marginals `(D_p, D_q)`,
+as distinguished from Theorem 16's optimized dual equality over all trial distributions `(p, q)`. -/
 theorem noRefBudget_ge_gibbs_of_posDef [Nonempty α] (U : Matrix α α ℂ) (hU : IsUnitary U)
     (σ : Density α) (hσ : σ.val.PosDef) :
     let Dp : Matrix α α ℂ := (dephased σ).val
@@ -567,8 +577,10 @@ theorem matPow_blockDiagCQ {A : α → Matrix β β ℂ} (hA : ∀ x, (A x).IsHe
   rw [cfc_blockDiagRight hA]
   rfl
 
-/-- **Theorem 20 (Gibbs dual lower bound for any bipartite density `ρ`):**
-`-log Tr exp(log ρ_XB - I ⊗ log ρ_B + (Uᴴ ⊗ I) log ρ_YB (U ⊗ I)) ≤ refBudget U hU ρ`. -/
+/-- **One-sided Gibbs lower bound for any bipartite density `ρ`:**
+`-log Tr exp(log ρ_XB - I ⊗ log ρ_B + (Uᴴ ⊗ I) log ρ_YB (U ⊗ I)) ≤ refBudget U hU ρ`.
+This is the one-sided Gibbs variational inequality evaluated at the measured CQ marginals
+`(ρ_XB, ρ_B, ρ_YB)`, as distinguished from Theorem 20's optimized dual equality. -/
 theorem refBudget_ge_gibbs [Nonempty α] [Nonempty β] (U : Matrix α α ℂ) (hU : IsUnitary U)
     (ρ : Density (α × β)) :
     let H : Matrix (α × β) (α × β) ℂ :=
@@ -3473,6 +3485,64 @@ theorem refLadderVal_unit_eq_ladderVal (U : Matrix α α ℂ)
   rw [← hpow_sub]
   simp [Matrix.trace, Fintype.sum_prod_type, e]
 
+/-- At trivial reference `β = Unit`, `refLadderConst U Unit k = ladderConst U k` for all `k ≥ 1`. -/
+theorem refLadderConst_unit_eq_ladderConst [Nonempty α] (U : Matrix α α ℂ)
+    (k : ℕ) (hk : 1 ≤ k) :
+    refLadderConst U Unit k = ladderConst U k := by
+  simp only [refLadderConst, ladderConst]
+  congr 1
+  ext r
+  constructor
+  · rintro ⟨σ, τ, hτ1, rfl⟩
+    refine ⟨⟨_, _⟩, (refLadderVal_unit_eq_ladderVal U σ τ hτ1 k hk).symm⟩
+  · rintro ⟨⟨p, q⟩, rfl⟩
+    let σ : CQBlock α Unit :=
+      { blocks := fun x => Matrix.of fun _ _ => (p.val x : ℂ)
+        posSemidef := fun x => by
+          have hdiag : (Matrix.of fun _ _ : Unit => (p.val x : ℂ))
+              = Matrix.diagonal (fun _ : Unit => (p.val x : ℂ)) := by
+            ext ⟨⟩ ⟨⟩; simp
+          rw [hdiag]
+          exact Matrix.PosSemidef.diagonal fun _ => Complex.zero_le_real.mpr (p.nonneg x)
+        sumPosDef := by
+          have hsum : (∑ x : α, Matrix.of fun _ _ : Unit => (p.val x : ℂ)) = 1 := by
+            ext ⟨⟩ ⟨⟩
+            simp only [Matrix.sum_apply, Matrix.of_apply, Matrix.one_apply_eq,
+              ← Complex.ofReal_sum, p.sum_eq_one, Complex.ofReal_one]
+          rw [hsum]; exact Matrix.PosDef.one }
+    let τ : CQBlock α Unit :=
+      { blocks := fun y => Matrix.of fun _ _ => (q.val y : ℂ)
+        posSemidef := fun y => by
+          have hdiag : (Matrix.of fun _ _ : Unit => (q.val y : ℂ))
+              = Matrix.diagonal (fun _ : Unit => (q.val y : ℂ)) := by
+            ext ⟨⟩ ⟨⟩; simp
+          rw [hdiag]
+          exact Matrix.PosSemidef.diagonal fun _ => Complex.zero_le_real.mpr (q.nonneg y)
+        sumPosDef := by
+          have hsum : (∑ y : α, Matrix.of fun _ _ : Unit => (q.val y : ℂ)) = 1 := by
+            ext ⟨⟩ ⟨⟩
+            simp only [Matrix.sum_apply, Matrix.of_apply, Matrix.one_apply_eq,
+              ← Complex.ofReal_sum, q.sum_eq_one, Complex.ofReal_one]
+          rw [hsum]; exact Matrix.PosDef.one }
+    have hτ1 : τ.TraceOne := by
+      simp only [CQBlock.TraceOne, CQBlock.marginal, τ, Matrix.trace, Matrix.diag_apply,
+        Fintype.sum_unique, Matrix.sum_apply, Matrix.of_apply, ← Complex.ofReal_sum,
+        q.sum_eq_one, Complex.ofReal_one]
+    refine ⟨σ, τ, hτ1, ?_⟩
+    have heq := refLadderVal_unit_eq_ladderVal U σ τ hτ1 k hk
+    have hσm : (σ.marginal () ()).re = 1 := by
+      simp [CQBlock.marginal, σ, Complex.re_sum, p.sum_eq_one]
+    rw [heq]
+    refine congrArg₂ (fun a b => ladderVal U a b k) ?_ ?_
+    · ext x; simp [σ, hσm]
+    · ext y; simp [τ]
+
+/-- At trivial reference `β = Unit`, `refLadderLevel U Unit k = ladderLevel U k` for all `k ≥ 1`. -/
+theorem refLadderLevel_unit_eq_ladderLevel [Nonempty α] (U : Matrix α α ℂ)
+    (k : ℕ) (hk : 1 ≤ k) :
+    refLadderLevel U Unit k = ladderLevel U k := by
+  simp only [refLadderLevel, ladderLevel, refLadderConst_unit_eq_ladderConst U k hk]
+
 /-- Conjugating a `CQBlock` by a unitary `V` on the reference register `β`. -/
 def conjCQBlock (V : Matrix β β ℂ) (hV : IsUnitary V) (τ : CQBlock α β) : CQBlock α β where
   blocks y := V * τ.blocks y * Vᴴ
@@ -3873,9 +3943,9 @@ theorem neg_log_le_assistedPrice_of_refLadderVal_le [Nonempty α] [Nonempty β]
     exact h0
   exact ge_of_tendsto htend_rhs (Eventually.of_forall hlim)
 
-/-- Corollary: whenever `refLadderConst U β k` is a finite upper bound (`BddAbove` + positive),
-`refLadderLevel U β k ≤ assistedPrice U hU β`. -/
-theorem refLadderLevel_le_assistedPrice [Nonempty α] [Nonempty β]
+/-- Conditional form of Theorem 27 (unconditional version without `hbdd`/`hpos` is proved in
+`Synora.QuantumGainLieb.refLadderLevel_le_assistedPrice`). -/
+theorem refLadderLevel_le_assistedPrice_of_bdd [Nonempty α] [Nonempty β]
     (U : Matrix α α ℂ) (hU : IsUnitary U) (k : ℕ) (hk : 1 ≤ k)
     (hbdd : BddAbove { r : ℝ | ∃ σ τ : CQBlock α β, τ.TraceOne ∧ r = refLadderVal U σ τ k })
     (hpos : 0 < refLadderConst U β k) :
@@ -4397,6 +4467,195 @@ theorem saving_le_renyi2_gap_of_branchwise [Nonempty α] [Nonempty β]
     exact Real.log_le_log hpos hf
   simp only [renyi2Entropy]
   linarith
+
+/-- For any two positive-semidefinite matrices `A, B`, `Re Tr(A * B) ≥ 0`. -/
+theorem trace_mul_posSemidef_re_nonneg {ι : Type} [Fintype ι] [DecidableEq ι]
+    {A B : Matrix ι ι ℂ} (hA : A.PosSemidef) (hB : B.PosSemidef) :
+    0 ≤ (A * B).trace.re := by
+  set W := (hA.1.eigenvectorUnitary : Matrix ι ι ℂ)
+  have hW : IsUnitary W := ⟨Unitary.coe_mul_star_self _, Unitary.coe_star_mul_self _⟩
+  have hAspec : A = W * Matrix.diagonal (fun i => ((hA.1.eigenvalues i : ℝ) : ℂ)) * Wᴴ :=
+    (cfc_id' ℝ A hA.1).symm.trans (cfc_eq_conj_diagonal hA.1 id)
+  have hcyc : (A * B).trace
+      = (Matrix.diagonal (fun i => ((hA.1.eigenvalues i : ℝ) : ℂ)) * (Wᴴ * B * W)).trace := by
+    conv_lhs => rw [hAspec]
+    simp only [Matrix.mul_assoc]
+    rw [Matrix.trace_mul_comm W]
+    simp only [Matrix.mul_assoc]
+  rw [hcyc]
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.diagonal_mul, Complex.re_sum,
+    Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
+  refine Finset.sum_nonneg fun i _ => mul_nonneg (hA.eigenvalues_nonneg i) ?_
+  have hB' : (Wᴴ * B * W).PosSemidef := hB.conjTranspose_mul_mul_same W
+  have hd := hB'.diag_nonneg (i := i)
+  have hre := hB'.1.coe_re_apply_self i
+  exact Complex.zero_le_real.mp (hre.symm ▸ hd)
+
+/-- **Corrected finite-level `(f)_{2k}` price-saving cap (D19):**
+If `(f)_{2k}` holds at level `k` (`branchLadderVal U σ τ k ≤ ladderConst U k * Tr(ρ_B²)`), then
+the true price saving `P(U) - F_mem(ρ)` is bounded by the Rényi-2 gap **plus** the finite-level
+ladder defect `P(U) - L_{2k}(U)`:
+`unassistedPrice U hU - refBudget U hU ρ ≤ (S(ρ_B) - H₂(ρ_B)) + (unassistedPrice U hU - ladderLevel U k)`. -/
+theorem price_saving_le_renyi2_gap_add_level_gap [Nonempty α] [Nonempty β]
+    (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ : Density (α × β))
+    (hB : (traceLeftDensity ρ).val.PosDef) (k : ℕ) (hk : 1 ≤ k)
+    (hf : branchLadderVal U (cqBlockOfX ρ hB) (cqBlockOfY U hU ρ hB) k
+      ≤ ladderConst U k * ((traceLeftDensity ρ).val * (traceLeftDensity ρ).val).trace.re) :
+    unassistedPrice U hU - refBudget U hU ρ
+      ≤ (vonNeumannEntropy (traceLeftDensity ρ) - renyi2Entropy (traceLeftDensity ρ))
+        + (unassistedPrice U hU - ladderLevel U k) := by
+  have hbase := saving_le_renyi2_gap_of_branchwise U hU ρ hB k hk
+    (ladderConst_pos U hU k hk) hf
+  simp only [ladderLevel]
+  linarith
+
+/-- **Pure Rényi-2 saving cap at the asymptotic price threshold `c = exp(-P(U))` (D19):**
+If `branchLadderVal U σ τ k ≤ Real.exp (-unassistedPrice U hU) * Tr(ρ_B²)`, then
+`unassistedPrice U hU - refBudget U hU ρ ≤ S(ρ_B) - H₂(ρ_B)`. -/
+theorem price_saving_le_renyi2_gap_of_price_threshold [Nonempty α] [Nonempty β]
+    (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ : Density (α × β))
+    (hB : (traceLeftDensity ρ).val.PosDef) (k : ℕ) (hk : 1 ≤ k)
+    (hf : branchLadderVal U (cqBlockOfX ρ hB) (cqBlockOfY U hU ρ hB) k
+      ≤ Real.exp (-unassistedPrice U hU)
+          * ((traceLeftDensity ρ).val * (traceLeftDensity ρ).val).trace.re) :
+    unassistedPrice U hU - refBudget U hU ρ
+      ≤ vonNeumannEntropy (traceLeftDensity ρ) - renyi2Entropy (traceLeftDensity ρ) := by
+  have hbase := saving_le_renyi2_gap_of_branchwise U hU ρ hB k hk (Real.exp_pos _) hf
+  rw [Real.log_exp, neg_neg] at hbase
+  exact hbase
+
+/-- **Universal level-2 `(f)₂` bound (D19):**
+For EVERY unitary `U` and EVERY bipartite density `ρ` with `ρ_B > 0`, `(f)₂` holds automatically:
+`branchLadderVal U (cqBlockOfX ρ hB) (cqBlockOfY U hU ρ hB) 1 ≤ ladderConst U 1 * Tr(ρ_B²)`.
+Combined with `doubleTrineState` (which has `S(ρ_B) - H₂(ρ_B) = 0` yet `F_mem < P`), this shows
+that the finite-level defect `(P - L_{2k})` in `price_saving_le_renyi2_gap_add_level_gap` cannot
+be omitted. -/
+theorem branchLadderVal_one_le [Nonempty α] [Nonempty β]
+    (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ : Density (α × β))
+    (hB : (traceLeftDensity ρ).val.PosDef) :
+    branchLadderVal U (cqBlockOfX ρ hB) (cqBlockOfY U hU ρ hB) 1
+      ≤ ladderConst U 1 * ((traceLeftDensity ρ).val * (traceLeftDensity ρ).val).trace.re := by
+  set σ := cqBlockOfX ρ hB
+  set τ := cqBlockOfY U hU ρ hB
+  have hval : branchLadderVal U σ τ 1
+      = ∑ x : α, ∑ y : α, ‖U y x‖ ^ 2 * (σ.blocks x * τ.blocks y).trace.re := by
+    simp only [branchLadderVal, Nat.cast_one, div_one, pow_one]
+    have hX1 : (fun x => matPow (σ.blocks x) 1) = σ.blocks := funext fun x => matPow_one (σ.posSemidef x)
+    have hY1 : (fun y => matPow (τ.blocks y) 1) = τ.blocks := funext fun y => matPow_one (τ.posSemidef y)
+    rw [hX1, hY1]
+    have htr : (blockDiagCQ σ.blocks * ((Uᴴ ⊗ₖ (1 : Matrix β β ℂ)) * blockDiagCQ τ.blocks
+          * (U ⊗ₖ (1 : Matrix β β ℂ)))).trace
+        = ∑ x : α, ∑ y : α, ((‖U y x‖ ^ 2 : ℝ) : ℂ) * (σ.blocks x * τ.blocks y).trace := by
+      simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Fintype.sum_prod_type,
+        blockDiagCQ, Matrix.of_apply, Matrix.kroneckerMap_apply]
+      calc ∑ x : α, ∑ b : β, ∑ x' : α, ∑ b' : β,
+              (if x = x' then σ.blocks x b b' else 0) *
+                ∑ y : α, ∑ b₂ : β,
+                  (∑ y' : α, ∑ b₃ : β,
+                    Uᴴ x' y' * (1 : Matrix β β ℂ) b' b₃ * (if y' = y then τ.blocks y' b₃ b₂ else 0)) *
+                  (U y x * (1 : Matrix β β ℂ) b₂ b)
+          = ∑ x : α, ∑ b : β, ∑ b' : β,
+              σ.blocks x b b' *
+                ∑ y : α, (Uᴴ x y * τ.blocks y b' b) * U y x := by
+            refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun b _ => ?_
+            rw [Finset.sum_eq_single x]
+            · simp only [ite_true]
+              refine Finset.sum_congr rfl fun b' _ => ?_
+              congr 1
+              refine Finset.sum_congr rfl fun y _ => ?_
+              rw [Finset.sum_eq_single b]
+              · simp only [Matrix.one_apply_eq, mul_one]
+                congr 1
+                rw [Finset.sum_eq_single y]
+                · simp only [ite_true]
+                  rw [Finset.sum_eq_single b']
+                  · simp
+                  · intro b₃ _ hb₃; simp [Matrix.one_apply_ne (Ne.symm hb₃)]
+                  · simp
+                · intro y' _ hy'; exact Finset.sum_eq_zero fun b₃ _ => by simp [hy']
+                · simp
+              · intro b₂ _ hb₂; simp [Matrix.one_apply_ne hb₂]
+              · simp
+            · intro x' _ hx'; exact Finset.sum_eq_zero fun b' _ => by simp [Ne.symm hx']
+            · simp
+        _ = ∑ x : α, ∑ y : α, (Uᴴ x y * U y x) * ∑ b : β, ∑ b' : β, σ.blocks x b b' * τ.blocks y b' b := by
+            refine Finset.sum_congr rfl fun x _ => ?_
+            simp_rw [Finset.mul_sum]
+            rw [Finset.sum_comm]
+            conv_lhs =>
+              arg 2; ext b'
+              rw [Finset.sum_comm]
+            rw [Finset.sum_comm]
+            refine Finset.sum_congr rfl fun y _ => ?_
+            rw [Finset.sum_comm]
+            refine Finset.sum_congr rfl fun b _ => ?_
+            refine Finset.sum_congr rfl fun b' _ => by ring
+        _ = ∑ x : α, ∑ y : α, ((‖U y x‖ ^ 2 : ℝ) : ℂ) * (σ.blocks x * τ.blocks y).trace := by
+            refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
+            have hnorm : Uᴴ x y * U y x = ((‖U y x‖ ^ 2 : ℝ) : ℂ) := by
+              rw [Matrix.conjTranspose_apply, mul_comm, Complex.star_def, Complex.mul_conj,
+                Complex.normSq_eq_norm_sq]
+            rw [hnorm]
+            rfl
+    rw [htr, Complex.re_sum]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [Complex.re_sum]
+    refine Finset.sum_congr rfl fun y _ => by
+      simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
+  rw [hval, ladderConst_one_eq_maxOverlapSq]
+  have hle : ∑ x : α, ∑ y : α, ‖U y x‖ ^ 2 * (σ.blocks x * τ.blocks y).trace.re
+      ≤ ∑ x : α, ∑ y : α, maxOverlapSq U * (σ.blocks x * τ.blocks y).trace.re := by
+    refine Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ => ?_
+    refine mul_le_mul_of_nonneg_right
+      (Finset.le_sup' (f := fun r : α × α => ‖U r.1 r.2‖ ^ 2) (Finset.mem_univ (y, x)))
+      (trace_mul_posSemidef_re_nonneg (σ.posSemidef x) (τ.posSemidef y))
+  have hsum_eq : ∑ x : α, ∑ y : α, maxOverlapSq U * (σ.blocks x * τ.blocks y).trace.re
+      = maxOverlapSq U * ((traceLeftDensity ρ).val * (traceLeftDensity ρ).val).trace.re := by
+    simp_rw [← Finset.mul_sum]
+    congr 1
+    have hσm : σ.marginal = (traceLeftDensity ρ).val := by
+      ext b₁ b₂; simp [σ, cqBlockOfX, CQBlock.marginal, traceLeftDensity, traceLeft_apply]
+    have hτm : τ.marginal = (traceLeftDensity ρ).val := by
+      have hc : (traceLeftDensity (conjLeftDensity U hU ρ)).val = (traceLeftDensity ρ).val := by
+        ext b₁ b₂
+        simp only [traceLeftDensity, traceLeft_apply, conjLeftDensity, Matrix.mul_apply,
+          Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one, Matrix.kroneckerMap_apply,
+          Fintype.sum_prod_type]
+        have hterm : ∀ a : α,
+            (∑ x : α, ∑ y : β,
+              (∑ u : α, ∑ v : β, (U a u * (1 : Matrix β β ℂ) b₁ v) * ρ.val (u, v) (x, y))
+                * (Uᴴ x a * (1 : Matrix β β ℂ) y b₂))
+            = ∑ x : α, ∑ u : α, (Uᴴ x a * U a u) * ρ.val (u, b₁) (x, b₂) := fun a => by
+          refine Finset.sum_congr rfl fun x _ => ?_
+          rw [Finset.sum_eq_single b₂]
+          · simp only [Matrix.one_apply_eq, mul_one, Finset.sum_mul]
+            refine Finset.sum_congr rfl fun u _ => ?_
+            rw [Finset.sum_eq_single b₁]
+            · simp; ring
+            · intro v _ hv; simp [Matrix.one_apply_ne (Ne.symm hv)]
+            · simp
+          · intro y _ hy; simp [Matrix.one_apply_ne hy]
+          · simp
+        simp_rw [hterm]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun x _ => ?_
+        rw [Finset.sum_comm]
+        have hsum : ∀ u : α,
+            (∑ a : α, (Uᴴ x a * U a u) * ρ.val (u, b₁) (x, b₂))
+            = (Uᴴ * U) x u * ρ.val (u, b₁) (x, b₂) := fun u => by
+          rw [← Finset.sum_mul, Matrix.mul_apply]
+        simp_rw [hsum, hU.2]
+        rw [Finset.sum_eq_single x]
+        · simp
+        · intro u _ hu; simp [Matrix.one_apply_ne (Ne.symm hu)]
+        · simp
+      rw [← hc]
+      ext b₁ b₂; simp [τ, cqBlockOfY, cqBlockOfX, CQBlock.marginal, traceLeftDensity, traceLeft_apply]
+    rw [show ((traceLeftDensity ρ).val * (traceLeftDensity ρ).val).trace.re
+        = (σ.marginal * τ.marginal).trace.re by rw [hσm, hτm]]
+    rw [CQBlock.marginal, CQBlock.marginal, Matrix.sum_mul]
+    simp_rw [Matrix.mul_sum, Matrix.trace_sum, Complex.re_sum]
+  exact hle.trans_eq hsum_eq
 
 end Ladders
 
