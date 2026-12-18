@@ -41,15 +41,23 @@ Unify quantum Petz recovery in `Anamnesis` with the constructive–classical bou
 
 ## 3. Pillar II: Participatory Interferometry & Stratum Transmutation
 
-Once `R₀` actively varies its probe coupling `λ` and internal reference memory `M`, the five gluing strata—(1) empty global fiber / contextuality, (2a) Sunada multiplicity, (2b) connected gauge gerbe, (3) Logical Petz Deficit, and (4) `Holes`'s universal r.e. intensional framing residue (`split_trace_of_re`)—act as coupled phases of one boundary obstruction:
+The target is a law for how changing the coupling or reference changes a boundary obstruction. Track how the same experiment treats an empty global fiber (contextuality), Sunada multiplicity, a connected gauge gerbe, a Logical Petz Deficit, and the universal r.e. framing residue of `Holes`. Specify what a lift of a transcript must preserve, when two lifts count as the same, and which lifts the observer can construct. For each proposed transition, determine the cost and prove what prevents it below that cost. Distinct exteriors with the same measured cost test whether the cost alone determines the transition.
 
 1. **Gödel–Heisenberg Read–Move Reciprocity:**
-   At passive coupling (`λ → 0`), conserved inner-flux subalgebras `Q_R` (`diakrisis` App. N, `bridge.jl`), `D₄ / Q₈ / H₈` distinctions, and depth-`≥ 1` constructive/classical splits are silent at `F`. Every active probe resolving a silent bulk split injects a matched disturbance into the face—physically as `O(λ)` object-algebra movement (`diakrisis` App. K.3) and clock-split resolution vs. deep-resonance inner-flux resolution (`App. N`), dynamically as endogenous clock starvation (`Parallaxis`), and logically as universal syntactic trace-splitting `D → B` vs. `D ∧ B` (`Holes.LevelRigidity`).
+   Fix the silent observation class first. In Lean, `PassiveProtocols` fixes the query across memory states. A constant query can still couple to the exterior. Distinguish this from zero physical coupling, a disconnected clock, and an unframed reading. Keep the one-copy Hopf and depth-`≥ 1` checker controls with their specified observation classes.
+
+   Determine which disturbances are necessary to resolve a silent split, measuring the change in the experiment that reads it. Establish the `O(λ)` bound on object-algebra motion at fixed time and distinguish clock splits from conserved inner flux `Q_R` under boundary and resonant deep probes (`diakrisis` Apps. K.3 and N). Characterize when closing a clock loop starves a participant (`Parallaxis`). For noncanonical logical readings, find a single valid `D` for which the frames `D → B` and `D ∧ B` preserve every ordinal trace of `B` and force opposite verdicts for all `B` (`Holes.LevelRigidity`). Identify the invariant that survives whenever a proposed disturbance is absent.
+
 2. **Universal Reference Catalysis & Stratum Transmutation:**
-   Track exact budget equations across all three distinct catalyst currencies:
-   - **Clock dilation** (`Parallaxis.RepairPrice`), lifting endogenous starvation;
-   - **Coprime-modulus catalysis** (`Pege.ChoiceCatalysis`: `3, 4 → 6` on order-192 `(SL(2,3) × C₁₆)/⟨(-I,8)⟩`, stripping pure-gauge `gcdField` down to `gapField`);
-   - **Non-commuting quantum reference `M`** (`diakrisis` App. P: classical memory saves nothing; abelian `M` is free; non-abelian `M` lowers the price via either Kirkwood–Dirac negativity [Thm 24] or non-tight Araki–Lieb–Thirring levels `L₆ < P` \[such as `SO(9)₂`\], splitting into ALT non-commutativity gains vs. maximally mixed double-trine gains [Thm 29]).
+   Track exact budget equations across all three distinct catalyst currencies.
+
+   - **Clock dilation** (`Parallaxis.RepairPrice`) must lift endogenous starvation.
+
+   - **Coprime-modulus catalysis** (`Pege.ChoiceCatalysis`) must realize `3, 4 → 6` on order-192 `(SL(2,3) × C₁₆)/⟨(-I,8)⟩` and strip the pure gauge `gcdField` to reveal `gapField`.
+
+   - **Non-commuting quantum reference `M`** (`diakrisis` App. P). For fixed bases let `P = inf_σ [H(X) + H(Y) − S(σ)]`. Price the assisted experiment by `H(X|B) + H(Y|B) − S(A|B)`. Prove that every abelian reference averages the branch prices and leaves the optimum unchanged. Seek strict improvement over `P` with a finite quantum reference and determine which reference algebras permit it. A Bell pair with complementary qubit measurements pays exactly `log 2` even though both measurement entropies vanish.
+
+     Establish the local gain criterion from Kirkwood–Dirac **dependence** (`KD ≠ p ⊗ q` at a minimizer, Theorem 24). Test global gains beyond that criterion using the Araki–Lieb–Thirring ladder, including `L₆ < P` for `SO(9)₂`. Separate the noncommuting weight mechanism from the maximally mixed double-trine mechanism. Theorem 29 gives restrictions on gains at a level. A gap in a lower bound alone leaves the optimized price undecided.
 
 ## 4. Pillar III: Epistemic Kaluza–Klein Compaction & the Monomial/Hopf Horizon
 
