@@ -403,55 +403,164 @@ theorem unified_petz_and_friedman_adjoint_recovery :
              (AdjointRecovery.Form.atom 0))) := by
   sorry
 
-/-- **The Four-Quadrant Horizon Theorem & Pure Logical Petz Channels:**
-1. **Baire-space `Π⁰₁` singleton:** a primitive recursive tree `T ⊆ ℕ^{<ω}` with a unique
-   non-computable infinite branch.
-2. **Kleene binary tree leftmost branch:** a primitive recursive binary tree `T ⊆ {0, 1}^{<ω}`
-   with no computable infinite branch yet a unique leftmost infinite branch.
-3. **König's Computability Contrast:** every computable binary tree with a unique infinite
-   branch has a computable branch.
-4. **All Four Quadrants in the Holographic HaPPY RG Channel:** primitive recursive depth
-   schedule `L : ℕ → ℕ` realizing all four `(Δ_info, Δ_comp)` regimes in
-   `Parallaxis.Quantum.iidHappyTreeChannel` at `p = 1/10` (coherent unitary limit `conjMap
-   cliffordK`, separating orthogonal inputs across `qubitStateFace`) vs. `p = 1/2` (depolarizing
-   limit `depolChannel Bool`, collapsing orthogonal inputs to `FullFaceEquiv`). -/
+/-- **The Four-Quadrant Horizon Theorem, Operational `treeQueryFace` Protocols, and Zero-Decoupling
+Internal `natEnv`/`clEnv` Separation:**
+1. **Operational `treeQueryFace` Faithfulness & Branch-Oracle Embedding:** `treeFaceSystem` exposes
+   `T : List α → Bool` completely (`FullFaceEquiv ↔ T₁ = T₂` for `ℕ` and `Bool`), distinct from
+   1-bit branch-oracle streaming (`bitFace` faithfulness).
+2. **Baire-space `Π⁰₁` singleton & Zero-Decoupling Internal `clEnv \ natEnv` Separation:** a
+   primitive recursive tree `T ⊆ ℕ^{<ω}` with a unique non-computable infinite branch, no computable
+   adaptive `treeQueryFace ℕ` reconstruction protocol, AND an exact `Incomplete.PR` branch relation
+   for the identical `T` whose `Π⁰₂` existence sentence is `BProvable clEnv` yet
+   `¬ BProvable natEnv`.
+3. **Kleene binary tree leftmost branch:** a primitive recursive binary tree `T ⊆ {0, 1}^{<ω}`
+   with a unique leftmost infinite branch, no computable infinite branch, and no computable
+   adaptive `treeQueryFace Bool` reconstruction protocol.
+4. **König's Protocol-Level Computability Contrast:** every computable unique-branch binary tree
+   admits a computable adaptive `treeQueryFace Bool` reconstruction protocol (and hence a
+   computable branch).
+5. **Two-Way `Nat.Primrec ↔ Incomplete.PR` Equivalence & Constructive `Π⁰₂` Skolem Extraction:**
+   every `Nat.Primrec` unary function compiles bit-for-bit to `Incomplete.PR` and vice versa, and
+   every `BProvable natEnv` `Π⁰₂` sentence admits a total `Computable` Skolem function.
+6. **All Four Quadrants in the Holographic HaPPY RG Channel (Operational Transcript Error +
+   Uniform Choi Error + Zero-Decoupling Internal `clEnv \ natEnv` Separation):** a single primitive
+   recursive depth schedule `L : ℕ → ℕ` realizing all four `(Δ_info, Δ_comp)` regimes in
+   `Parallaxis.Quantum.iidHappyTreeChannel` at `p = 1/10` (`conjMap cliffordK`, separating
+   orthogonal inputs across `qubitStateFace`) vs. `p = 1/2` (`depolChannel Bool`, collapsing
+   orthogonal inputs to `FullFaceEquiv`), witnessed by BOTH exact discriminating face-transcript
+   error AND uniform entrywise Choi error (with exact transcript formulas and two-sided Choi
+   sandwiches), together with an exact `Incomplete.PR` compilation of the identical `L` whose
+   convergence-modulus sentence is `BProvable clEnv` yet `¬ BProvable natEnv`. -/
 theorem four_quadrant_horizon_and_pure_logical_petz :
+    let treeSysN : (List ℕ → Bool) → FaceSystem ⟨List ℕ, Bool⟩ :=
+      fun T => { State := Unit, init := (), step := fun _ w => ((), T w) }
+    let treeSysB : (List Bool → Bool) → FaceSystem ⟨List Bool, Bool⟩ :=
+      fun T => { State := Unit, init := (), step := fun _ w => ((), T w) }
+    let TreeReconstructsN : (List ℕ → Bool) → (ℕ → ℕ) → Prop := fun T b =>
+      ∃ (M : Type) (_ : Primcodable M) (P : Protocol ⟨List ℕ, Bool⟩ M)
+        (stop : ℕ → ℕ) (readout : ℕ → M → ℕ),
+        Computable P.query ∧ Computable₂ P.update ∧ Computable stop ∧ Computable₂ readout ∧
+        ∀ k : ℕ, readout k (run P (treeSysN T) (stop k)).1 = b k
+    let TreeReconstructsB : (List Bool → Bool) → (ℕ → Bool) → Prop := fun T b =>
+      ∃ (M : Type) (_ : Primcodable M) (P : Protocol ⟨List Bool, Bool⟩ M)
+        (stop : ℕ → ℕ) (readout : ℕ → M → Bool),
+        Computable P.query ∧ Computable₂ P.update ∧ Computable stop ∧ Computable₂ readout ∧
+        ∀ k : ℕ, readout k (run P (treeSysB T) (stop k)).1 = b k
+    let pi02 : Incomplete.PR → VExpr := fun r =>
+      all (ex (all (EqN (ev r [.bvar 2, .bvar 1, .bvar 0]) Incomplete.zero)))
+    let choiErr :
+        ∀ {Φ₁ Φ₂ : Matrix Bool Bool ℂ →ₗ[ℂ] Matrix Bool Bool ℂ},
+          IsChannel Φ₁ → IsChannel Φ₂ → ℝ :=
+      fun {Φ₁ Φ₂} h₁ h₂ =>
+        Finset.sup' Finset.univ Finset.univ_nonempty fun p : (Bool × Bool) × (Bool × Bool) =>
+          ‖((choiState Φ₁ h₁).val - (choiState Φ₂ h₂).val) p.1 p.2‖
+    (∀ T₁ T₂ : List ℕ → Bool, FullFaceEquiv (treeSysN T₁) (treeSysN T₂) ↔ T₁ = T₂) ∧
+    (∀ T₁ T₂ : List Bool → Bool, FullFaceEquiv (treeSysB T₁) (treeSysB T₂) ↔ T₁ = T₂) ∧
+    (∀ f : ℕ → ℕ, Nat.Primrec f ↔
+      ∃ c : Incomplete.PR, ∀ n : ℕ, c.eval (fun i => [n].getD i 0) = f n) ∧
+    (∀ r : Incomplete.PR, BProvable natEnv (pi02 r) →
+      ∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n : ℕ, r.eval (fun i => [m, M m, n].getD i 0) = 0) ∧
     (∃ T : List ℕ → Bool, Primrec T ∧
       (∀ w a, T (w ++ [a]) = true → T w = true) ∧
       (∃! b : ℕ → ℕ, ∀ n, T ((List.range n).map b) = true) ∧
-      (∀ b : ℕ → ℕ, (∀ n, T ((List.range n).map b) = true) → ¬ Computable b)) ∧
+      (∀ b : ℕ → ℕ, (∀ n, T ((List.range n).map b) = true) →
+        ¬ Computable b ∧ ¬ TreeReconstructsN T b) ∧
+      (∃ baireRelPR : Incomplete.PR,
+        (∀ b : ℕ → ℕ, (∀ n, T ((List.range n).map b) = true) ↔
+          ∀ e s : ℕ, baireRelPR.eval (fun i => [e, b e, s].getD i 0) = 0) ∧
+        BProvable clEnv (pi02 baireRelPR) ∧
+        ¬ BProvable natEnv (pi02 baireRelPR))) ∧
     (∃ T : List Bool → Bool, Primrec T ∧
       (∀ w a, T (w ++ [a]) = true → T w = true) ∧
       (∃! b : ℕ → Bool,
         (∀ n, T ((List.range n).map b) = true) ∧
         ∀ b', (∀ n, T ((List.range n).map b') = true) →
           b = b' ∨ ∃ k, (∀ i < k, b i = b' i) ∧ b k = false ∧ b' k = true) ∧
-      (∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) → ¬ Computable b)) ∧
+      (∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) →
+        ¬ Computable b ∧ ¬ TreeReconstructsB T b)) ∧
     (∀ T : List Bool → Bool, Computable T →
       (∀ w a, T (w ++ [a]) = true → T w = true) →
       ∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) →
-        (∀ b', (∀ n, T ((List.range n).map b') = true) → b' = b) → Computable b) ∧
+        (∀ b', (∀ n, T ((List.range n).map b') = true) → b' = b) →
+        TreeReconstructsB T b ∧ Computable b) ∧
     (∃ L : ℕ → ℕ, Primrec L ∧
+      (∀ k : ℕ,
+        ‖((iidHappyTreeChannel (1 / 10) k (unitMat false false) -
+            conjMap cliffordK (unitMat false false)) *
+          conjMap cliffordK (unitMat false false)).trace‖ =
+            (1 - happyRG^[k] (9 / 10)) / 2 ∧
+        (1 - happyRG^[k] (9 / 10)) / 4 ≤
+          choiErr (isChannel_iidHappyTreeChannel (1 / 10) (by norm_num) (by norm_num) k)
+            (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary) ∧
+        choiErr (isChannel_iidHappyTreeChannel (1 / 10) (by norm_num) (by norm_num) k)
+            (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary) ≤
+          1 - happyRG^[k] (9 / 10) ∧
+        ‖((iidHappyTreeChannel (1 / 2) k (unitMat false false) -
+            depolChannel Bool (unitMat false false)) *
+          unitMat false false).trace‖ =
+            happyRG^[k] (1 / 2) / 2 ∧
+        happyRG^[k] (1 / 2) / 4 ≤
+          choiErr (isChannel_iidHappyTreeChannel (1 / 2) (by norm_num) (by norm_num) k)
+            (isChannel_depolChannel Bool) ∧
+        choiErr (isChannel_iidHappyTreeChannel (1 / 2) (by norm_num) (by norm_num) k)
+            (isChannel_depolChannel Bool) ≤
+          (5 / 4) * happyRG^[k] (1 / 2)) ∧
       (∃ M : ℕ → ℕ, Computable M ∧
-        ∀ m n, M m ≤ n → 1 - happyRG^[n] (9 / 10) < 1 / ((m : ℝ) + 1)) ∧
+        ∀ m n, M m ≤ n →
+          ‖((iidHappyTreeChannel (1 / 10) n (unitMat false false) -
+              conjMap cliffordK (unitMat false false)) *
+            conjMap cliffordK (unitMat false false)).trace‖ < 1 / ((m : ℝ) + 1) ∧
+          choiErr (isChannel_iidHappyTreeChannel (1 / 10) (by norm_num) (by norm_num) n)
+            (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary) < 1 / ((m : ℝ) + 1)) ∧
       (∀ X, Filter.Tendsto (fun n => iidHappyTreeChannel (1 / 10) (L n) X)
         Filter.atTop (nhds (conjMap cliffordK X))) ∧
       ¬ (∃ M : ℕ → ℕ, Computable M ∧
-        ∀ m n, M m ≤ n → 1 - happyRG^[L n] (9 / 10) < 1 / ((m : ℝ) + 1)) ∧
+        ∀ m n, M m ≤ n →
+          ‖((iidHappyTreeChannel (1 / 10) (L n) (unitMat false false) -
+              conjMap cliffordK (unitMat false false)) *
+            conjMap cliffordK (unitMat false false)).trace‖ < 1 / ((m : ℝ) + 1)) ∧
+      ¬ (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n →
+          choiErr (isChannel_iidHappyTreeChannel (1 / 10) (by norm_num) (by norm_num) (L n))
+            (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary) < 1 / ((m : ℝ) + 1)) ∧
       (∃ M : ℕ → ℕ, Computable M ∧
-        ∀ m n, M m ≤ n → happyRG^[n] (1 / 2) < 1 / ((m : ℝ) + 1)) ∧
+        ∀ m n, M m ≤ n →
+          ‖((iidHappyTreeChannel (1 / 2) n (unitMat false false) -
+              depolChannel Bool (unitMat false false)) *
+            unitMat false false).trace‖ < 1 / ((m : ℝ) + 1) ∧
+          choiErr (isChannel_iidHappyTreeChannel (1 / 2) (by norm_num) (by norm_num) n)
+            (isChannel_depolChannel Bool) < 1 / ((m : ℝ) + 1)) ∧
       (∀ X, Filter.Tendsto (fun n => iidHappyTreeChannel (1 / 2) (L n) X)
         Filter.atTop (nhds (depolChannel Bool X))) ∧
       ¬ (∃ M : ℕ → ℕ, Computable M ∧
-        ∀ m n, M m ≤ n → happyRG^[L n] (1 / 2) < 1 / ((m : ℝ) + 1)) ∧
-      let stateSys : Matrix Bool Bool ℂ → FaceSystem ⟨Matrix Bool Bool ℂ, ℂ⟩ :=
+        ∀ m n, M m ≤ n →
+          ‖((iidHappyTreeChannel (1 / 2) (L n) (unitMat false false) -
+              depolChannel Bool (unitMat false false)) *
+            unitMat false false).trace‖ < 1 / ((m : ℝ) + 1)) ∧
+      ¬ (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n →
+          choiErr (isChannel_iidHappyTreeChannel (1 / 2) (by norm_num) (by norm_num) (L n))
+            (isChannel_depolChannel Bool) < 1 / ((m : ℝ) + 1)) ∧
+      (let stateSys : Matrix Bool Bool ℂ → FaceSystem ⟨Matrix Bool Bool ℂ, ℂ⟩ :=
         fun ρ => { State := Unit, init := (), step := fun _ O => ((), (ρ * O).trace) }
-      ¬ FullFaceEquiv
-          (stateSys (conjMap cliffordK (unitMat false false)))
-          (stateSys (conjMap cliffordK (unitMat true true))) ∧
-      FullFaceEquiv
-          (stateSys (depolChannel Bool (unitMat false false)))
-          (stateSys (depolChannel Bool (unitMat true true)))) := by
+       ¬ FullFaceEquiv
+           (stateSys (conjMap cliffordK (unitMat false false)))
+           (stateSys (conjMap cliffordK (unitMat true true))) ∧
+       FullFaceEquiv
+           (stateSys (depolChannel Bool (unitMat false false)))
+           (stateSys (depolChannel Bool (unitMat true true)))) ∧
+      (∃ hdepthPR modRelPR : Incomplete.PR,
+        (∀ n : ℕ, hdepthPR.eval (fun i => [n].getD i 0) = L n) ∧
+        (∀ m N n : ℕ, modRelPR.eval (fun i => [m, N, n].getD i 0) = 0 ↔ (N ≤ n → m ≤ L n)) ∧
+        BProvable clEnv
+          (all (ex (all (imp (EqN (sub (.bvar 1) (.bvar 0)) Incomplete.zero)
+            (EqN (sub (.bvar 2) (ev hdepthPR [.bvar 0])) Incomplete.zero))))) ∧
+        ¬ BProvable natEnv
+          (all (ex (all (imp (EqN (sub (.bvar 1) (.bvar 0)) Incomplete.zero)
+            (EqN (sub (.bvar 2) (ev hdepthPR [.bvar 0])) Incomplete.zero))))) ∧
+        BProvable clEnv (pi02 modRelPR) ∧
+        ¬ BProvable natEnv (pi02 modRelPR))) := by
   sorry
 
 /-- **Native `Incomplete` Checker-Stack Adjoint Recovery across `Synora.Face`:**

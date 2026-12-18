@@ -11,3 +11,4 @@ public import Synora.LogicDefs
 public import Synora.AdjointRecovery
 public import Synora.IncompleteFace
 public import Synora.HorizonQuadrants
+public import Synora.InternalHorizon

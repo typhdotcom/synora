@@ -777,7 +777,7 @@ private theorem primrec₂_natToBits : Primrec₂ natToBits := by
   exact haux m i
 
 /-- Bounded universal quantifier over `i < n` as a `Computable` recursion. -/
-private def allLt {α : Type} (p : α → ℕ → Bool) (a : α) : ℕ → Bool
+def allLt {α : Type} (p : α → ℕ → Bool) (a : α) : ℕ → Bool
   | 0 => true
   | n + 1 => allLt p a n && p a n
 
@@ -1031,6 +1031,478 @@ theorem computable_of_unique_binary_branch {T : List Bool → Bool} (hcompT : Co
   · have htb := (hallMatch_iff true k m hset.1).mp hT_all (takeSeq b m) (takeSeq_length b m) (hb m)
     rw [hget] at htb
     rw [hT_all, Option.some.inj htb]
+
+/-! ### Operational Tree-Query Face (`treeQueryFace`) & Adaptive Reconstruction -/
+
+/-- The tree-membership query face on alphabet `α`: the observer submits a finite prefix
+`w : List α` and receives the Boolean membership bit `T w : Bool`. -/
+abbrev treeQueryFace (α : Type) : Face :=
+  ⟨List α, Bool⟩
+
+/-- Exterior coalgebra exposing a tree `T : List α → Bool` across `treeQueryFace α`. -/
+def treeFaceSystem {α : Type} (T : List α → Bool) : FaceSystem (treeQueryFace α) where
+  State := Unit
+  init := ()
+  step _ w := ((), T w)
+
+/-- **Faithfulness of `treeQueryFace`:** two tree systems are operationally equivalent across
+`treeQueryFace α` (even under passive protocols) if and only if they represent the identical tree
+(`Δ_info = 0` for the tree-membership horizon itself). -/
+theorem treeFaceSystem_equiv_iff {α : Type} (T₁ T₂ : List α → Bool) :
+    FullFaceEquiv (treeFaceSystem T₁) (treeFaceSystem T₂) ↔ T₁ = T₂ := by
+  constructor
+  · intro heq
+    funext w
+    let P : Protocol (treeQueryFace α) Unit := ⟨(), fun _ => w, fun _ _ => ()⟩
+    have h0 := congrArg Prod.snd (heq Unit P trivial 0)
+    simpa [transcript, run, treeFaceSystem, P] using h0
+  · rintro rfl
+    exact faceEquiv_refl _ _
+
+/-- **Computable Adaptive Face Reconstruction on `treeQueryFace α`:**
+An observer reconstructs an infinite sequence `b : ℕ → α` from `treeFaceSystem T` across
+`Synora.Face` if there exist a `Primcodable` memory `M`, a computable adaptive protocol
+`P : Protocol (treeQueryFace α) M`, a computable stopping schedule `stop : ℕ → ℕ`, and a
+computable readout map `readout : ℕ → M → α` such that running `P` against `treeFaceSystem T`
+for `stop k` ticks recovers `b k` for every `k : ℕ`. -/
+def TreeFaceReconstructs {α : Type} [Primcodable α]
+    (T : List α → Bool) (b : ℕ → α) : Prop :=
+  ∃ (M : Type) (_ : Primcodable M) (P : Protocol (treeQueryFace α) M)
+    (stop : ℕ → ℕ) (readout : ℕ → M → α),
+    Computable P.query ∧
+    Computable₂ P.update ∧
+    Computable stop ∧
+    Computable₂ readout ∧
+    ∀ k : ℕ, readout k (run P (treeFaceSystem T) (stop k)).1 = b k
+
+/-- **Soundness of Computable Adaptive Tree-Face Reconstruction:**
+Whenever `T` is computable, any sequence `b` reconstructed by a computable adaptive protocol
+interacting with `treeFaceSystem T` is itself computable. -/
+theorem computable_of_treeFaceReconstructs {α : Type} [Primcodable α]
+    {T : List α → Bool} {b : ℕ → α} (hT : Computable T)
+    (hrec : TreeFaceReconstructs T b) : Computable b := by
+  rcases hrec with ⟨M, _, P, stop, readout, hq, hu, hstop, hread, hspec⟩
+  have hstep : Computable fun m : M => P.update m (T (P.query m)) :=
+    hu.comp Computable.id (hT.comp hq)
+  have hrun : Computable fun t : ℕ => (run P (treeFaceSystem T) t).1 := by
+    have hrec_step : Computable fun p : ℕ × ℕ × M => P.update p.2.2 (T (P.query p.2.2)) :=
+      hstep.comp (Computable.snd.comp Computable.snd)
+    refine (Computable.nat_rec Computable.id (Computable.const P.init) hrec_step.to₂).of_eq fun t => ?_
+    induction t with
+    | zero => rfl
+    | succ t ih =>
+      simp only [run, treeFaceSystem]
+      exact congrArg (fun m => P.update m (T (P.query m))) ih
+  exact (hread.comp Computable.id (hrun.comp hstop)).of_eq hspec
+
+/-- **Universal `T`-Independent König Protocol on `treeQueryFace Bool`:**
+Systematically queries all binary words `natToBits (idx.unpair.1) (idx.unpair.2)` and appends
+each returned shadow from `treeFaceSystem T` into its adaptive memory `hist : List Bool`. -/
+def konigTreeProto : Protocol (treeQueryFace Bool) (List Bool) where
+  init := []
+  query hist := natToBits hist.length.unpair.1 hist.length.unpair.2
+  update hist ans := hist ++ [ans]
+
+private theorem konigTreeProto_run_length (T : List Bool → Bool) (t : ℕ) :
+    (run konigTreeProto (treeFaceSystem T) t).1.length = t := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    rw [run]
+    change ((run konigTreeProto (treeFaceSystem T) t).1 ++ [_]).length = t + 1
+    simp [ih]
+
+private theorem konigTreeProto_run_getElem?_lt (T : List Bool → Bool) {t idx : ℕ} (h : idx < t) :
+    (run konigTreeProto (treeFaceSystem T) t).1[idx]? =
+      some (T (natToBits idx.unpair.1 idx.unpair.2)) := by
+  induction t with
+  | zero => omega
+  | succ t ih =>
+    rw [run]
+    have hlen : (run konigTreeProto (treeFaceSystem T) t).1.length = t :=
+      konigTreeProto_run_length T t
+    change ((run konigTreeProto (treeFaceSystem T) t).1 ++
+      [T (natToBits (run konigTreeProto (treeFaceSystem T) t).1.length.unpair.1
+        (run konigTreeProto (treeFaceSystem T) t).1.length.unpair.2)])[idx]? = _
+    rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ h) with hlt | rfl
+    · rw [List.getElem?_append_left (by omega)]
+      exact ih hlt
+    · rw [List.getElem?_append_right (by omega), hlen]
+      simp
+
+/-- Check from recorded transcript memory `hist` whether every recorded word of length `m`
+accepted by the tree has bit `k` equal to `c`. -/
+def histAllMatch (c : Bool) (k m : ℕ) (hist : List Bool) : Bool :=
+  allLt
+    (fun (p : (ℕ × ℕ) × List Bool) i =>
+      !(p.2[Nat.pair p.1.2 i]?.getD false) ||
+        (bif c then decide ((i / 2 ^ p.1.1) % 2 = 1) else !decide ((i / 2 ^ p.1.1) % 2 = 1)))
+    ((k, m), hist) (2 ^ m)
+
+/-- Universal `T`-independent readout from `konigTreeProto`'s transcript memory `hist`:
+scans depths `m ≤ hist.length` for the first settled depth `m > k` whose full level of `2 ^ m`
+words is recorded in `hist`, and outputs the agreed bit at position `k`. -/
+def konigTreeReadout (k : ℕ) (hist : List Bool) : Bool :=
+  let settled (m : ℕ) : Bool :=
+    decide (k < m) && decide ((m + 2 ^ m + 1) ^ 2 ≤ hist.length) &&
+      (histAllMatch false k m hist || histAllMatch true k m hist)
+  match (List.range (hist.length + 1)).find? settled with
+  | none => false
+  | some m => histAllMatch true k m hist
+
+private theorem nat_pair_lt_sq (m i : ℕ) : Nat.pair m i < (m + i + 1) ^ 2 := by
+  unfold Nat.pair
+  split_ifs with h
+  · nlinarith
+  · nlinarith
+
+private theorem primrec_lt_bool : Primrec fun p : ℕ × ℕ => decide (p.1 < p.2) :=
+  (Primrec.nat_casesOn (Primrec.nat_sub.comp Primrec.snd Primrec.fst)
+    (Primrec.const false) (Primrec.const true).to₂).of_eq fun p => by
+    cases h : p.2 - p.1 with
+    | zero =>
+      have : ¬ p.1 < p.2 := by omega
+      simp [this]
+    | succ d =>
+      have : p.1 < p.2 := by omega
+      simp [this]
+
+private theorem primrec_le_bool : Primrec fun p : ℕ × ℕ => decide (p.1 ≤ p.2) :=
+  (primrec_lt_bool.comp (Primrec.fst.pair (Primrec.succ.comp Primrec.snd))).of_eq fun p => by
+    simp
+
+private theorem primrec_levelCap : Primrec fun m : ℕ => (m + 2 ^ m + 1) ^ 2 :=
+  ((Primrec.nat_mul.comp Primrec.id Primrec.id).comp
+    (Primrec.succ.comp (Primrec.nat_add.comp Primrec.id (primrec_pow_const 2)))).of_eq fun m => by
+    simp [sq]
+
+private theorem computable_histAllMatch (c : Bool) :
+    Computable fun q : (ℕ × ℕ) × List Bool => histAllMatch c q.1.1 q.1.2 q.2 := by
+  unfold histAllMatch
+  refine computable_allLt ?_ ((primrec_pow_const 2).to_comp.comp
+    (Computable.snd.comp Computable.fst))
+  have hpair : Primrec fun q : ((ℕ × ℕ) × List Bool) × ℕ => Nat.pair q.1.1.2 q.2 :=
+    (Primrec.encode.comp ((Primrec.snd.comp (Primrec.fst.comp Primrec.fst)).pair Primrec.snd)).of_eq
+      fun _ => rfl
+  have hget : Primrec fun q : ((ℕ × ℕ) × List Bool) × ℕ =>
+      q.1.2[Nat.pair q.1.1.2 q.2]?.getD false :=
+    Primrec.option_getD.comp
+      (Primrec.list_getElem?.comp (Primrec.snd.comp Primrec.fst) hpair)
+      (Primrec.const false)
+  have hbit : Primrec fun q : ((ℕ × ℕ) × List Bool) × ℕ =>
+      decide ((q.2 / 2 ^ q.1.1.1) % 2 = 1) :=
+    primrec_eq_one.comp
+      (Primrec.nat_mod.comp
+        (Primrec.nat_div.comp Primrec.snd
+          ((primrec_pow_const 2).comp (Primrec.fst.comp (Primrec.fst.comp Primrec.fst))))
+        (Primrec.const 2))
+  have h2 : Primrec fun q : ((ℕ × ℕ) × List Bool) × ℕ =>
+      bif c then decide ((q.2 / 2 ^ q.1.1.1) % 2 = 1) else !decide ((q.2 / 2 ^ q.1.1.1) % 2 = 1) := by
+    cases c
+    · exact Primrec.not.comp hbit
+    · exact hbit
+  exact (Primrec.or.comp (Primrec.not.comp hget) h2).to_comp
+
+private def findFirstNat {α : Type} (p : α → ℕ → Bool) (a : α) : ℕ → Option ℕ
+  | 0 => none
+  | n + 1 => match findFirstNat p a n with
+    | some m => some m
+    | none => if p a n then some n else none
+
+private theorem findFirstNat_eq_find? {α : Type} (p : α → ℕ → Bool) (a : α) (n : ℕ) :
+    findFirstNat p a n = (List.range n).find? (p a) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.range_succ, List.find?_append, ← ih]
+    simp only [findFirstNat]
+    cases findFirstNat p a n with
+    | some m => rfl
+    | none =>
+      simp only [List.find?_cons, List.find?_nil, Option.none_or]
+      cases p a n <;> rfl
+
+private def konigSettled (a : ℕ × List Bool) (m : ℕ) : Bool :=
+  decide (a.1 < m) && decide ((m + 2 ^ m + 1) ^ 2 ≤ a.2.length) &&
+    (histAllMatch false a.1 m a.2 || histAllMatch true a.1 m a.2)
+
+private theorem computable_konigSettled : Computable₂ konigSettled := by
+  have h1 : Primrec fun q : (ℕ × List Bool) × ℕ => decide (q.1.1 < q.2) :=
+    primrec_lt_bool.comp ((Primrec.fst.comp Primrec.fst).pair Primrec.snd)
+  have h2 : Primrec fun q : (ℕ × List Bool) × ℕ =>
+      decide ((q.2 + 2 ^ q.2 + 1) ^ 2 ≤ q.1.2.length) :=
+    primrec_le_bool.comp
+      ((primrec_levelCap.comp Primrec.snd).pair
+        (Primrec.list_length.comp (Primrec.snd.comp Primrec.fst)))
+  have harg : Primrec fun q : (ℕ × List Bool) × ℕ => ((q.1.1, q.2), q.1.2) :=
+    ((Primrec.fst.comp Primrec.fst).pair Primrec.snd).pair
+      (Primrec.snd.comp Primrec.fst)
+  have hf : Computable fun q : (ℕ × List Bool) × ℕ => histAllMatch false q.1.1 q.2 q.1.2 :=
+    ((computable_histAllMatch false).comp harg.to_comp).of_eq fun _ => rfl
+  have ht : Computable fun q : (ℕ × List Bool) × ℕ => histAllMatch true q.1.1 q.2 q.1.2 :=
+    ((computable_histAllMatch true).comp harg.to_comp).of_eq fun _ => rfl
+  have h3 : Computable fun q : (ℕ × List Bool) × ℕ =>
+      histAllMatch false q.1.1 q.2 q.1.2 || histAllMatch true q.1.1 q.2 q.1.2 :=
+    Primrec.or.to_comp.comp hf ht
+  exact (Primrec.and.to_comp.comp (Primrec.and.comp h1 h2).to_comp h3).of_eq fun _ => rfl
+
+private theorem computable_konigTreeReadout : Computable₂ konigTreeReadout := by
+  have hfind_comp : Computable fun a : ℕ × List Bool =>
+      (List.range (a.2.length + 1)).find? (konigSettled a) := by
+    have hif : Computable fun q : (ℕ × List Bool) × ℕ × Option ℕ =>
+        if konigSettled q.1 q.2.1 then some q.2.1 else none :=
+      (Computable.cond
+        (computable_konigSettled.comp Computable.fst (Computable.fst.comp Computable.snd))
+        (Primrec.option_some.to_comp.comp (Computable.fst.comp Computable.snd))
+        (Computable.const none)).of_eq fun q => by cases konigSettled q.1 q.2.1 <;> rfl
+    have hkeep : Computable₂ fun (_ : (ℕ × List Bool) × ℕ × Option ℕ) (m : ℕ) => some m :=
+      (Primrec.option_some.comp Primrec.snd).to_comp
+    have hstep : Computable fun q : (ℕ × List Bool) × ℕ × Option ℕ =>
+        Option.elim q.2.2 (if konigSettled q.1 q.2.1 then some q.2.1 else none) some :=
+      (Computable.option_casesOn (Computable.snd.comp Computable.snd) hif hkeep).of_eq fun q => by
+        cases q.2.2 <;> rfl
+    have hlen1 : Computable fun a : ℕ × List Bool => a.2.length + 1 :=
+      Primrec.succ.to_comp.comp (Primrec.list_length.to_comp.comp Computable.snd)
+    exact (Computable.nat_rec hlen1 (Computable.const (none : Option ℕ)) hstep.to₂).of_eq fun a => by
+      rw [← findFirstNat_eq_find? konigSettled a (a.2.length + 1)]
+      generalize a.2.length + 1 = n
+      induction n with
+      | zero => rfl
+      | succ n ih =>
+        simp only [findFirstNat]
+        rw [ih]
+        cases findFirstNat konigSettled a n <;> rfl
+  have hsome : Computable₂ fun (a : ℕ × List Bool) (m : ℕ) => histAllMatch true a.1 m a.2 := by
+    have harg : Primrec fun q : (ℕ × List Bool) × ℕ => ((q.1.1, q.2), q.1.2) :=
+      ((Primrec.fst.comp Primrec.fst).pair Primrec.snd).pair
+        (Primrec.snd.comp Primrec.fst)
+    exact ((computable_histAllMatch true).comp harg.to_comp).of_eq fun _ => rfl
+  refine (Computable.option_casesOn hfind_comp (Computable.const false) hsome).of_eq fun a => ?_
+  change Option.casesOn ((List.range (a.2.length + 1)).find? (konigSettled a)) false
+    (fun m => histAllMatch true a.1 m a.2) =
+    match (List.range (a.2.length + 1)).find? (konigSettled a) with
+    | none => false
+    | some m => histAllMatch true a.1 m a.2
+  cases (List.range (a.2.length + 1)).find? (konigSettled a) <;> rfl
+
+/-- **Positive Protocol-Level König Reconstruction:**
+Every computable unique-branch binary tree `T : List Bool → Bool` admits a computable adaptive
+`treeQueryFace Bool` protocol (in fact the universal `T`-independent `konigTreeProto` and
+`konigTreeReadout`) that reconstructs `b k` from `treeFaceSystem T` for every `k : ℕ`. -/
+theorem konig_treeFaceReconstructs {T : List Bool → Bool} (hcompT : Computable T)
+    (hT : IsTree T) {b : ℕ → Bool} (hb : IsBranch T b)
+    (huniq : ∀ b', IsBranch T b' → b' = b) :
+    TreeFaceReconstructs T b := by
+  let allMatch (c : Bool) (km : ℕ × ℕ) : Bool :=
+    allLt (fun p i => !T (natToBits p.2 i) ||
+      (bif c then decide ((i / 2 ^ p.1) % 2 = 1) else !decide ((i / 2 ^ p.1) % 2 = 1)))
+      km (2 ^ km.2)
+  have hallMatch_comp : ∀ c : Bool, Computable (allMatch c) := fun c => by
+    refine computable_allLt ?_ ((primrec_pow_const 2).to_comp.comp Computable.snd)
+    have hbits : Computable₂ fun (p : ℕ × ℕ) (i : ℕ) => natToBits p.2 i :=
+      primrec₂_natToBits.to_comp.comp (Computable.snd.comp Computable.fst) Computable.snd
+    have h1 : Computable₂ fun (p : ℕ × ℕ) (i : ℕ) => !T (natToBits p.2 i) :=
+      Primrec.not.to_comp.comp (hcompT.comp hbits)
+    have hbit : Primrec fun q : (ℕ × ℕ) × ℕ => decide ((q.2 / 2 ^ q.1.1) % 2 = 1) :=
+      primrec_eq_one.comp
+        (Primrec.nat_mod.comp
+          (Primrec.nat_div.comp Primrec.snd ((primrec_pow_const 2).comp (Primrec.fst.comp Primrec.fst)))
+          (Primrec.const 2))
+    have h2 : Computable₂ fun (p : ℕ × ℕ) (i : ℕ) =>
+        bif c then decide ((i / 2 ^ p.1) % 2 = 1) else !decide ((i / 2 ^ p.1) % 2 = 1) := by
+      cases c
+      · exact (Primrec.not.comp hbit).to_comp
+      · exact hbit.to_comp
+    exact Primrec.or.to_comp.comp h1 h2
+  let settles (k m : ℕ) : Bool :=
+    decide (k < m) && (allMatch false (k, m) || allMatch true (k, m))
+  have hsettles_comp : Computable₂ settles :=
+    Primrec.and.to_comp.comp primrec_lt_bool.to_comp
+      (Primrec.or.to_comp.comp (hallMatch_comp false) (hallMatch_comp true))
+  have hallMatch_iff : ∀ c k m, k < m → (allMatch c (k, m) = true ↔
+      ∀ w : List Bool, w.length = m → T w = true → w[k]? = some c) := by
+    intro c k m hkm
+    rw [allLt_eq_true_iff]
+    constructor
+    · intro h w hwlen hwT
+      have hi := h (bitsToNat w) (by rw [← hwlen]; exact bitsToNat_lt w)
+      rw [← hwlen, natToBits_bitsToNat] at hi
+      have hget : w[k]? = some (decide ((bitsToNat w / 2 ^ k) % 2 = 1)) := by
+        have hg := natToBits_getElem?_lt w.length (bitsToNat w) k (by omega)
+        rwa [natToBits_bitsToNat] at hg
+      rw [hget]
+      cases c <;> simp [hwT] at hi ⊢ <;> exact hi
+    · intro h i hi
+      have hlen : (natToBits m i).length = m := natToBits_length m i
+      cases hTw : T (natToBits m i) with
+      | false => simp
+      | true =>
+        have hg := h (natToBits m i) hlen hTw
+        rw [natToBits_getElem?_lt m i k hkm] at hg
+        have heq := Option.some.inj hg
+        cases c <;> simp [heq]
+  have hex_settles : ∀ k : ℕ, ∃ m : ℕ, settles k m = true := by
+    intro k
+    by_contra hno
+    have hinf : ∀ m > k, ∃ w : List Bool, w.length = m ∧ T w = true ∧ w[k]? = some (!b k) := by
+      intro m hm
+      have hns : settles k m = false := Bool.eq_false_iff.mpr fun h => hno ⟨m, h⟩
+      simp only [settles, hm, decide_true, Bool.true_and, Bool.or_eq_false_iff] at hns
+      have hnot_all : ¬ (∀ w : List Bool, w.length = m → T w = true → w[k]? = some (b k)) := by
+        cases hbk : b k with
+        | false =>
+          intro h
+          have := (hallMatch_iff false k m hm).mpr h
+          rw [this] at hns; cases hns.1
+        | true =>
+          intro h
+          have := (hallMatch_iff true k m hm).mpr h
+          rw [this] at hns; cases hns.2
+      have hexw : ∃ w : List Bool, w.length = m ∧ T w = true ∧ w[k]? ≠ some (b k) := by
+        by_contra hall
+        apply hnot_all; intro w hwlen hwT; by_contra hne; exact hall ⟨w, hwlen, hwT, hne⟩
+      rcases hexw with ⟨w, hwlen, hwT, hne⟩
+      have hx : w[k]? = some w[k] := List.getElem?_eq_getElem (by omega)
+      refine ⟨w, hwlen, hwT, ?_⟩
+      rw [hx] at hne ⊢
+      cases hx' : w[k] <;> cases hbk : b k <;> simp_all
+    rcases konig_branch_with_bit hT k (!b k) hinf with ⟨b', hb', hbk'⟩
+    rw [huniq b' hb'] at hbk'
+    cases h : b k <;> simp [h] at hbk'
+  have hsettled_val : ∀ k m, settles k m = true → allMatch true (k, m) = b k := by
+    intro k m hset
+    simp only [settles, Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true] at hset
+    have hget : (takeSeq b m)[k]? = some (b k) := takeSeq_getElem?_lt b hset.1
+    rcases hset.2 with hF | hT_all
+    · have hfb := (hallMatch_iff false k m hset.1).mp hF (takeSeq b m) (takeSeq_length b m) (hb m)
+      rw [hget] at hfb
+      have hbk : b k = false := Option.some.inj hfb
+      rw [hbk]
+      cases hcase : allMatch true (k, m) with
+      | false => rfl
+      | true =>
+        have htb := (hallMatch_iff true k m hset.1).mp hcase (takeSeq b m) (takeSeq_length b m) (hb m)
+        rw [hget, hbk] at htb; cases htb
+    · have htb := (hallMatch_iff true k m hset.1).mp hT_all (takeSeq b m) (takeSeq_length b m) (hb m)
+      rw [hget] at htb
+      rw [hT_all, Option.some.inj htb]
+  let findM : ℕ →. ℕ := fun k => Nat.rfind (fun m => Part.some (settles k m))
+  have hfindM_part : Partrec findM := Partrec.rfind hsettles_comp.partrec₂
+  have hfindM_dom : ∀ k, (findM k).Dom := fun k => by
+    rcases hex_settles k with ⟨m, hm⟩
+    exact Nat.rfind_dom.mpr ⟨m, Part.mem_some_iff.mpr hm.symm, fun {_} _ => trivial⟩
+  let levelCap (m : ℕ) : ℕ := (m + 2 ^ m + 1) ^ 2
+  let stop : ℕ → ℕ := fun k => levelCap ((findM k).get (hfindM_dom k))
+  have hstop_comp : Computable stop := by
+    have hcap2 : Computable₂ fun (_ : ℕ) (m : ℕ) => levelCap m :=
+      (primrec_levelCap.comp Primrec.snd).to_comp
+    refine Partrec.of_eq_tot (Partrec.map hfindM_part hcap2) fun k => ?_
+    exact Part.mem_map _ (Part.get_mem (hfindM_dom k))
+  have hq_comp : Computable konigTreeProto.query :=
+    (primrec₂_natToBits.comp
+      (Primrec.fst.comp (Primrec.unpair.comp Primrec.list_length))
+      (Primrec.snd.comp (Primrec.unpair.comp Primrec.list_length))).to_comp
+  have hu_comp : Computable₂ konigTreeProto.update :=
+    (Primrec.list_append.comp Primrec.fst
+      (Primrec.list_cons.comp Primrec.snd (Primrec.const []))).to_comp
+  refine ⟨List Bool, inferInstance, konigTreeProto, stop, konigTreeReadout,
+    hq_comp, hu_comp, hstop_comp, computable_konigTreeReadout, ?_⟩
+  intro k
+  let m₀ := (findM k).get (hfindM_dom k)
+  have hm₀_mem : m₀ ∈ findM k := Part.get_mem (hfindM_dom k)
+  have hm₀_set : settles k m₀ = true := (Part.mem_some_iff.mp (Nat.rfind_spec hm₀_mem)).symm
+  let hist := (run konigTreeProto (treeFaceSystem T) (stop k)).1
+  have hlen : hist.length = levelCap m₀ := konigTreeProto_run_length T (stop k)
+  have hhist_eq : ∀ c m, levelCap m ≤ hist.length → histAllMatch c k m hist = allMatch c (k, m) := by
+    intro c m hcap
+    have hall_eq : ∀ n ≤ 2 ^ m,
+        allLt (fun (p : (ℕ × ℕ) × List Bool) i =>
+          !(p.2[Nat.pair p.1.2 i]?.getD false) ||
+            (bif c then decide ((i / 2 ^ p.1.1) % 2 = 1) else !decide ((i / 2 ^ p.1.1) % 2 = 1)))
+          ((k, m), hist) n =
+        allLt (fun p i => !T (natToBits p.2 i) ||
+          (bif c then decide ((i / 2 ^ p.1) % 2 = 1) else !decide ((i / 2 ^ p.1) % 2 = 1)))
+          (k, m) n := by
+      intro n hn
+      induction n with
+      | zero => rfl
+      | succ n ih =>
+        simp only [allLt, ih (Nat.le_of_succ_le hn)]
+        have hi_lt : n < 2 ^ m := Nat.lt_of_succ_le hn
+        have hstop_eq : stop k = levelCap m₀ := rfl
+        have hpair_lt : Nat.pair m n < stop k := by
+          have h1 : Nat.pair m n < (m + n + 1) ^ 2 := nat_pair_lt_sq m n
+          have h2 : (m + n + 1) ^ 2 ≤ levelCap m := by
+            simp only [levelCap]
+            exact Nat.pow_le_pow_left (by omega) 2
+          omega
+        have hget := konigTreeProto_run_getElem?_lt T hpair_lt
+        simp only [Nat.unpair_pair] at hget
+        exact congrArg (allLt _ _ n && ·) (by
+          show (!(hist[Nat.pair m n]?.getD false) || _) = (!T (natToBits m n) || _)
+          rw [hget]
+          rfl)
+    exact hall_eq (2 ^ m) le_rfl
+  -- Show `m₀` satisfies `settled` and lies in `List.range (hist.length + 1)`
+  let settled (m : ℕ) : Bool :=
+    decide (k < m) && decide ((m + 2 ^ m + 1) ^ 2 ≤ hist.length) &&
+      (histAllMatch false k m hist || histAllMatch true k m hist)
+  have hm₀_le : m₀ ≤ hist.length := by
+    rw [hlen]; simp only [levelCap]
+    calc m₀ ≤ m₀ + 2 ^ m₀ + 1 := Nat.le_trans (Nat.le_add_right m₀ (2 ^ m₀)) (Nat.le_succ _)
+      _ ≤ (m₀ + 2 ^ m₀ + 1) ^ 2 := Nat.le_self_pow (by decide) _
+  have hm₀_mem_range : m₀ ∈ List.range (hist.length + 1) :=
+    List.mem_range.mpr (Nat.lt_succ_of_le hm₀_le)
+  have hm₀_settled : settled m₀ = true := by
+    have hcap_le : levelCap m₀ ≤ hist.length := by rw [hlen]
+    simp only [settled, hhist_eq false m₀ hcap_le, hhist_eq true m₀ hcap_le]
+    have hkm : k < m₀ := by
+      simp only [settles, Bool.and_eq_true, decide_eq_true_eq] at hm₀_set
+      exact hm₀_set.1
+    have hor : (allMatch false (k, m₀) || allMatch true (k, m₀)) = true := by
+      simp only [settles, Bool.and_eq_true] at hm₀_set
+      exact hm₀_set.2
+    simp [hkm, show (m₀ + 2 ^ m₀ + 1) ^ 2 ≤ hist.length from hcap_le, hor]
+  have hfind_some : ∃ m, (List.range (hist.length + 1)).find? settled = some m := by
+    cases h : (List.range (hist.length + 1)).find? settled with
+    | none =>
+      have := List.find?_eq_none.mp h m₀ hm₀_mem_range
+      rw [hm₀_settled] at this
+      exact False.elim (this rfl)
+    | some m => exact ⟨m, rfl⟩
+  rcases hfind_some with ⟨m, hm_find⟩
+  have hm_settled : settled m = true := List.find?_some hm_find
+  simp only [konigTreeReadout]
+  change (match (List.range (hist.length + 1)).find? settled with
+    | none => false
+    | some m => histAllMatch true k m hist) = b k
+  rw [hm_find]
+  dsimp only
+  simp only [settled, Bool.and_eq_true, decide_eq_true_eq] at hm_settled
+  have hcap_m : levelCap m ≤ hist.length := hm_settled.1.2
+  rw [hhist_eq true m hcap_m]
+  have hm_set : settles k m = true := by
+    simp only [settles, Bool.and_eq_true, decide_eq_true_eq]
+    have h2 := hm_settled.2
+    rw [hhist_eq false m hcap_m, hhist_eq true m hcap_m] at h2
+    exact ⟨hm_settled.1.1, h2⟩
+  exact hsettled_val k m hm_set
+
+/-- **Negative Protocol-Level Impossibility (`baireTree`):**
+No computable adaptive `treeQueryFace ℕ` protocol interacting with `treeFaceSystem baireTree`
+reconstructs its unique infinite branch. -/
+theorem baireTree_not_treeFaceReconstructs {b : ℕ → ℕ} (hb : IsBranch baireTree b) :
+    ¬ TreeFaceReconstructs baireTree b := fun hrec =>
+  baireTree_unique_noncomputable_branch.2.2.2 b hb
+    (computable_of_treeFaceReconstructs primrec_baireTree.to_comp hrec)
+
+/-- **Negative Protocol-Level Impossibility (`kleeneTree`):**
+No computable adaptive `treeQueryFace Bool` protocol interacting with `treeFaceSystem kleeneTree`
+reconstructs its unique leftmost infinite branch. -/
+theorem kleeneTree_not_treeFaceReconstructs {b : ℕ → Bool} (hb : IsLeftmostBranch kleeneTree b) :
+    ¬ TreeFaceReconstructs kleeneTree b := fun hrec =>
+  kleeneTree_unique_leftmost_noncomputable.2.2.2 b hb
+    (computable_of_treeFaceReconstructs primrec_kleeneTree.to_comp hrec)
 
 end ComputableTrees
 
@@ -1371,6 +1843,348 @@ private theorem half_in_depol_phase : 1 - happyCritical < (1 / 2 : ℝ) ∧ (1 /
   have hpos : 0 < happyCritical := happyRG_critical_point.1.1
   constructor <;> nlinarith
 
+/-! ### Exact Operational Face-Transcript Error & Uniform Choi Entrywise Error -/
+
+/-- Uniform entrywise Choi error `max_{p, q} ‖(choiState Φ₁ - choiState Φ₂) p q‖` between two
+qubit channels. -/
+noncomputable abbrev choiMaxErr
+    {Φ₁ Φ₂ : Matrix Bool Bool ℂ →ₗ[ℂ] Matrix Bool Bool ℂ}
+    (h₁ : IsChannel Φ₁) (h₂ : IsChannel Φ₂) : ℝ :=
+  Finset.sup' Finset.univ Finset.univ_nonempty
+    fun p : (Bool × Bool) × (Bool × Bool) =>
+      ‖((choiState Φ₁ h₁).val - (choiState Φ₂ h₂).val) p.1 p.2‖
+
+private theorem conjMap_cliffordK_unitMat_ff :
+    ∀ j j' : Bool, conjMap cliffordK (unitMat false false) j j' =
+      if j = false ∧ j' = false then (1 / 2 : ℂ)
+      else if j = true ∧ j' = true then (1 / 2 : ℂ)
+      else if j = false ∧ j' = true then -(Complex.I / 2)
+      else Complex.I / 2 := by
+  have hsq : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
+    have h2 : ((Real.sqrt 2 : ℝ) : ℂ) * ((Real.sqrt 2 : ℝ) : ℂ) = 2 := by
+      exact_mod_cast Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+    rw [← mul_inv, h2]
+  have hsq2 : (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) ^ 2 = (2 : ℂ)⁻¹ := by rw [sq, hsq]
+  intro j j'
+  simp only [conjMap_apply, Matrix.mul_apply, Matrix.conjTranspose_apply, Fintype.sum_bool,
+    cliffordK, cliffordKGI, giToC, unitMat, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
+  cases j <;> cases j' <;> simp <;> ring_nf <;> rw [hsq2] <;> (try rw [Complex.I_sq]) <;> ring
+
+private theorem trace_conjMap_cliffordK_ff_mul_self :
+    (conjMap cliffordK (unitMat false false) * conjMap cliffordK (unitMat false false)).trace = 1 := by
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Fintype.sum_bool,
+    conjMap_cliffordK_unitMat_ff]
+  simp only [Bool.false_eq_true, Bool.true_eq_false, true_and, and_false, false_and, ↓reduceIte]
+  ring_nf
+  rw [Complex.I_sq]
+  norm_num
+
+private theorem trace_unitMat_ff_mul_conjMap_cliffordK_ff :
+    (unitMat false false * conjMap cliffordK (unitMat false false)).trace = 1 / 2 := by
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Fintype.sum_bool,
+    conjMap_cliffordK_unitMat_ff]
+  simp [unitMat]
+
+private theorem trace_depol_ff_mul_conjMap_cliffordK_ff :
+    (depolChannel Bool (unitMat false false) * conjMap cliffordK (unitMat false false)).trace = 1 / 2 := by
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Fintype.sum_bool,
+    conjMap_cliffordK_unitMat_ff]
+  simp only [depolChannel, traceSupplement_apply, unitMat, Density.uniform, Matrix.smul_apply,
+    Matrix.one_apply, smul_eq_mul, Matrix.trace, Matrix.diag_apply, Fintype.sum_bool]
+  norm_num
+
+private theorem trace_conjMap_cliffordK_ff_mul_unitMat_ff :
+    (conjMap cliffordK (unitMat false false) * unitMat false false).trace = 1 / 2 := by
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Fintype.sum_bool,
+    conjMap_cliffordK_unitMat_ff]
+  simp [unitMat]
+
+private theorem trace_unitMat_ff_mul_self :
+    (unitMat false false * unitMat false false).trace = 1 := by
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Fintype.sum_bool, unitMat]
+  norm_num
+
+private theorem trace_depol_ff_mul_unitMat_ff :
+    (depolChannel Bool (unitMat false false) * unitMat false false).trace = 1 / 2 := by
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Fintype.sum_bool,
+    depolChannel, traceSupplement_apply, unitMat, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
+  norm_num
+
+/-- **Exact Discriminating Face-Transcript Error (Coherent Phase `p = 1/10`):**
+On `qubitStateFace` with input `ρ₀ = |0⟩⟨0|` and discriminating observable `O_K = conjMap cliffordK ρ₀`,
+the second simplex weight `b = happyRG^[L] (1/10)` cancels identically, leaving exact face-transcript
+error `(1 - happyRG^[L] (9/10)) / 2` for every depth `L : ℕ`. -/
+theorem happy_coherent_transcript_err_eq (L : ℕ) :
+    let ρ₀ : Matrix Bool Bool ℂ := unitMat false false
+    let O_K : Matrix Bool Bool ℂ := conjMap cliffordK ρ₀
+    ‖((iidHappyTreeChannel (1 / 10) L ρ₀ - conjMap cliffordK ρ₀) * O_K).trace‖ =
+      (1 - happyRG^[L] (9 / 10)) / 2 := by
+  intro ρ₀ O_K
+  rw [iidHappyTreeChannel_eq_simplexChan (1 / 10) L]
+  have h9 : (1 : ℝ) - 1 / 10 = 9 / 10 := by norm_num
+  rw [h9]
+  set a := happyRG^[L] (9 / 10)
+  set b := happyRG^[L] (1 / 10)
+  have htr : ((simplexChan a b ρ₀ - conjMap cliffordK ρ₀) * O_K).trace =
+      (((a - 1) / 2 : ℝ) : ℂ) := by
+    have hconj1 : conjMap (1 : Matrix Bool Bool ℂ) ρ₀ = ρ₀ := by
+      simp [conjMap_apply]
+    simp only [simplexChan, LinearMap.add_apply, LinearMap.smul_apply, hconj1,
+      Matrix.sub_mul, Matrix.add_mul, Matrix.smul_mul, Matrix.trace_sub, Matrix.trace_add,
+      Matrix.trace_smul, smul_eq_mul, O_K, ρ₀, trace_conjMap_cliffordK_ff_mul_self,
+      trace_unitMat_ff_mul_conjMap_cliffordK_ff, trace_depol_ff_mul_conjMap_cliffordK_ff]
+    push_cast
+    ring
+  rw [htr, Complex.norm_real, Real.norm_eq_abs]
+  have hle : a ≤ 1 := (happyRG_iter_coh_bounds L).2.1
+  rw [abs_of_nonpos (by linarith)]
+  ring
+
+/-- **Exact Discriminating Face-Transcript Error (Depolarizing Phase `p = 1/2`):**
+On `qubitStateFace` with input `ρ₀ = |0⟩⟨0|` and discriminating observable `O_Z = |0⟩⟨0|`, the
+face-transcript error against `depolChannel Bool` is identically `happyRG^[L] (1/2) / 2` for every
+depth `L : ℕ`. -/
+theorem happy_depol_transcript_err_eq (L : ℕ) :
+    let ρ₀ : Matrix Bool Bool ℂ := unitMat false false
+    ‖((iidHappyTreeChannel (1 / 2) L ρ₀ - depolChannel Bool ρ₀) * ρ₀).trace‖ =
+      happyRG^[L] (1 / 2) / 2 := by
+  intro ρ₀
+  rw [iidHappyTreeChannel_eq_simplexChan (1 / 2) L]
+  have h12 : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
+  rw [h12]
+  set a := happyRG^[L] (1 / 2)
+  have htr : ((simplexChan a a ρ₀ - depolChannel Bool ρ₀) * ρ₀).trace =
+      (((a / 2 : ℝ)) : ℂ) := by
+    have hconj1 : conjMap (1 : Matrix Bool Bool ℂ) ρ₀ = ρ₀ := by
+      simp [conjMap_apply]
+    simp only [simplexChan, LinearMap.add_apply, LinearMap.smul_apply, hconj1,
+      Matrix.sub_mul, Matrix.add_mul, Matrix.smul_mul, Matrix.trace_sub, Matrix.trace_add,
+      Matrix.trace_smul, smul_eq_mul, ρ₀, trace_conjMap_cliffordK_ff_mul_unitMat_ff,
+      trace_unitMat_ff_mul_self, trace_depol_ff_mul_unitMat_ff]
+    push_cast
+    ring
+  rw [htr, Complex.norm_real, Real.norm_eq_abs]
+  have hge : 0 ≤ a := (happyRG_iter_depol_bounds L).1
+  rw [abs_of_nonneg (by linarith)]
+
+private theorem norm_choiState_conjMap_one_le (p q : Bool × Bool) :
+    ‖(choiState (conjMap (1 : Matrix Bool Bool ℂ))
+        (isChannel_conjMap_of_isometry 1 (by simp))).val p q‖ ≤ 1 / 2 := by
+  rcases p with ⟨i, j⟩; rcases q with ⟨i', j'⟩
+  rw [choiState_apply]
+  have hcard : (Fintype.card Bool : ℂ) = 2 := by simp
+  rw [hcard, conjMap_apply, Matrix.one_mul, Matrix.conjTranspose_one, Matrix.mul_one]
+  simp only [unitMat, Matrix.of_apply]
+  split_ifs <;> norm_num
+
+private theorem norm_choiState_depol_le (p q : Bool × Bool) :
+    ‖(choiState (depolChannel Bool) (isChannel_depolChannel Bool)).val p q‖ ≤ 1 / 4 := by
+  rw [choiState_depolChannel]
+  simp only [Density.uniform, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
+  split_ifs <;> norm_num
+
+private theorem norm_choiState_conjMap_cliffordK_le (p q : Bool × Bool) :
+    ‖(choiState (conjMap cliffordK)
+        (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary)).val p q‖ ≤ 1 / 4 := by
+  rcases p with ⟨i, j⟩; rcases q with ⟨i', j'⟩
+  rw [choiState_apply]
+  have hcard : (Fintype.card Bool : ℂ) = 2 := by simp
+  rw [hcard]
+  have hsq : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
+    have h2 : ((Real.sqrt 2 : ℝ) : ℂ) * ((Real.sqrt 2 : ℝ) : ℂ) = 2 := by
+      exact_mod_cast Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+    rw [← mul_inv, h2]
+  have hnorm_K : ∀ a b : Bool, ‖cliffordK a b‖ = (Real.sqrt 2)⁻¹ := fun a b => by
+    simp only [cliffordK, cliffordKGI, giToC, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
+    cases a <;> cases b <;>
+      simp [Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg 2)]
+  have hentry : conjMap cliffordK (unitMat i i') j j' =
+      cliffordK j i * star (cliffordK j' i') := by
+    simp only [conjMap_apply, Matrix.mul_apply, Matrix.conjTranspose_apply, Fintype.sum_bool, unitMat]
+    cases i <;> cases i' <;> simp
+  rw [hentry, norm_mul, norm_mul, norm_star, hnorm_K j i, hnorm_K j' i']
+  have hsqrt2 : (Real.sqrt 2)⁻¹ * (Real.sqrt 2)⁻¹ = 1 / 2 := by
+    rw [← mul_inv, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2), one_div]
+  rw [hsqrt2]
+  norm_num
+
+/-- **Two-Sided Uniform Choi Error Sandwich (Coherent Phase `p = 1/10`):**
+`(1 - happyRG^[L] (9/10)) / 4 ≤ choiMaxErr (iidHappyTreeChannel (1/10) L) (conjMap cliffordK) ≤ 1 - happyRG^[L] (9/10)`. -/
+theorem happy_coherent_choiMaxErr_bounds (L : ℕ) :
+    (1 - happyRG^[L] (9 / 10)) / 4 ≤
+      choiMaxErr (isChannel_iidHappyTreeChannel (1 / 10) (by norm_num) (by norm_num) L)
+        (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary) ∧
+    choiMaxErr (isChannel_iidHappyTreeChannel (1 / 10) (by norm_num) (by norm_num) L)
+        (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary) ≤
+      1 - happyRG^[L] (9 / 10) := by
+  have h9 : (1 : ℝ) - 1 / 10 = 9 / 10 := by norm_num
+  have hsimp := happyRG_iter_in_simplex (1 / 10) (by norm_num) (by norm_num) L
+  rw [h9] at hsimp
+  set a := happyRG^[L] (9 / 10)
+  set b := happyRG^[L] (1 / 10)
+  have ha0 : 0 ≤ a := hsimp.1
+  have hb0 : 0 ≤ b := hsimp.2.1
+  have hab : a + b ≤ 1 := hsimp.2.2
+  have hdiff : ∀ p q : Bool × Bool,
+      ((choiState (iidHappyTreeChannel (1 / 10) L)
+          (isChannel_iidHappyTreeChannel (1 / 10) (by norm_num) (by norm_num) L)).val -
+        (choiState (conjMap cliffordK)
+          (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary)).val) p q =
+      (b : ℂ) * ((choiState (conjMap (1 : Matrix Bool Bool ℂ))
+          (isChannel_conjMap_of_isometry 1 (by simp))).val p q -
+        (choiState (conjMap cliffordK)
+          (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary)).val p q) +
+      ((1 - a - b : ℝ) : ℂ) * ((choiState (depolChannel Bool)
+          (isChannel_depolChannel Bool)).val p q -
+        (choiState (conjMap cliffordK)
+          (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary)).val p q) := by
+    rintro ⟨i, j⟩ ⟨i', j'⟩
+    simp only [Matrix.sub_apply, choiState_apply, iidHappyTreeChannel_eq_simplexChan, h9,
+      simplexChan, LinearMap.add_apply, LinearMap.smul_apply, Matrix.add_apply, Matrix.smul_apply,
+      smul_eq_mul]
+    push_cast
+    ring
+  constructor
+  · -- Lower bound from entry `((false, false), (false, true))`
+    have hle_sup := Finset.le_sup'
+      (f := fun p : (Bool × Bool) × (Bool × Bool) =>
+        ‖((choiState (iidHappyTreeChannel (1 / 10) L)
+            (isChannel_iidHappyTreeChannel (1 / 10) (by norm_num) (by norm_num) L)).val -
+          (choiState (conjMap cliffordK)
+            (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary)).val) p.1 p.2‖)
+      (Finset.mem_univ ((false, false), (false, true)))
+    have hent : ‖((choiState (iidHappyTreeChannel (1 / 10) L)
+          (isChannel_iidHappyTreeChannel (1 / 10) (by norm_num) (by norm_num) L)).val -
+        (choiState (conjMap cliffordK)
+          (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary)).val)
+        (false, false) (false, true)‖ = (1 - a) / 4 := by
+      have hcard : (Fintype.card Bool : ℂ) = 2 := by simp
+      simp only [Matrix.sub_apply, choiState_apply, iidHappyTreeChannel_eq_simplexChan, h9,
+        simplexChan, LinearMap.add_apply, LinearMap.smul_apply, Matrix.add_apply, Matrix.smul_apply,
+        smul_eq_mul, hcard, conjMap_cliffordK_unitMat_ff]
+      have h1 : conjMap (1 : Matrix Bool Bool ℂ) (unitMat false false) false true = 0 := by
+        simp [conjMap_apply, unitMat]
+      have hdep : depolChannel Bool (unitMat false false) false true = 0 := by
+        simp [depolChannel, traceSupplement_apply, Density.uniform]
+      rw [h1, hdep]
+      simp only [Bool.false_eq_true, Bool.true_eq_false, true_and, and_false, false_and, ↓reduceIte]
+      have heq : (2 : ℂ)⁻¹ * ((a : ℂ) * -(Complex.I / 2) + (b : ℂ) * 0 + ((1 - a - b : ℝ) : ℂ) * 0) -
+          (2 : ℂ)⁻¹ * -(Complex.I / 2) = (((1 - a) / 4 : ℝ) : ℂ) * Complex.I := by
+        push_cast; ring
+      rw [heq, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
+        Real.norm_of_nonneg (by linarith)]
+    linarith
+  · -- Upper bound by triangle inequality on each entry
+    refine Finset.sup'_le _ _ fun p _ => ?_
+    rw [hdiff p.1 p.2]
+    let x := (choiState (conjMap (1 : Matrix Bool Bool ℂ))
+          (isChannel_conjMap_of_isometry 1 (by simp))).val p.1 p.2 -
+        (choiState (conjMap cliffordK)
+          (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary)).val p.1 p.2
+    let y := (choiState (depolChannel Bool) (isChannel_depolChannel Bool)).val p.1 p.2 -
+        (choiState (conjMap cliffordK)
+          (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary)).val p.1 p.2
+    have h1 : ‖x‖ ≤ 1 := by
+      calc ‖x‖ ≤ ‖_‖ + ‖_‖ := norm_sub_le _ _
+        _ ≤ 1 / 2 + 1 / 4 := add_le_add (norm_choiState_conjMap_one_le _ _)
+            (norm_choiState_conjMap_cliffordK_le _ _)
+        _ ≤ 1 := by norm_num
+    have h2 : ‖y‖ ≤ 1 := by
+      calc ‖y‖ ≤ ‖_‖ + ‖_‖ := norm_sub_le _ _
+        _ ≤ 1 / 4 + 1 / 4 := add_le_add (norm_choiState_depol_le _ _)
+            (norm_choiState_conjMap_cliffordK_le _ _)
+        _ ≤ 1 := by norm_num
+    calc ‖(b : ℂ) * x + ((1 - a - b : ℝ) : ℂ) * y‖
+        ≤ ‖(b : ℂ) * x‖ + ‖((1 - a - b : ℝ) : ℂ) * y‖ := norm_add_le _ _
+      _ = b * ‖x‖ + (1 - a - b) * ‖y‖ := by
+          rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real,
+            Real.norm_of_nonneg hb0, Real.norm_of_nonneg (by linarith)]
+      _ ≤ b * 1 + (1 - a - b) * 1 := by nlinarith
+      _ = 1 - a := by ring
+
+/-- **Two-Sided Uniform Choi Error Sandwich (Depolarizing Phase `p = 1/2`):**
+`happyRG^[L] (1/2) / 4 ≤ choiMaxErr (iidHappyTreeChannel (1/2) L) (depolChannel Bool) ≤ (5/4) * happyRG^[L] (1/2)`. -/
+theorem happy_depol_choiMaxErr_bounds (L : ℕ) :
+    happyRG^[L] (1 / 2) / 4 ≤
+      choiMaxErr (isChannel_iidHappyTreeChannel (1 / 2) (by norm_num) (by norm_num) L)
+        (isChannel_depolChannel Bool) ∧
+    choiMaxErr (isChannel_iidHappyTreeChannel (1 / 2) (by norm_num) (by norm_num) L)
+        (isChannel_depolChannel Bool) ≤
+      (5 / 4 : ℝ) * happyRG^[L] (1 / 2) := by
+  have h12 : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
+  set a := happyRG^[L] (1 / 2)
+  have ha0 : 0 ≤ a := (happyRG_iter_depol_bounds L).1
+  have hdiff : ∀ p q : Bool × Bool,
+      ((choiState (iidHappyTreeChannel (1 / 2) L)
+          (isChannel_iidHappyTreeChannel (1 / 2) (by norm_num) (by norm_num) L)).val -
+        (choiState (depolChannel Bool) (isChannel_depolChannel Bool)).val) p q =
+      (a : ℂ) * ((choiState (conjMap cliffordK)
+          (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary)).val p q -
+        (choiState (depolChannel Bool) (isChannel_depolChannel Bool)).val p q) +
+      (a : ℂ) * ((choiState (conjMap (1 : Matrix Bool Bool ℂ))
+          (isChannel_conjMap_of_isometry 1 (by simp))).val p q -
+        (choiState (depolChannel Bool) (isChannel_depolChannel Bool)).val p q) := by
+    rintro ⟨i, j⟩ ⟨i', j'⟩
+    simp only [Matrix.sub_apply, choiState_apply, iidHappyTreeChannel_eq_simplexChan, h12,
+      simplexChan, LinearMap.add_apply, LinearMap.smul_apply, Matrix.add_apply, Matrix.smul_apply,
+      smul_eq_mul]
+    push_cast
+    ring
+  constructor
+  · -- Lower bound from entry `((false, false), (false, false))`
+    have hle_sup := Finset.le_sup'
+      (f := fun p : (Bool × Bool) × (Bool × Bool) =>
+        ‖((choiState (iidHappyTreeChannel (1 / 2) L)
+            (isChannel_iidHappyTreeChannel (1 / 2) (by norm_num) (by norm_num) L)).val -
+          (choiState (depolChannel Bool) (isChannel_depolChannel Bool)).val) p.1 p.2‖)
+      (Finset.mem_univ ((false, false), (false, false)))
+    have hent : ‖((choiState (iidHappyTreeChannel (1 / 2) L)
+          (isChannel_iidHappyTreeChannel (1 / 2) (by norm_num) (by norm_num) L)).val -
+        (choiState (depolChannel Bool) (isChannel_depolChannel Bool)).val)
+        (false, false) (false, false)‖ = a / 4 := by
+      have hcard : (Fintype.card Bool : ℂ) = 2 := by simp
+      simp only [Matrix.sub_apply, choiState_apply, iidHappyTreeChannel_eq_simplexChan, h12,
+        simplexChan, LinearMap.add_apply, LinearMap.smul_apply, Matrix.add_apply, Matrix.smul_apply,
+        smul_eq_mul, hcard, conjMap_cliffordK_unitMat_ff]
+      have h1 : conjMap (1 : Matrix Bool Bool ℂ) (unitMat false false) false false = 1 := by
+        simp [conjMap_apply, unitMat]
+      have hdep : depolChannel Bool (unitMat false false) false false = (2 : ℂ)⁻¹ := by
+        simp [depolChannel, traceSupplement_apply, Density.uniform, Matrix.trace, Matrix.diag,
+          unitMat]
+      rw [h1, hdep]
+      simp only [true_and, ↓reduceIte]
+      have heq : (2 : ℂ)⁻¹ * ((a : ℂ) * (1 / 2) + (a : ℂ) * 1 +
+          ((1 - a - a : ℝ) : ℂ) * (2 : ℂ)⁻¹) - (2 : ℂ)⁻¹ * (2 : ℂ)⁻¹ =
+          ((a / 4 : ℝ) : ℂ) := by
+        push_cast; ring
+      rw [heq, Complex.norm_real, Real.norm_of_nonneg (by linarith)]
+    linarith
+  · -- Upper bound by triangle inequality on each entry
+    refine Finset.sup'_le _ _ fun p _ => ?_
+    rw [hdiff p.1 p.2]
+    let x := (choiState (conjMap cliffordK)
+          (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary)).val p.1 p.2 -
+        (choiState (depolChannel Bool) (isChannel_depolChannel Bool)).val p.1 p.2
+    let y := (choiState (conjMap (1 : Matrix Bool Bool ℂ))
+          (isChannel_conjMap_of_isometry 1 (by simp))).val p.1 p.2 -
+        (choiState (depolChannel Bool) (isChannel_depolChannel Bool)).val p.1 p.2
+    have h1 : ‖x‖ ≤ 1 / 2 := by
+      calc ‖x‖ ≤ ‖_‖ + ‖_‖ := norm_sub_le _ _
+        _ ≤ 1 / 4 + 1 / 4 := add_le_add (norm_choiState_conjMap_cliffordK_le _ _)
+            (norm_choiState_depol_le _ _)
+        _ = 1 / 2 := by norm_num
+    have h2 : ‖y‖ ≤ 3 / 4 := by
+      calc ‖y‖ ≤ ‖_‖ + ‖_‖ := norm_sub_le _ _
+        _ ≤ 1 / 2 + 1 / 4 := add_le_add (norm_choiState_conjMap_one_le _ _)
+            (norm_choiState_depol_le _ _)
+        _ = 3 / 4 := by norm_num
+    calc ‖(a : ℂ) * x + (a : ℂ) * y‖
+        ≤ ‖(a : ℂ) * x‖ + ‖(a : ℂ) * y‖ := norm_add_le _ _
+      _ = a * ‖x‖ + a * ‖y‖ := by
+          rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_of_nonneg ha0]
+      _ ≤ a * (1 / 2) + a * (3 / 4) := by nlinarith
+      _ = (5 / 4 : ℝ) * a := by ring
+
 /-- **Quadrant I (`Δ_info = 0`, `Δ_comp = 0`):**
 In the coherent HaPPY phase (`p = 1/10`), `iidHappyTreeChannel (1/10) n` converges to the
 lossless unitary channel `conjMap cliffordK` with an explicit computable convergence modulus. -/
@@ -1502,6 +2316,126 @@ theorem quadrant4_happy_depolarizing_noncomputable :
       exact_mod_cast this
     exact one_div_le_one_div_of_le hgpos (by linarith)
   linarith
+
+/-- Transfer of the computable `4 * m` modulus directly to both the discriminating face-transcript
+error and the uniform Choi entrywise error in Quadrant I (`p = 1/10`, `L = n`). -/
+theorem quadrant1_operational_and_choi_modulus (m n : ℕ) (hmn : 4 * m ≤ n) :
+    ‖((iidHappyTreeChannel (1 / 10) n (unitMat false false) -
+        conjMap cliffordK (unitMat false false)) *
+      conjMap cliffordK (unitMat false false)).trace‖ < 1 / ((m : ℝ) + 1) ∧
+    choiMaxErr (isChannel_iidHappyTreeChannel (1 / 10) (by norm_num) (by norm_num) n)
+      (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary) < 1 / ((m : ℝ) + 1) := by
+  have hsc : 1 - happyRG^[n] (9 / 10) < 1 / ((m : ℝ) + 1) :=
+    lt_of_le_of_lt (happyRG_iter_coh_bounds n).2.2.2 (pow_three_quarters_lt m n hmn)
+  have hnn : 0 ≤ 1 - happyRG^[n] (9 / 10) := by linarith [(happyRG_iter_coh_bounds n).2.1]
+  refine ⟨?_, lt_of_le_of_lt (happy_coherent_choiMaxErr_bounds n).2 hsc⟩
+  rw [happy_coherent_transcript_err_eq n]
+  linarith
+
+/-- Non-existence of any computable convergence modulus for BOTH the discriminating face-transcript
+error AND the uniform Choi entrywise error in Quadrant II (`p = 1/10`, `L = haltingDepth n`). -/
+theorem quadrant2_no_operational_or_choi_modulus :
+    ¬ (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n →
+          ‖((iidHappyTreeChannel (1 / 10) (haltingDepth n) (unitMat false false) -
+              conjMap cliffordK (unitMat false false)) *
+            conjMap cliffordK (unitMat false false)).trace‖ < 1 / ((m : ℝ) + 1)) ∧
+    ¬ (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n →
+          choiMaxErr
+            (isChannel_iidHappyTreeChannel (1 / 10) (by norm_num) (by norm_num) (haltingDepth n))
+            (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary) < 1 / ((m : ℝ) + 1)) := by
+  constructor
+  · rintro ⟨M, hM, hmod⟩
+    apply quadrant2_happy_coherent_noncomputable.2.2.2
+    refine ⟨fun m => M (2 * m + 1), hM.comp
+      (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id)).to_comp, fun m n hmn => ?_⟩
+    have h := hmod (2 * m + 1) n hmn
+    rw [happy_coherent_transcript_err_eq] at h
+    have hpos : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+    have h2 : (2 : ℝ) * (1 / ((2 * m + 1 : ℕ) + 1 : ℝ)) = 1 / ((m : ℝ) + 1) := by
+      push_cast; field_simp; ring
+    linarith
+  · rintro ⟨M, hM, hmod⟩
+    apply quadrant2_happy_coherent_noncomputable.2.2.2
+    refine ⟨fun m => M (4 * m + 3), hM.comp
+      ((Primrec.nat_add.comp (Primrec.nat_mul.comp (Primrec.const 4) Primrec.id)
+        (Primrec.const 3))).to_comp, fun m n hmn => ?_⟩
+    have h := lt_of_le_of_lt (happy_coherent_choiMaxErr_bounds (haltingDepth n)).1 (hmod (4 * m + 3) n hmn)
+    have hpos : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+    have h4 : (4 : ℝ) * (1 / ((4 * m + 3 : ℕ) + 1 : ℝ)) = 1 / ((m : ℝ) + 1) := by
+      push_cast; field_simp; ring
+    linarith
+
+/-- Transfer of the computable `2 * m` modulus directly to both the discriminating face-transcript
+error and the uniform Choi entrywise error in Quadrant III (`p = 1/2`, `L = n`). -/
+theorem quadrant3_operational_and_choi_modulus (m n : ℕ) (hmn : 2 * m ≤ n) :
+    ‖((iidHappyTreeChannel (1 / 2) n (unitMat false false) -
+        depolChannel Bool (unitMat false false)) *
+      unitMat false false).trace‖ < 1 / ((m : ℝ) + 1) ∧
+    choiMaxErr (isChannel_iidHappyTreeChannel (1 / 2) (by norm_num) (by norm_num) n)
+      (isChannel_depolChannel Bool) < 1 / ((m : ℝ) + 1) := by
+  have hsc : happyRG^[n] (1 / 2) ≤ (5 / 8 : ℝ) ^ n * (1 / 2) := (happyRG_iter_depol_bounds n).2.2.2
+  have hpow : (5 / 8 : ℝ) ^ n ≤ (5 / 8 : ℝ) ^ (2 * m) :=
+    pow_le_pow_of_le_one (by norm_num) (by norm_num) hmn
+  have hbernoulli : ((m : ℝ) + 1) ≤ (8 / 5 : ℝ) ^ (2 * m) := by
+    rw [pow_mul]
+    have hstep : (2 : ℝ) ≤ (8 / 5 : ℝ) ^ 2 := by norm_num
+    have hpow2 : (2 : ℝ) ^ m ≤ ((8 / 5 : ℝ) ^ 2) ^ m := pow_le_pow_left₀ (by norm_num) hstep m
+    linarith [nat_add_one_le_two_pow m]
+  have hinv : (5 / 8 : ℝ) ^ (2 * m) = ((8 / 5 : ℝ) ^ (2 * m))⁻¹ := by
+    rw [← inv_pow]; norm_num
+  have hpos1 : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+  have hpos2 : (0 : ℝ) < (8 / 5 : ℝ) ^ (2 * m) := by positivity
+  have hle_inv : (5 / 8 : ℝ) ^ (2 * m) ≤ ((m : ℝ) + 1)⁻¹ := by
+    rw [hinv]; exact (inv_le_inv₀ hpos2 hpos1).mpr hbernoulli
+  have hpos_inv : (0 : ℝ) < ((m : ℝ) + 1)⁻¹ := inv_pos.mpr hpos1
+  have h54 : (5 / 4 : ℝ) * happyRG^[n] (1 / 2) < 1 / ((m : ℝ) + 1) := by
+    calc (5 / 4 : ℝ) * happyRG^[n] (1 / 2)
+        ≤ (5 / 4 : ℝ) * ((5 / 8 : ℝ) ^ n * (1 / 2)) := by nlinarith
+      _ ≤ (5 / 4 : ℝ) * ((5 / 8 : ℝ) ^ (2 * m) * (1 / 2)) := by nlinarith
+      _ ≤ (5 / 8 : ℝ) * ((m : ℝ) + 1)⁻¹ := by nlinarith
+      _ < 1 * ((m : ℝ) + 1)⁻¹ := by nlinarith
+      _ = 1 / ((m : ℝ) + 1) := by rw [one_mul, one_div]
+  refine ⟨?_, lt_of_le_of_lt (happy_depol_choiMaxErr_bounds n).2 h54⟩
+  rw [happy_depol_transcript_err_eq n]
+  have ha0 : 0 ≤ happyRG^[n] (1 / 2) := (happyRG_iter_depol_bounds n).1
+  linarith
+
+/-- Non-existence of any computable convergence modulus for BOTH the discriminating face-transcript
+error AND the uniform Choi entrywise error in Quadrant IV (`p = 1/2`, `L = haltingDepth n`). -/
+theorem quadrant4_no_operational_or_choi_modulus :
+    ¬ (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n →
+          ‖((iidHappyTreeChannel (1 / 2) (haltingDepth n) (unitMat false false) -
+              depolChannel Bool (unitMat false false)) *
+            unitMat false false).trace‖ < 1 / ((m : ℝ) + 1)) ∧
+    ¬ (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n →
+          choiMaxErr
+            (isChannel_iidHappyTreeChannel (1 / 2) (by norm_num) (by norm_num) (haltingDepth n))
+            (isChannel_depolChannel Bool) < 1 / ((m : ℝ) + 1)) := by
+  constructor
+  · rintro ⟨M, hM, hmod⟩
+    apply quadrant4_happy_depolarizing_noncomputable.2.2.2
+    refine ⟨fun m => M (2 * m + 1), hM.comp
+      (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id)).to_comp, fun m n hmn => ?_⟩
+    have h := hmod (2 * m + 1) n hmn
+    rw [happy_depol_transcript_err_eq] at h
+    have hpos : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+    have h2 : (2 : ℝ) * (1 / ((2 * m + 1 : ℕ) + 1 : ℝ)) = 1 / ((m : ℝ) + 1) := by
+      push_cast; field_simp; ring
+    linarith
+  · rintro ⟨M, hM, hmod⟩
+    apply quadrant4_happy_depolarizing_noncomputable.2.2.2
+    refine ⟨fun m => M (4 * m + 3), hM.comp
+      ((Primrec.nat_add.comp (Primrec.nat_mul.comp (Primrec.const 4) Primrec.id)
+        (Primrec.const 3))).to_comp, fun m n hmn => ?_⟩
+    have h := lt_of_le_of_lt (happy_depol_choiMaxErr_bounds (haltingDepth n)).1 (hmod (4 * m + 3) n hmn)
+    have hpos : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+    have h4 : (4 : ℝ) * (1 / ((4 * m + 3 : ℕ) + 1 : ℝ)) = 1 / ((m : ℝ) + 1) := by
+      push_cast; field_simp; ring
+    linarith
 
 end HappyFourQuadrants
 

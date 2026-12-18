@@ -437,42 +437,135 @@ theorem unified_petz_and_friedman_adjoint_recovery :
       hfib.2.2.2.2.2.2.2.1, hfib.2.2.2.2.2.2.2.2⟩
 
 theorem four_quadrant_horizon_and_pure_logical_petz :
+    let treeSysN : (List ℕ → Bool) → FaceSystem ⟨List ℕ, Bool⟩ :=
+      fun T => { State := Unit, init := (), step := fun _ w => ((), T w) }
+    let treeSysB : (List Bool → Bool) → FaceSystem ⟨List Bool, Bool⟩ :=
+      fun T => { State := Unit, init := (), step := fun _ w => ((), T w) }
+    let TreeReconstructsN : (List ℕ → Bool) → (ℕ → ℕ) → Prop := fun T b =>
+      ∃ (M : Type) (_ : Primcodable M) (P : Protocol ⟨List ℕ, Bool⟩ M)
+        (stop : ℕ → ℕ) (readout : ℕ → M → ℕ),
+        Computable P.query ∧ Computable₂ P.update ∧ Computable stop ∧ Computable₂ readout ∧
+        ∀ k : ℕ, readout k (run P (treeSysN T) (stop k)).1 = b k
+    let TreeReconstructsB : (List Bool → Bool) → (ℕ → Bool) → Prop := fun T b =>
+      ∃ (M : Type) (_ : Primcodable M) (P : Protocol ⟨List Bool, Bool⟩ M)
+        (stop : ℕ → ℕ) (readout : ℕ → M → Bool),
+        Computable P.query ∧ Computable₂ P.update ∧ Computable stop ∧ Computable₂ readout ∧
+        ∀ k : ℕ, readout k (run P (treeSysB T) (stop k)).1 = b k
+    let pi02 : Incomplete.PR → VExpr := fun r =>
+      all (ex (all (EqN (ev r [.bvar 2, .bvar 1, .bvar 0]) Incomplete.zero)))
+    let choiErr :
+        ∀ {Φ₁ Φ₂ : Matrix Bool Bool ℂ →ₗ[ℂ] Matrix Bool Bool ℂ},
+          IsChannel Φ₁ → IsChannel Φ₂ → ℝ :=
+      fun {Φ₁ Φ₂} h₁ h₂ =>
+        Finset.sup' Finset.univ Finset.univ_nonempty fun p : (Bool × Bool) × (Bool × Bool) =>
+          ‖((choiState Φ₁ h₁).val - (choiState Φ₂ h₂).val) p.1 p.2‖
+    (∀ T₁ T₂ : List ℕ → Bool, FullFaceEquiv (treeSysN T₁) (treeSysN T₂) ↔ T₁ = T₂) ∧
+    (∀ T₁ T₂ : List Bool → Bool, FullFaceEquiv (treeSysB T₁) (treeSysB T₂) ↔ T₁ = T₂) ∧
+    (∀ f : ℕ → ℕ, Nat.Primrec f ↔
+      ∃ c : Incomplete.PR, ∀ n : ℕ, c.eval (fun i => [n].getD i 0) = f n) ∧
+    (∀ r : Incomplete.PR, BProvable natEnv (pi02 r) →
+      ∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n : ℕ, r.eval (fun i => [m, M m, n].getD i 0) = 0) ∧
     (∃ T : List ℕ → Bool, Primrec T ∧
       (∀ w a, T (w ++ [a]) = true → T w = true) ∧
       (∃! b : ℕ → ℕ, ∀ n, T ((List.range n).map b) = true) ∧
-      (∀ b : ℕ → ℕ, (∀ n, T ((List.range n).map b) = true) → ¬ Computable b)) ∧
+      (∀ b : ℕ → ℕ, (∀ n, T ((List.range n).map b) = true) →
+        ¬ Computable b ∧ ¬ TreeReconstructsN T b) ∧
+      (∃ baireRelPR : Incomplete.PR,
+        (∀ b : ℕ → ℕ, (∀ n, T ((List.range n).map b) = true) ↔
+          ∀ e s : ℕ, baireRelPR.eval (fun i => [e, b e, s].getD i 0) = 0) ∧
+        BProvable clEnv (pi02 baireRelPR) ∧
+        ¬ BProvable natEnv (pi02 baireRelPR))) ∧
     (∃ T : List Bool → Bool, Primrec T ∧
       (∀ w a, T (w ++ [a]) = true → T w = true) ∧
       (∃! b : ℕ → Bool,
         (∀ n, T ((List.range n).map b) = true) ∧
         ∀ b', (∀ n, T ((List.range n).map b') = true) →
           b = b' ∨ ∃ k, (∀ i < k, b i = b' i) ∧ b k = false ∧ b' k = true) ∧
-      (∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) → ¬ Computable b)) ∧
+      (∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) →
+        ¬ Computable b ∧ ¬ TreeReconstructsB T b)) ∧
     (∀ T : List Bool → Bool, Computable T →
       (∀ w a, T (w ++ [a]) = true → T w = true) →
       ∀ b : ℕ → Bool, (∀ n, T ((List.range n).map b) = true) →
-        (∀ b', (∀ n, T ((List.range n).map b') = true) → b' = b) → Computable b) ∧
+        (∀ b', (∀ n, T ((List.range n).map b') = true) → b' = b) →
+        TreeReconstructsB T b ∧ Computable b) ∧
     (∃ L : ℕ → ℕ, Primrec L ∧
+      (∀ k : ℕ,
+        ‖((iidHappyTreeChannel (1 / 10) k (unitMat false false) -
+            conjMap cliffordK (unitMat false false)) *
+          conjMap cliffordK (unitMat false false)).trace‖ =
+            (1 - happyRG^[k] (9 / 10)) / 2 ∧
+        (1 - happyRG^[k] (9 / 10)) / 4 ≤
+          choiErr (isChannel_iidHappyTreeChannel (1 / 10) (by norm_num) (by norm_num) k)
+            (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary) ∧
+        choiErr (isChannel_iidHappyTreeChannel (1 / 10) (by norm_num) (by norm_num) k)
+            (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary) ≤
+          1 - happyRG^[k] (9 / 10) ∧
+        ‖((iidHappyTreeChannel (1 / 2) k (unitMat false false) -
+            depolChannel Bool (unitMat false false)) *
+          unitMat false false).trace‖ =
+            happyRG^[k] (1 / 2) / 2 ∧
+        happyRG^[k] (1 / 2) / 4 ≤
+          choiErr (isChannel_iidHappyTreeChannel (1 / 2) (by norm_num) (by norm_num) k)
+            (isChannel_depolChannel Bool) ∧
+        choiErr (isChannel_iidHappyTreeChannel (1 / 2) (by norm_num) (by norm_num) k)
+            (isChannel_depolChannel Bool) ≤
+          (5 / 4) * happyRG^[k] (1 / 2)) ∧
       (∃ M : ℕ → ℕ, Computable M ∧
-        ∀ m n, M m ≤ n → 1 - happyRG^[n] (9 / 10) < 1 / ((m : ℝ) + 1)) ∧
+        ∀ m n, M m ≤ n →
+          ‖((iidHappyTreeChannel (1 / 10) n (unitMat false false) -
+              conjMap cliffordK (unitMat false false)) *
+            conjMap cliffordK (unitMat false false)).trace‖ < 1 / ((m : ℝ) + 1) ∧
+          choiErr (isChannel_iidHappyTreeChannel (1 / 10) (by norm_num) (by norm_num) n)
+            (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary) < 1 / ((m : ℝ) + 1)) ∧
       (∀ X, Filter.Tendsto (fun n => iidHappyTreeChannel (1 / 10) (L n) X)
         Filter.atTop (nhds (conjMap cliffordK X))) ∧
       ¬ (∃ M : ℕ → ℕ, Computable M ∧
-        ∀ m n, M m ≤ n → 1 - happyRG^[L n] (9 / 10) < 1 / ((m : ℝ) + 1)) ∧
+        ∀ m n, M m ≤ n →
+          ‖((iidHappyTreeChannel (1 / 10) (L n) (unitMat false false) -
+              conjMap cliffordK (unitMat false false)) *
+            conjMap cliffordK (unitMat false false)).trace‖ < 1 / ((m : ℝ) + 1)) ∧
+      ¬ (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n →
+          choiErr (isChannel_iidHappyTreeChannel (1 / 10) (by norm_num) (by norm_num) (L n))
+            (isChannel_conjMap_of_isometry cliffordK cliffordK_unitary) < 1 / ((m : ℝ) + 1)) ∧
       (∃ M : ℕ → ℕ, Computable M ∧
-        ∀ m n, M m ≤ n → happyRG^[n] (1 / 2) < 1 / ((m : ℝ) + 1)) ∧
+        ∀ m n, M m ≤ n →
+          ‖((iidHappyTreeChannel (1 / 2) n (unitMat false false) -
+              depolChannel Bool (unitMat false false)) *
+            unitMat false false).trace‖ < 1 / ((m : ℝ) + 1) ∧
+          choiErr (isChannel_iidHappyTreeChannel (1 / 2) (by norm_num) (by norm_num) n)
+            (isChannel_depolChannel Bool) < 1 / ((m : ℝ) + 1)) ∧
       (∀ X, Filter.Tendsto (fun n => iidHappyTreeChannel (1 / 2) (L n) X)
         Filter.atTop (nhds (depolChannel Bool X))) ∧
       ¬ (∃ M : ℕ → ℕ, Computable M ∧
-        ∀ m n, M m ≤ n → happyRG^[L n] (1 / 2) < 1 / ((m : ℝ) + 1)) ∧
-      let stateSys : Matrix Bool Bool ℂ → FaceSystem ⟨Matrix Bool Bool ℂ, ℂ⟩ :=
+        ∀ m n, M m ≤ n →
+          ‖((iidHappyTreeChannel (1 / 2) (L n) (unitMat false false) -
+              depolChannel Bool (unitMat false false)) *
+            unitMat false false).trace‖ < 1 / ((m : ℝ) + 1)) ∧
+      ¬ (∃ M : ℕ → ℕ, Computable M ∧
+        ∀ m n, M m ≤ n →
+          choiErr (isChannel_iidHappyTreeChannel (1 / 2) (by norm_num) (by norm_num) (L n))
+            (isChannel_depolChannel Bool) < 1 / ((m : ℝ) + 1)) ∧
+      (let stateSys : Matrix Bool Bool ℂ → FaceSystem ⟨Matrix Bool Bool ℂ, ℂ⟩ :=
         fun ρ => { State := Unit, init := (), step := fun _ O => ((), (ρ * O).trace) }
-      ¬ FullFaceEquiv
-          (stateSys (conjMap cliffordK (unitMat false false)))
-          (stateSys (conjMap cliffordK (unitMat true true))) ∧
-      FullFaceEquiv
-          (stateSys (depolChannel Bool (unitMat false false)))
-          (stateSys (depolChannel Bool (unitMat true true)))) := by
+       ¬ FullFaceEquiv
+           (stateSys (conjMap cliffordK (unitMat false false)))
+           (stateSys (conjMap cliffordK (unitMat true true))) ∧
+       FullFaceEquiv
+           (stateSys (depolChannel Bool (unitMat false false)))
+           (stateSys (depolChannel Bool (unitMat true true)))) ∧
+      (∃ hdepthPR modRelPR : Incomplete.PR,
+        (∀ n : ℕ, hdepthPR.eval (fun i => [n].getD i 0) = L n) ∧
+        (∀ m N n : ℕ, modRelPR.eval (fun i => [m, N, n].getD i 0) = 0 ↔ (N ≤ n → m ≤ L n)) ∧
+        BProvable clEnv
+          (all (ex (all (imp (EqN (sub (.bvar 1) (.bvar 0)) Incomplete.zero)
+            (EqN (sub (.bvar 2) (ev hdepthPR [.bvar 0])) Incomplete.zero))))) ∧
+        ¬ BProvable natEnv
+          (all (ex (all (imp (EqN (sub (.bvar 1) (.bvar 0)) Incomplete.zero)
+            (EqN (sub (.bvar 2) (ev hdepthPR [.bvar 0])) Incomplete.zero))))) ∧
+        BProvable clEnv (pi02 modRelPR) ∧
+        ¬ BProvable natEnv (pi02 modRelPR))) := by
   have htake : ∀ {α : Type} (b : ℕ → α) (n : ℕ),
       HorizonQuadrants.takeSeq b n = (List.range n).map b := fun b n => by
     induction n with
@@ -483,23 +576,60 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
   have hbr_iff : ∀ {α : Type} (T : List α → Bool) (b : ℕ → α),
       HorizonQuadrants.IsBranch T b ↔ ∀ n, T ((List.range n).map b) = true := fun T b => by
     simp only [HorizonQuadrants.IsBranch, htake]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · refine ⟨HorizonQuadrants.baireTree, hfq.1.1, hfq.1.2.1, ?_, ?_⟩
+  refine ⟨HorizonQuadrants.treeFaceSystem_equiv_iff, HorizonQuadrants.treeFaceSystem_equiv_iff,
+    InternalHorizon.nat_primrec_iff_exists_pr, InternalHorizon.natEnv_pi02_skolem_computable,
+    ?_, ?_, ?_, ?_⟩
+  · refine ⟨HorizonQuadrants.baireTree, hfq.1.1, hfq.1.2.1, ?_, ?_, ?_⟩
     · rcases hfq.1.2.2.1 with ⟨b, hb, huniq⟩
       exact ⟨b, (hbr_iff _ _).mp hb, fun b' hb' => huniq b' ((hbr_iff _ _).mpr hb')⟩
     · intro b hb
-      exact hfq.1.2.2.2.1 b ((hbr_iff _ _).mpr hb)
+      have hb' := (hbr_iff _ _).mpr hb
+      exact ⟨hfq.1.2.2.2.1 b hb', HorizonQuadrants.baireTree_not_treeFaceReconstructs hb'⟩
+    · refine ⟨InternalHorizon.baireBranchRelPR, fun b =>
+        (hbr_iff _ _).symm.trans (InternalHorizon.baireBranchRelPR_iff_isBranch b),
+        InternalHorizon.clEnv_vs_natEnv_baireBranch.1,
+        InternalHorizon.clEnv_vs_natEnv_baireBranch.2⟩
   · refine ⟨HorizonQuadrants.kleeneTree, hfq.2.1.1, hfq.2.1.2.1, ?_, ?_⟩
     · rcases hfq.2.1.2.2.1 with ⟨b, ⟨hb, hmin⟩, huniq⟩
       refine ⟨b, ⟨(hbr_iff _ _).mp hb, fun b' hb' => hmin b' ((hbr_iff _ _).mpr hb')⟩, ?_⟩
       rintro b' ⟨hb', hmin'⟩
       exact huniq b' ⟨(hbr_iff _ _).mpr hb', fun b'' hb'' => hmin' b'' ((hbr_iff _ _).mp hb'')⟩
     · intro b hb
-      exact HorizonQuadrants.kleeneTree_no_computable_branch b ((hbr_iff _ _).mpr hb)
+      have hb' := (hbr_iff _ _).mpr hb
+      have hnc := HorizonQuadrants.kleeneTree_no_computable_branch b hb'
+      exact ⟨hnc, fun hrec => hnc (HorizonQuadrants.computable_of_treeFaceReconstructs
+        HorizonQuadrants.primrec_kleeneTree.to_comp hrec)⟩
   · intro T hcompT hT b hb huniq
-    exact hfq.2.2.1 T hcompT hT b ((hbr_iff _ _).mpr hb)
-      (fun b' hb' => huniq b' ((hbr_iff _ _).mp hb'))
-  · exact ⟨HorizonQuadrants.haltingDepth, HorizonQuadrants.primrec_haltingDepth, hfq.2.2.2⟩
+    have hb' := (hbr_iff _ _).mpr hb
+    have huniq' : ∀ b', HorizonQuadrants.IsBranch T b' → b' = b :=
+      fun b' hb'' => huniq b' ((hbr_iff _ _).mp hb'')
+    have hrec := HorizonQuadrants.konig_treeFaceReconstructs hcompT hT hb' huniq'
+    exact ⟨hrec, HorizonQuadrants.computable_of_treeFaceReconstructs hcompT hrec⟩
+  · refine ⟨HorizonQuadrants.haltingDepth, HorizonQuadrants.primrec_haltingDepth,
+      fun k => ⟨HorizonQuadrants.happy_coherent_transcript_err_eq k,
+        (HorizonQuadrants.happy_coherent_choiMaxErr_bounds k).1,
+        (HorizonQuadrants.happy_coherent_choiMaxErr_bounds k).2,
+        HorizonQuadrants.happy_depol_transcript_err_eq k,
+        (HorizonQuadrants.happy_depol_choiMaxErr_bounds k).1,
+        (HorizonQuadrants.happy_depol_choiMaxErr_bounds k).2⟩,
+      ⟨fun m => 4 * m, (Primrec.nat_mul.comp (Primrec.const 4) Primrec.id).to_comp,
+        HorizonQuadrants.quadrant1_operational_and_choi_modulus⟩,
+      hfq.2.2.2.2.1,
+      HorizonQuadrants.quadrant2_no_operational_or_choi_modulus.1,
+      HorizonQuadrants.quadrant2_no_operational_or_choi_modulus.2,
+      ⟨fun m => 2 * m, (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id).to_comp,
+        HorizonQuadrants.quadrant3_operational_and_choi_modulus⟩,
+      hfq.2.2.2.2.2.2.2.1,
+      HorizonQuadrants.quadrant4_no_operational_or_choi_modulus.1,
+      HorizonQuadrants.quadrant4_no_operational_or_choi_modulus.2,
+      ⟨hfq.2.2.2.2.2.2.2.2.2.1, hfq.2.2.2.2.2.2.2.2.2.2⟩,
+      ⟨InternalHorizon.haltingDepthPR, InternalHorizon.modRelPR,
+        fun n => InternalHorizon.haltingDepthPR_computes (InternalHorizon.valOfList [n]),
+        InternalHorizon.modRelPR_eq_zero_iff,
+        InternalHorizon.clEnv_proves_haltingDepth_modulus.1,
+        InternalHorizon.natEnv_not_proves_haltingDepth_modulus.2,
+        InternalHorizon.clEnv_proves_haltingDepth_modulus.2,
+        InternalHorizon.natEnv_not_proves_haltingDepth_modulus.1⟩⟩
 
 theorem incomplete_checker_stack_face_recovery :
     let wrap : VExpr → Bool → VExpr := fun P b => ProvC (bchkT (if b then clT else natT)) P
