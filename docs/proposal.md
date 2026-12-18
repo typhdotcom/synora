@@ -13,8 +13,8 @@ R₀(M)  ⇌  F  ⇌  U
 A finitary observer `R₀`, holding a bounded internal reference memory `M`, interacts with an unknown exterior universe `U` strictly across a finite **Face** `F` (formalized in [`Synora/Face.lean`](../Synora/Face.lean)). Across `F`, `R₀` emits local test pulses/queries (at coupling or tick schedule `λ`) and records returned face shadows. `R₀` is not told which category `U` inhabits—whether the bulk behind `F` is a directed graph of constructive/classical rooms with endogenous clocks, a finite group or Kac–Paljutkin Hopf fiber, an open quantum code channel, or an infinite recursive tree.
 
 - **Operational Equivalence (`U₁ ≡_F U₂`):** behavioral indistinguishability across `F` under all admissible local adaptive protocols of `(R₀, M)` (`Synora.FaceEquiv`).
-- **Derived Projections:** modal validity, isolated first-failure ordinals below `θ`, admissible witness-cover degrees, endogenous starvation horizons, and Petz/Friedman recovery deficits are **derived projections** of this single interaction monad. If `U₁ ≡_F U₂`, every projection matches automatically; no decoupled direct-sum trick can fake a Sunada pair.
-- **Canonical Embeddings:** the four corpus engines embed as native face coalgebras:
+- **Derived projections.** For modal validity, isolated first-failure ordinals below `θ`, witness-cover degrees, endogenous starvation horizons, and recovery deficits, determine which quantities are invariant under the chosen `FaceEquiv`. A projection requires a proof of invariance. On the Petz face the independent and correlated fair-bit states in `Anamnesis.Models.fair_selection` have equal transcripts and different conditional mutual information.
+- **Canonical embeddings.** The programme targets four families of native face coalgebras.
   1. `Incomplete` (`BProvN` / `BProv` / `CheckerStack` + Kleene recursive trees),
   2. `Holes` + `Parallaxis` (room-and-clock graphs, `Observer` / `Mutual`, endogenous clocks),
   3. `Anamnesis` + `Parallaxis.QuantumRadial` (CPTP channels and discrete-tick `[[5,1,3]]` HaPPY bulk codes),
@@ -22,7 +22,7 @@ A finitary observer `R₀`, holding a bounded internal reference memory `M`, int
 
 ## 2. Pillar I: Unified Adjoint-Recovery Law & the Pure Logical Petz Channel
 
-Unify `Anamnesis`'s quantum Petz recovery theorem (`Markov ρ ↔ cmi ρ = 0 ↔ IsStarNormal (Theta d)`, `petzMap_apply_eq_of_relEntropy_eq`) with `Incomplete`'s constructive–classical boundary (`BProvN` vs. `BProv`, `bsigma_conservative_provC`, `Headline.stack_order`) as two instances of one law on **non-commuting adjoint reversals**:
+Unify quantum Petz recovery in `Anamnesis` with the constructive–classical boundary in `Incomplete` (`BProvN`, `BProv`, `bsigma_conservative_provC`, `Headline.stack_order`) as two instances of one law on **non-commuting adjoint reversals**. The quantum instance must distinguish two questions for `d = compare ρ`. Exact joint recovery `recover d = ρ` is equivalent to `Markov ρ` and to `cmi ρ = 0`. Reproduction of the observations `compare (recover d) = d` is equivalent to `IsStarNormal (Theta d)`.
 
 1. **Friedman's `A`-Translation as Logical Petz Transpose:**
 
