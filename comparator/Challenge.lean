@@ -106,14 +106,20 @@ theorem quantum_read_move_reciprocity
         FullFaceEquiv (sys ρ₁) (sys ρ₂))) := by
   sorry
 
-/-- **Intrinsic Epistemic Bell Inequality & Cliff B Violation:**
+/-- **Intrinsic Epistemic Bell Inequality & Three-Tier Cliff B Face Hierarchy:**
 1. Every monomial bulk exterior `(G, Y × B, ωY ⊗ ωB)` contracts coherence across `Tr_B`,
    pushes forward monomial twirling, and obeys `Real.log fF ≤ C_F + A_F + S_F` on `F`.
-2. Under the rational `(3, 4, 5)` reflection `cliffRep`, `cliffState` obeys
-   `C_F + A_F + S_F < Real.log 2` with `S_F = 0` and `A_F = 0`; any fixed-point-free
-   monomial exterior whose boundary `Tr_B σ` is passively `FaceEquiv` to `cliffState`
-   across the tomography face `⟨Matrix (Fin 2) (Fin 2) ℂ, ℂ⟩` necessarily pays strictly
-   positive face asymmetry. -/
+2. **Tier 1 (Raw `tomographyFace`):** conditional cost bound for a known fixed-point-free
+   monomial action on `cliffState`, paired with the negative control showing `(Perm (Fin 2),
+   ωY = 1, cliffState)` is `FullFaceEquiv` to `(cliffRep, cliffState)` despite shifting the
+   diagonal from `(4/5, 1/5)` to `(1/2, 1/2)` (`A_F > 0` vs. `A_F = 0`).
+3. **Tier 2 (Static `symmetryTomographyFace` `(ρ_F, τ_F)`):** separates fixed-point-free
+   monomial bulks from `(cliffRep, cliffState)`, paired with the negative control showing the
+   trivial monomial bulk `(G = Unit, ωY = 1, cliffState ⊗ ρ_B)` is still `FullFaceEquiv` to
+   `(cliffRep, cliffState)`.
+4. **Tier 3 (Interactive `epistemicBellFace` `(ρ_F, Φ_G)`):** unconditionally separates EVERY
+   factorized monomial bulk (for every finite group `G`, including `G = 1`, with zero
+   orbit-size promise) from `(cliffRep, cliffState)` even under `PassiveProtocols`. -/
 theorem intrinsic_epistemic_bell_and_cliff_b :
     (∀ {G Y B : Type} [Group G] [Fintype G]
         [Fintype Y] [DecidableEq Y] [Fintype B] [DecidableEq B]
@@ -152,7 +158,44 @@ theorem intrinsic_epistemic_bell_and_cliff_b :
           ⟨Unit, (), fun _ (O : Matrix (Fin 2) (Fin 2) ℂ) => ((), (ρ.val * O).trace)⟩
         FaceEquiv (PassiveProtocols F) (sys (traceRightDensity σ)) (sys cliffState) →
           0 < vonNeumannEntropy (monomialTwirled G ωY hωY (traceRightDensity σ)) -
-            vonNeumannEntropy (traceRightDensity σ)) := by
+            vonNeumannEntropy (traceRightDensity σ)) ∧
+    (let ω1 : Equiv.Perm (Fin 2) → Fin 2 → ℂ := fun _ _ => 1
+      let hω1 : ∀ g y, ‖ω1 g y‖ = 1 := fun _ _ => by simp [ω1]
+      cliffState.val 0 0 = 4 / 5 ∧ cliffState.val 1 1 = 1 / 5 ∧
+      (monomialTwirled (Equiv.Perm (Fin 2)) ω1 hω1 cliffState).val 0 0 = 1 / 2 ∧
+      (monomialTwirled (Equiv.Perm (Fin 2)) ω1 hω1 cliffState).val 1 1 = 1 / 2 ∧
+      (unitaryTwirled cliffRep cliffRep_unitary cliffState).val = cliffState.val ∧
+      0 < vonNeumannEntropy (monomialTwirled (Equiv.Perm (Fin 2)) ω1 hω1 cliffState) -
+        vonNeumannEntropy cliffState) ∧
+    (let Fsym : Face := ⟨Bool × Matrix (Fin 2) (Fin 2) ℂ, ℂ⟩
+      let symSys : Density (Fin 2) → Density (Fin 2) → FaceSystem Fsym := fun ρ τ =>
+        ⟨Unit, (), fun _ q => ((), ((if q.1 then τ.val else ρ.val) * q.2).trace)⟩
+      (∀ {G B : Type} [Group G] [Fintype G] [MulAction G (Fin 2)]
+          [Fintype B] [DecidableEq B]
+          (ωY : G → Fin 2 → ℂ) (hωY : ∀ g y, ‖ωY g y‖ = 1)
+          (_ : ∀ y : Fin 2, 2 ≤ (Finset.univ.image fun g : G => g • y).card)
+          (σ : Density (Fin 2 × B)),
+        ¬ FaceEquiv (PassiveProtocols Fsym)
+            (symSys (traceRightDensity σ) (monomialTwirled G ωY hωY (traceRightDensity σ)))
+            (symSys cliffState (unitaryTwirled cliffRep cliffRep_unitary cliffState))) ∧
+      (∃ (m : MulAction Unit (Fin 2)) (ωY : Unit → Fin 2 → ℂ) (hωY : ∀ g y, ‖ωY g y‖ = 1)
+          (σ : Density (Fin 2 × Unit)),
+        let _ : MulAction Unit (Fin 2) := m
+        FullFaceEquiv
+          (symSys (traceRightDensity σ) (monomialTwirled Unit ωY hωY (traceRightDensity σ)))
+          (symSys cliffState (unitaryTwirled cliffRep cliffRep_unitary cliffState)))) ∧
+    (∀ {G B : Type} [Group G] [Fintype G] [MulAction G (Fin 2)] [MulAction G B]
+        [Fintype B] [DecidableEq B]
+        (ωY : G → Fin 2 → ℂ) (hωY : ∀ g y, ‖ωY g y‖ = 1)
+        (σ : Density (Fin 2 × B)),
+      let Fbell : Face := ⟨Option (Density (Fin 2)) × Matrix (Fin 2) (Fin 2) ℂ, ℂ⟩
+      let bellSys : Density (Fin 2) → (Density (Fin 2) → Density (Fin 2)) → FaceSystem Fbell :=
+        fun ρ Φ =>
+          ⟨Unit, (), fun _ q =>
+            ((), (Option.elim q.1 ρ.val (fun ρ_probe => (Φ ρ_probe).val) * q.2).trace)⟩
+      ¬ FaceEquiv (PassiveProtocols Fbell)
+          (bellSys (traceRightDensity σ) (monomialTwirled G ωY hωY))
+          (bellSys cliffState (unitaryTwirled cliffRep cliffRep_unitary))) := by
   sorry
 
 /-- **Active vs. Passive `D₄ / Q₈ / H₈` Hopf Horizon:**
