@@ -23,20 +23,23 @@ decoupling:
    - `exists_pr_of_nat_primrec`: every Mathlib `Nat.Primrec` function compiles bit-for-bit into
      an `Incomplete.PR` code computing the identical function (`nat_primrec_iff_exists_pr`).
 
-2. **General Constructive `Π⁰₂` Skolem-Extraction Theorem (`natEnv_pi02_skolem_computable`):**
-   For every `r : Incomplete.PR`, if `BProvable natEnv (∀ₒ m, ∃ₒ N, ∀ₒ n, ev r [m, N, n] =ₒ 0)`,
-   then there exists a total `Computable` Skolem function `M : ℕ → ℕ` such that
-   `∀ m n, r.eval [m, M m, n] = 0` (via `bex_property`, `bchkNum_complete`, computable dovetailing
-   over `bchkNum natT`, and `Π₁` reflection via `ev_lits` + `bconsistent`).
+2. **General Constructive `Π⁰₃` Skolem-Extraction Theorem (`natEnv_pi03_skolem_computable`):**
+   For every `r : Incomplete.PR`, if `BProvable natEnv (∀ₒ m, ∃ₒ N, ∀ₒ n, ev r [m, N, n] =ₒ 0)`
+   (syntactically a `Π⁰₃` presentation: three alternating unbounded quantifier blocks over a
+   primitive recursive matrix), then there exists a total `Computable` Skolem function `M : ℕ → ℕ`
+   such that `∀ m n, r.eval [m, M m, n] = 0` (via `bex_property`, `bchkNum_complete`, computable
+   dovetailing over `bchkNum natT`, and `Π⁰₁` reflection via `ev_lits` + `bconsistent`).
+   (Individual relations `r` may admit lower-complexity classical equivalents—e.g. a `Σ⁰₁` case
+   split for `baireBranchRelPR`—distinct from the uniform syntactic `Π⁰₃` schema `pi03Sentence r`.)
 
 3. **Shared-Witness Internal `clEnv \ natEnv` Separations:**
    Using the exact `Incomplete.PR` compilation of Mathlib's `firstHalt`, `haltingDepth`, and
    `baireTree` (with `leastHaltPR` giving 3-line internal uniqueness):
    - **Halting-Depth Modulus Task:** `BProvable clEnv` AND `¬ BProvable natEnv` for both the
-     direct implication `∀ₒ m, ∃ₒ N, ∀ₒ n, N ≤ₒ n →ₒ m ≤ₒ ev haltingDepthPR [n]` and its `Π⁰₂`
-     PR encoding `pi02Sentence modRelPR`, tied explicitly to the `4 * m` / `2 * m` operational
-     face-transcript and uniform Choi error bounds of `iidHappyTreeChannel`.
-   - **Baire Branch Task:** `BProvable clEnv` AND `¬ BProvable natEnv` for `pi02Sentence
+     direct implication `∀ₒ m, ∃ₒ N, ∀ₒ n, N ≤ₒ n →ₒ m ≤ₒ ev haltingDepthPR [n]` and its
+     syntactic `Π⁰₃` PR presentation `pi03Sentence modRelPR`, tied explicitly to the `4 * m` /
+     `2 * m` operational face-transcript and uniform Choi error bounds of `iidHappyTreeChannel`.
+   - **Baire Branch Task:** `BProvable clEnv` AND `¬ BProvable natEnv` for `pi03Sentence
      baireBranchRelPR`, whose external Skolem functions are *identically* the branches of
      `baireTree`.
 -/
@@ -352,14 +355,16 @@ theorem nat_primrec_iff_exists_pr (f : ℕ → ℕ) :
       (primrec_pr_eval c).comp (Primrec.list_cons.comp Primrec.id (Primrec.const []))
     exact Primrec.nat_iff.mp (h1.of_eq hc)
 
-/-! ## Part 2: General Constructive `Π⁰₂` Skolem-Extraction Theorem for `natEnv` -/
+/-! ## Part 2: General Constructive `Π⁰₃` Skolem-Extraction Theorem for `natEnv` -/
 
-/-- Canonical `Π⁰₂` object sentence `∀ₒ m, ∃ₒ N, ∀ₒ n, ev r [m, N, n] =ₒ 0` for a 3-variable
-primitive recursive relation `r : Incomplete.PR`. -/
-def pi02Sentence (r : PR) : VExpr :=
+/-- Canonical syntactic `Π⁰₃` object sentence `∀ₒ m, ∃ₒ N, ∀ₒ n, ev r [m, N, n] =ₒ 0` for a
+3-variable primitive recursive relation `r : Incomplete.PR` (three alternating unbounded quantifier
+blocks above a primitive recursive matrix; particular relations `r` may also admit lower-complexity
+semantic equivalents). -/
+def pi03Sentence (r : PR) : VExpr :=
   all (ex (all (EqN (ev r [.bvar 2, .bvar 1, .bvar 0]) zero)))
 
-/-- The `Π₁` matrix `∀ₒ n, ev r [lit m, lit N, n] =ₒ 0` at numerals `(m, N)`. -/
+/-- The `Π⁰₁` inner matrix `∀ₒ n, ev r [lit m, lit N, n] =ₒ 0` at numerals `(m, N)`. -/
 def pi01Matrix (r : PR) (m N : ℕ) : VExpr :=
   all (EqN (ev r [lit m, lit N, .bvar 0]) zero)
 
@@ -368,7 +373,7 @@ private theorem pi01Matrix_eq_inst (r : PR) (m N : ℕ) :
     (Q0.inst (lit N) 0).inst (lit m) 0 = pi01Matrix r m N := by
   simp only [pi01Matrix, obj_simp, VExpr.inst, VExpr.instVar]
 
-private theorem pi02_allE_ex (r : PR) (m : ℕ) (hp : BProvable natEnv (pi02Sentence r)) :
+private theorem pi03_allE_ex (r : PR) (m : ℕ) (hp : BProvable natEnv (pi03Sentence r)) :
     BProvable natEnv (ex (all (EqN (ev r [lit m, .bvar 1, .bvar 0]) zero))) := by
   have h1 : Thm (bounded natEnv) []
       ((ex (all (EqN (ev r [.bvar 2, .bvar 1, .bvar 0]) zero))).inst (lit m)) :=
@@ -398,12 +403,13 @@ private theorem pi01Matrix_reflect {r : PR} {m N : ℕ}
       Thm.trans (by otype) (by otype) (by otype) (Thm.symm (by otype) (by otype) h2) h1
     exact False.elim (bconsistent ((succ_ne_zero (env := bounded natEnv) (litTy j)).mp h3))
 
-/-- **Constructive `Π⁰₂` Skolem-Extraction Theorem for `BProvable natEnv`:**
-Whenever the constructive fragment `natEnv` proves a `Π⁰₂` sentence
-`∀ₒ m, ∃ₒ N, ∀ₒ n, ev r [m, N, n] =ₒ 0`, there exists a total **`Computable`** Skolem function
+/-- **Constructive `Π⁰₃` Skolem-Extraction Theorem for `BProvable natEnv`:**
+Whenever the constructive fragment `natEnv` proves a syntactic `Π⁰₃` sentence
+`∀ₒ m, ∃ₒ N, ∀ₒ n, ev r [m, N, n] =ₒ 0` (three alternating unbounded quantifier blocks over a
+primitive recursive matrix `r`), there exists a total **`Computable`** Skolem function
 `M : ℕ → ℕ` such that `∀ m n, r.eval [m, M m, n] = 0`. -/
-theorem natEnv_pi02_skolem_computable (r : PR)
-    (hp : BProvable natEnv (pi02Sentence r)) :
+theorem natEnv_pi03_skolem_computable (r : PR)
+    (hp : BProvable natEnv (pi03Sentence r)) :
     ∃ M : ℕ → ℕ, Computable M ∧ ∀ m n : ℕ, r.eval (valOfList [m, M m, n]) = 0 := by
   let Q0 : VExpr := all (EqN (ev r [.bvar 2, .bvar 1, .bvar 0]) zero)
   let encQPR : PR :=
@@ -439,7 +445,7 @@ theorem natEnv_pi02_skolem_computable (r : PR)
   let findP : ℕ →. ℕ := fun m => Nat.rfind (fun p => Part.some (decide (searchPR.eval (valOfList [m, p]) = 0)))
   have hfindP_part : Partrec findP := Partrec.rfind hsearch_pr.to_comp.partrec₂
   have hfindP_dom : ∀ m : ℕ, (findP m).Dom := fun m => by
-    have hex_m := pi02_allE_ex r m hp
+    have hex_m := pi03_allE_ex r m hp
     have hbody : BDefEq natEnv [nat] (all (EqN (ev r [lit m, .bvar 1, .bvar 0]) zero))
         (all (EqN (ev r [lit m, .bvar 1, .bvar 0]) zero)) (.sort .zero) :=
       show (bounded natEnv).HasType [nat] _ (.sort .zero) by otype
@@ -588,8 +594,8 @@ theorem haltingDepthPR_computes : Computes1 haltingDepthPR haltingDepth := by
     mathRightC_computes, eval_var, haltingDepth]
   cases firstHalt (ρ 0).unpair.1 (ρ 0).unpair.2 <;> simp
 
-/-- `Incomplete.PR` encoding of the `Π⁰₂` halting-depth modulus relation `N ≤ n → m ≤ haltingDepth n`
-on `[m, N, n]`. -/
+/-- `Incomplete.PR` encoding of the halting-depth modulus matrix `N ≤ n → m ≤ haltingDepth n`
+on `[m, N, n]` (yielding the syntactic `Π⁰₃` presentation `pi03Sentence modRelPR`). -/
 noncomputable def modRelPR : PR :=
   ifz (leq (.var 1) (.var 2)) (leq (.var 0) (PR.push (.var 2) haltingDepthPR)) PR.zero
 
@@ -605,7 +611,9 @@ theorem modRelPR_eq_zero_iff (m N n : ℕ) :
   · have hsub : N - n ≠ 0 := by omega
     simp [hsub, hNn]
 
-/-- `Incomplete.PR` encoding of the `Π⁰₂` Baire branch relation for `baireTree` on `[e, v, s]`:
+/-- `Incomplete.PR` encoding of the Baire branch coordinate matrix for `baireTree` on `[e, v, s]`
+(yielding the syntactic `Π⁰₃` presentation `pi03Sentence baireBranchRelPR`; classically each
+coordinate `v` is also determined by the `Σ⁰₁` halting disjunction for `e`):
 - `v = 0`: `leastHaltPR e s ≠ 0` (machine `e` does not halt at stage `s`),
 - `v = t + 1`: `leastHaltPR e t = 0` (machine `e` first halts at stage `t`). -/
 noncomputable def baireBranchRelPR : PR :=
@@ -1038,12 +1046,12 @@ private theorem mathPair_unpair {env : Typing} [E : ObjEnv env] {Γ : List VExpr
 
 /-- **Halting-Depth Modulus Theorem inside `clEnv`:**
 `clEnv` proves `∀ₒ m, ∃ₒ N, ∀ₒ n, N ≤ₒ n →ₒ m ≤ₒ ev haltingDepthPR [n]` and equivalently
-`pi02Sentence modRelPR`. -/
+`pi03Sentence modRelPR`. -/
 theorem clEnv_proves_haltingDepth_modulus :
     BProvable clEnv
       (all (ex (all (imp (EqN (sub (.bvar 1) (.bvar 0)) zero)
         (EqN (sub (.bvar 2) (ev haltingDepthPR [.bvar 0])) zero))))) ∧
-    BProvable clEnv (pi02Sentence modRelPR) := by
+    BProvable clEnv (pi03Sentence modRelPR) := by
   have himp : Thm (bounded clEnv) []
       (∀ₒ m, ∃ₒ N, ∀ₒ n, N ≤ₒ n →ₒ m ≤ₒ ev haltingDepthPR [n]) := by
     oind
@@ -1132,8 +1140,8 @@ theorem clEnv_proves_haltingDepth_modulus :
           olift hSm_le
           exact hSm_le
   refine ⟨himp, ?_⟩
-  show Thm (bounded clEnv) [] (pi02Sentence modRelPR)
-  -- Deduce `pi02Sentence modRelPR` from `himp`
+  show Thm (bounded clEnv) [] (pi03Sentence modRelPR)
+  -- Deduce `pi03Sentence modRelPR` from `himp`
   ointro
   ohave hm : ∃ₒ N, ∀ₒ n, N ≤ₒ n →ₒ .bvar 2 ≤ₒ ev haltingDepthPR [n] := by
     have h' := Thm.allE (Thm.weak0 (Γ := [nat]) himp) (t := .bvar 0) (by otype)
@@ -1157,16 +1165,16 @@ theorem clEnv_proves_haltingDepth_modulus :
     orw [ev_ifz_succ (f := modRelPR) rfl (by otype) (by otype) hsc]
 
 /-- **Constructive Unprovability of the Halting-Depth Modulus in `natEnv`:**
-Neither `pi02Sentence modRelPR` nor the direct implication
+Neither `pi03Sentence modRelPR` nor the direct implication
 `∀ₒ m, ∃ₒ N, ∀ₒ n, N ≤ₒ n →ₒ m ≤ₒ ev haltingDepthPR [n]` is provable in `BProvable natEnv`. -/
 theorem natEnv_not_proves_haltingDepth_modulus :
-    ¬ BProvable natEnv (pi02Sentence modRelPR) ∧
+    ¬ BProvable natEnv (pi03Sentence modRelPR) ∧
     ¬ BProvable natEnv
       (all (ex (all (imp (EqN (sub (.bvar 1) (.bvar 0)) zero)
         (EqN (sub (.bvar 2) (ev haltingDepthPR [.bvar 0])) zero))))) := by
-  have hnot_pr : ¬ BProvable natEnv (pi02Sentence modRelPR) := by
+  have hnot_pr : ¬ BProvable natEnv (pi03Sentence modRelPR) := by
     intro hp
-    rcases natEnv_pi02_skolem_computable modRelPR hp with ⟨M, hM, hspec⟩
+    rcases natEnv_pi03_skolem_computable modRelPR hp with ⟨M, hM, hspec⟩
     have hmod_coh : ∃ M' : ℕ → ℕ, Computable M' ∧
         ∀ m n, M' m ≤ n →
           ‖((iidHappyTreeChannel (1 / 10) (haltingDepth n) (unitMat false false) -
@@ -1179,7 +1187,7 @@ theorem natEnv_not_proves_haltingDepth_modulus :
       exact (quadrant1_operational_and_choi_modulus m (haltingDepth n) hhd).1
     exact quadrant2_no_operational_or_choi_modulus.1 hmod_coh
   refine ⟨hnot_pr, fun himp => hnot_pr ?_⟩
-  change Thm (bounded natEnv) [] (pi02Sentence modRelPR)
+  change Thm (bounded natEnv) [] (pi03Sentence modRelPR)
   have himp' : Thm (bounded natEnv) []
       (∀ₒ m, ∃ₒ N, ∀ₒ n, N ≤ₒ n →ₒ m ≤ₒ ev haltingDepthPR [n]) := himp
   ointro
@@ -1203,13 +1211,13 @@ theorem natEnv_not_proves_haltingDepth_modulus :
 
 /-- **Baire Branch Existence inside `clEnv` vs. Constructive Unprovability in `natEnv`:**
 For the exact `Incomplete.PR` relation `baireBranchRelPR` characterizing branches of Mathlib's
-`baireTree`, `BProvable clEnv` proves `pi02Sentence baireBranchRelPR` while `BProvable natEnv`
+`baireTree`, `BProvable clEnv` proves `pi03Sentence baireBranchRelPR` while `BProvable natEnv`
 cannot prove it. -/
 theorem clEnv_vs_natEnv_baireBranch :
-    BProvable clEnv (pi02Sentence baireBranchRelPR) ∧
-    ¬ BProvable natEnv (pi02Sentence baireBranchRelPR) := by
+    BProvable clEnv (pi03Sentence baireBranchRelPR) ∧
+    ¬ BProvable natEnv (pi03Sentence baireBranchRelPR) := by
   constructor
-  · show Thm (bounded clEnv) [] (pi02Sentence baireBranchRelPR)
+  · show Thm (bounded clEnv) [] (pi03Sentence baireBranchRelPR)
     ointro
     -- Γ = [e:nat (0)]
     ocases (clEnv_lem (P := ex (EqN (ev leastHaltPR [.bvar 1, .bvar 0]) zero)) (by otype)) with hex hno
@@ -1242,7 +1250,7 @@ theorem clEnv_vs_natEnv_baireBranch :
       · ocases hs with hsc
         orw [ev_ifz_succ rfl (by otype) (by otype) hsc]
   · intro hp
-    rcases natEnv_pi02_skolem_computable baireBranchRelPR hp with ⟨b, hb_comp, hb_spec⟩
+    rcases natEnv_pi03_skolem_computable baireBranchRelPR hp with ⟨b, hb_comp, hb_spec⟩
     have hb_branch : IsBranch baireTree b := (baireBranchRelPR_iff_isBranch b).mpr hb_spec
     exact baireTree_unique_noncomputable_branch.2.2.2 b hb_branch hb_comp
 

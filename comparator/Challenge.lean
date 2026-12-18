@@ -466,8 +466,8 @@ Internal `natEnv`/`clEnv` Separation:**
 2. **Baire-space `Π⁰₁` singleton & Zero-Decoupling Internal `clEnv \ natEnv` Separation:** a
    primitive recursive tree `T ⊆ ℕ^{<ω}` with a unique non-computable infinite branch, no computable
    adaptive `treeQueryFace ℕ` reconstruction protocol, AND an exact `Incomplete.PR` branch relation
-   for the identical `T` whose `Π⁰₂` existence sentence is `BProvable clEnv` yet
-   `¬ BProvable natEnv`.
+   for the identical `T` whose syntactic `Π⁰₃` coordinate-existence sentence `∀ m, ∃ v, ∀ s, r(m,v,s)=0`
+   is `BProvable clEnv` yet `¬ BProvable natEnv`.
 3. **Kleene binary tree leftmost branch:** a primitive recursive binary tree `T ⊆ {0, 1}^{<ω}`
    with a unique leftmost infinite branch, no computable infinite branch, and no computable
    adaptive `treeQueryFace Bool` reconstruction protocol.
@@ -475,9 +475,11 @@ Internal `natEnv`/`clEnv` Separation:**
    protocol `(M, P, done, readout)` (quantified outside `∀ T b`) terminates and reconstructs the
    unique infinite branch `b` of *every* unique-branch binary tree `T` (even non-computable `T`),
    yielding `Computable T → Computable b` as a corollary.
-5. **Two-Way `Nat.Primrec ↔ Incomplete.PR` Equivalence & Constructive `Π⁰₂` Skolem Extraction:**
+5. **Two-Way `Nat.Primrec ↔ Incomplete.PR` Equivalence & Constructive `Π⁰₃` Skolem Extraction:**
    every `Nat.Primrec` unary function compiles bit-for-bit to `Incomplete.PR` and vice versa, and
-   every `BProvable natEnv` `Π⁰₂` sentence admits a total `Computable` Skolem function.
+   every `BProvable natEnv` syntactic `Π⁰₃` sentence (`∀ₒ m, ∃ₒ N, ∀ₒ n, ev r [m, N, n] =ₒ 0`,
+   three alternating unbounded quantifier blocks over a primitive recursive matrix) admits a total
+   `Computable` Skolem function.
 6. **All Four Quadrants in the Holographic HaPPY RG Channel (Operational Transcript Error +
    Uniform Choi Error + Zero-Decoupling Internal `clEnv \ natEnv` Separation):** a single primitive
    recursive depth schedule `L : ℕ → ℕ` realizing all four `(Δ_info, Δ_comp)` regimes in
@@ -502,7 +504,7 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
         (stop : ℕ → ℕ) (readout : ℕ → M → Bool),
         Computable P.query ∧ Computable₂ P.update ∧ Computable stop ∧ Computable₂ readout ∧
         ∀ k : ℕ, readout k (run P (treeSysB T) (stop k)).1 = b k
-    let pi02 : Incomplete.PR → VExpr := fun r =>
+    let pi03 : Incomplete.PR → VExpr := fun r =>
       all (ex (all (EqN (ev r [.bvar 2, .bvar 1, .bvar 0]) Incomplete.zero)))
     let choiErr :
         ∀ {Φ₁ Φ₂ : Matrix Bool Bool ℂ →ₗ[ℂ] Matrix Bool Bool ℂ},
@@ -514,7 +516,7 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
     (∀ T₁ T₂ : List Bool → Bool, FullFaceEquiv (treeSysB T₁) (treeSysB T₂) ↔ T₁ = T₂) ∧
     (∀ f : ℕ → ℕ, Nat.Primrec f ↔
       ∃ c : Incomplete.PR, ∀ n : ℕ, c.eval (fun i => [n].getD i 0) = f n) ∧
-    (∀ r : Incomplete.PR, BProvable natEnv (pi02 r) →
+    (∀ r : Incomplete.PR, BProvable natEnv (pi03 r) →
       ∃ M : ℕ → ℕ, Computable M ∧
         ∀ m n : ℕ, r.eval (fun i => [m, M m, n].getD i 0) = 0) ∧
     (∃ T : List ℕ → Bool, Primrec T ∧
@@ -525,8 +527,8 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
       (∃ baireRelPR : Incomplete.PR,
         (∀ b : ℕ → ℕ, (∀ n, T ((List.range n).map b) = true) ↔
           ∀ e s : ℕ, baireRelPR.eval (fun i => [e, b e, s].getD i 0) = 0) ∧
-        BProvable clEnv (pi02 baireRelPR) ∧
-        ¬ BProvable natEnv (pi02 baireRelPR))) ∧
+        BProvable clEnv (pi03 baireRelPR) ∧
+        ¬ BProvable natEnv (pi03 baireRelPR))) ∧
     (∃ T : List Bool → Bool, Primrec T ∧
       (∀ w a, T (w ++ [a]) = true → T w = true) ∧
       (∃! b : ℕ → Bool,
@@ -622,8 +624,8 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
         ¬ BProvable natEnv
           (all (ex (all (imp (EqN (sub (.bvar 1) (.bvar 0)) Incomplete.zero)
             (EqN (sub (.bvar 2) (ev hdepthPR [.bvar 0])) Incomplete.zero))))) ∧
-        BProvable clEnv (pi02 modRelPR) ∧
-        ¬ BProvable natEnv (pi02 modRelPR))) := by
+        BProvable clEnv (pi03 modRelPR) ∧
+        ¬ BProvable natEnv (pi03 modRelPR))) := by
   sorry
 
 /-- **Native `Incomplete` Checker-Stack Adjoint Recovery across `Synora.Face`:**

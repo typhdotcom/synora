@@ -513,7 +513,7 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
         (stop : ℕ → ℕ) (readout : ℕ → M → Bool),
         Computable P.query ∧ Computable₂ P.update ∧ Computable stop ∧ Computable₂ readout ∧
         ∀ k : ℕ, readout k (run P (treeSysB T) (stop k)).1 = b k
-    let pi02 : Incomplete.PR → VExpr := fun r =>
+    let pi03 : Incomplete.PR → VExpr := fun r =>
       all (ex (all (EqN (ev r [.bvar 2, .bvar 1, .bvar 0]) Incomplete.zero)))
     let choiErr :
         ∀ {Φ₁ Φ₂ : Matrix Bool Bool ℂ →ₗ[ℂ] Matrix Bool Bool ℂ},
@@ -525,7 +525,7 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
     (∀ T₁ T₂ : List Bool → Bool, FullFaceEquiv (treeSysB T₁) (treeSysB T₂) ↔ T₁ = T₂) ∧
     (∀ f : ℕ → ℕ, Nat.Primrec f ↔
       ∃ c : Incomplete.PR, ∀ n : ℕ, c.eval (fun i => [n].getD i 0) = f n) ∧
-    (∀ r : Incomplete.PR, BProvable natEnv (pi02 r) →
+    (∀ r : Incomplete.PR, BProvable natEnv (pi03 r) →
       ∃ M : ℕ → ℕ, Computable M ∧
         ∀ m n : ℕ, r.eval (fun i => [m, M m, n].getD i 0) = 0) ∧
     (∃ T : List ℕ → Bool, Primrec T ∧
@@ -536,8 +536,8 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
       (∃ baireRelPR : Incomplete.PR,
         (∀ b : ℕ → ℕ, (∀ n, T ((List.range n).map b) = true) ↔
           ∀ e s : ℕ, baireRelPR.eval (fun i => [e, b e, s].getD i 0) = 0) ∧
-        BProvable clEnv (pi02 baireRelPR) ∧
-        ¬ BProvable natEnv (pi02 baireRelPR))) ∧
+        BProvable clEnv (pi03 baireRelPR) ∧
+        ¬ BProvable natEnv (pi03 baireRelPR))) ∧
     (∃ T : List Bool → Bool, Primrec T ∧
       (∀ w a, T (w ++ [a]) = true → T w = true) ∧
       (∃! b : ℕ → Bool,
@@ -633,8 +633,8 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
         ¬ BProvable natEnv
           (all (ex (all (imp (EqN (sub (.bvar 1) (.bvar 0)) Incomplete.zero)
             (EqN (sub (.bvar 2) (ev hdepthPR [.bvar 0])) Incomplete.zero))))) ∧
-        BProvable clEnv (pi02 modRelPR) ∧
-        ¬ BProvable natEnv (pi02 modRelPR))) := by
+        BProvable clEnv (pi03 modRelPR) ∧
+        ¬ BProvable natEnv (pi03 modRelPR))) := by
   have htake : ∀ {α : Type} (b : ℕ → α) (n : ℕ),
       HorizonQuadrants.takeSeq b n = (List.range n).map b := fun b n => by
     induction n with
@@ -646,7 +646,7 @@ theorem four_quadrant_horizon_and_pure_logical_petz :
       HorizonQuadrants.IsBranch T b ↔ ∀ n, T ((List.range n).map b) = true := fun T b => by
     simp only [HorizonQuadrants.IsBranch, htake]
   refine ⟨HorizonQuadrants.treeFaceSystem_equiv_iff, HorizonQuadrants.treeFaceSystem_equiv_iff,
-    InternalHorizon.nat_primrec_iff_exists_pr, InternalHorizon.natEnv_pi02_skolem_computable,
+    InternalHorizon.nat_primrec_iff_exists_pr, InternalHorizon.natEnv_pi03_skolem_computable,
     ?_, ?_, ?_, ?_⟩
   · refine ⟨HorizonQuadrants.baireTree, hfq.1.1, hfq.1.2.1, ?_, ?_, ?_⟩
     · rcases hfq.1.2.2.1 with ⟨b, hb, huniq⟩
