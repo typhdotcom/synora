@@ -25,6 +25,7 @@ Every challenged proof lives strictly outside `Challenge.lean`'s imports.
 namespace Headline
 
 open Matrix Synora Merismos Anamnesis Pege NormedSpace Parallaxis.Quantum Incomplete Incomplete.Obj Lean4Lean
+open scoped ComplexOrder
 
 /-- Face bisimulation implies full operational equivalence across all adaptive
 protocols, equivalence is monotone under protocol restriction, and passive
@@ -198,28 +199,92 @@ theorem intrinsic_epistemic_bell_and_cliff_b :
           (bellSys cliffState (unitaryTwirled cliffRep cliffRep_unitary))) := by
   sorry
 
-/-- **Active vs. Passive `D₄ / Q₈ / H₈` Hopf Horizon:**
-1. **All-`n` Local-Scrambled Blindness:** for every `n : ℕ`, there exists a diagonal
-   local unitary `U = ⨂_{k < n} diag(1, φ_k)` conjugating the `n`-site Kac–Paljutkin
-   `H₈` commutant identically onto the `D₄` / `Q₈` commutant.
-2. **2-Site Aligned-Copy `SWAP` Separation:** on `n = 2` aligned copies, `swap2`
-   commutes with both `D₄` and `Q₈` while failing to commute with `H₈`'s coproduct
-   `Δ^{(2)}(z)`. -/
+/-- **Intrinsic Hopf Twirls & Four-Step Operational Hierarchy (`D₄ / Q₈ / H₈` across `Synora.Face`):**
+1. **Intrinsic `H₈` Haar-Integral Twirl & CPTP:** the 8-term Kac–Paljutkin Hopf Haar-integral
+   adjoint twirl `h8HaarTwirl n` coincides identically with the intrinsic 4-term generator twirl
+   `h8Twirl n` from `h8X n, h8Z n` (not defined via `U_n`), and `d4Twirl n`, `q8Twirl n`,
+   `h8Twirl n` are genuine CPTP channels (`PosSemidef` and trace-preserving) on `Density (Bits n)`.
+2. **All-`n` Local-Gauge Conjugation & `D₄ ≡ Q₈` on `E^{⊗n}`:** for every `n : ℕ`, there exists a
+   diagonal local product unitary `U = ⨂_{k < n} diag(1, φ_k)` conjugating both the `H₈`
+   commutant onto `D₄`/`Q₈` AND the intrinsic channel `h8Twirl n` onto `d4Twirl n`, yielding
+   all-`n` unaligned `FullFaceEquiv` on `Density (Bits n)` while `D₄ ≡ Q₈` holds for all `n`.
+3. **Copy-Number Floor (`n = 1`):** at one copy, all three twirls collapse to complete
+   depolarization and are `FullFaceEquiv` on `Density (Bits 1)`.
+4. **Aligned `n = 2` Physical-State Separation:** on `Density (Bits 2)`, `H₈` separates from
+   `D₄ ≡ Q₈` under 1-state `PassiveProtocols` on both the singlet `|Ψ⁻⟩⟨Ψ⁻|` (`swap2` shadow
+   `-1` vs. `0`, fidelity `1` vs. `1/2`) and the unentangled aligned product `|++⟩⟨++|`
+   (`swap2` shadow `1` vs. `1/2`), matching `swap2`'s commutation with `D₄`/`Q₈` and
+   non-commutation with `Δ^{(2)}(z)`.
+5. **Vacuum-Sector Coherence (`Density (Unit ⊕ Bits 2)`):** coherent superposition with `|vac⟩`
+   completes the `D₄ / Q₈ / H₈` triangle via `|ψ_Φ⟩` and `|ψ_Ψ⟩` (fidelities `(1, 1/2)` for
+   `D₄`, `(1/2, 1)` for `Q₈`, `(1, 3/8)` for `H₈`), separating all three pairs under
+   `PassiveProtocols`. -/
 theorem hopf_all_n_local_gauge_and_swap_horizon :
+    (∀ (n : ℕ) (X : Matrix (Bits n) (Bits n) ℂ),
+      h8HaarTwirl n X = h8Twirl n X ∧ q8Twirl n X = d4Twirl n X) ∧
+    (∀ (n : ℕ) (ρ : Density (Bits n)),
+      (d4Twirl n ρ.val).PosSemidef ∧ (d4Twirl n ρ.val).trace = 1 ∧
+      (q8Twirl n ρ.val).PosSemidef ∧ (q8Twirl n ρ.val).trace = 1 ∧
+      (h8Twirl n ρ.val).PosSemidef ∧ (h8Twirl n ρ.val).trace = 1) ∧
     (∀ n : ℕ, ∃ (φ : Fin n → Fin 2 → ℂ),
       (∀ k b, φ k b * star (φ k b) = 1) ∧
       let U : Matrix (Bits n) (Bits n) ℂ := Matrix.diagonal fun a => ∏ k : Fin n, φ k (a k)
+      let Fn : Face := ⟨Density (Bits n) × Matrix (Bits n) (Bits n) ℂ, ℂ⟩
+      let sysN : (Matrix (Bits n) (Bits n) ℂ → Matrix (Bits n) (Bits n) ℂ) → FaceSystem Fn :=
+        fun Phi => ⟨Unit, (), fun _ q => ((), (Phi q.1.val * q.2).trace)⟩
       Uᴴ * U = 1 ∧ U * Uᴴ = 1 ∧
-      ∀ M : Matrix (Bits n) (Bits n) ℂ,
+      (∀ M : Matrix (Bits n) (Bits n) ℂ,
         (h8X n * M = M * h8X n ∧ h8Y n * M = M * h8Y n ∧ h8Z n * M = M * h8Z n) ↔
           (d4R n * (U * M * Uᴴ) = (U * M * Uᴴ) * d4R n ∧
             d4S n * (U * M * Uᴴ) = (U * M * Uᴴ) * d4S n)) ∧
+      (∀ X : Matrix (Bits n) (Bits n) ℂ,
+        U * h8Twirl n X * Uᴴ = d4Twirl n (U * X * Uᴴ)) ∧
+      FullFaceEquiv
+        (sysN fun X => U * h8Twirl n (Uᴴ * X * U) * Uᴴ) (sysN (d4Twirl n)) ∧
+      FullFaceEquiv (sysN (d4Twirl n)) (sysN (q8Twirl n))) ∧
     (∀ (n : ℕ) (M : Matrix (Bits n) (Bits n) ℂ),
       (d4R n * M = M * d4R n ∧ d4S n * M = M * d4S n) ↔
         (q8I n * M = M * q8I n ∧ q8J n * M = M * q8J n)) ∧
-    (d4R 2 * swap2 = swap2 * d4R 2 ∧ d4S 2 * swap2 = swap2 * d4S 2) ∧
-    (q8I 2 * swap2 = swap2 * q8I 2 ∧ q8J 2 * swap2 = swap2 * q8J 2) ∧
-    h8Z 2 * swap2 ≠ swap2 * h8Z 2 := by
+    (let F1 : Face := ⟨Density (Bits 1) × Matrix (Bits 1) (Bits 1) ℂ, ℂ⟩
+      let sys1 : (Matrix (Bits 1) (Bits 1) ℂ → Matrix (Bits 1) (Bits 1) ℂ) → FaceSystem F1 :=
+        fun Phi => ⟨Unit, (), fun _ q => ((), (Phi q.1.val * q.2).trace)⟩
+      (∀ X : Matrix (Bits 1) (Bits 1) ℂ,
+        d4Twirl 1 X = ((2 : ℂ)⁻¹ * X.trace) • 1 ∧
+        q8Twirl 1 X = d4Twirl 1 X ∧
+        h8Twirl 1 X = d4Twirl 1 X) ∧
+      FullFaceEquiv (sys1 (d4Twirl 1)) (sys1 (q8Twirl 1)) ∧
+      FullFaceEquiv (sys1 (d4Twirl 1)) (sys1 (h8Twirl 1))) ∧
+    ((d4R 2 * swap2 = swap2 * d4R 2 ∧ d4S 2 * swap2 = swap2 * d4S 2) ∧
+      (q8I 2 * swap2 = swap2 * q8I 2 ∧ q8J 2 * swap2 = swap2 * q8J 2) ∧
+      h8Z 2 * swap2 ≠ swap2 * h8Z 2 ∧
+      let F2 : Face := ⟨Density (Bits 2) × Matrix (Bits 2) (Bits 2) ℂ, ℂ⟩
+      let sys2 : (Matrix (Bits 2) (Bits 2) ℂ → Matrix (Bits 2) (Bits 2) ℂ) → FaceSystem F2 :=
+        fun Phi => ⟨Unit, (), fun _ q => ((), (Phi q.1.val * q.2).trace)⟩
+      (∃ ρ_sing ρ_pp : Density (Bits 2),
+        (∀ a b, ρ_pp.val a b = 1 / 4) ∧
+        (d4Twirl 2 ρ_sing.val * swap2).trace = -1 ∧
+        (h8Twirl 2 ρ_sing.val * swap2).trace = 0 ∧
+        (d4Twirl 2 ρ_sing.val * ρ_sing.val).trace = 1 ∧
+        (h8Twirl 2 ρ_sing.val * ρ_sing.val).trace = 1 / 2 ∧
+        (d4Twirl 2 ρ_pp.val * swap2).trace = 1 ∧
+        (h8Twirl 2 ρ_pp.val * swap2).trace = 1 / 2) ∧
+      ¬ FaceEquiv (PassiveProtocols F2) (sys2 (d4Twirl 2)) (sys2 (h8Twirl 2))) ∧
+    (let Fvac : Face :=
+        ⟨Density (Unit ⊕ Bits 2) × Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ, ℂ⟩
+      let sysVac :
+          (Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ → Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ) →
+            FaceSystem Fvac :=
+        fun Phi => ⟨Unit, (), fun _ q => ((), (Phi q.1.val * q.2).trace)⟩
+      (∃ ρ_Phi ρ_Psi : Density (Unit ⊕ Bits 2),
+        (d4VacTwirl ρ_Phi.val * ρ_Phi.val).trace = 1 ∧
+        (d4VacTwirl ρ_Psi.val * ρ_Psi.val).trace = 1 / 2 ∧
+        (q8VacTwirl ρ_Phi.val * ρ_Phi.val).trace = 1 / 2 ∧
+        (q8VacTwirl ρ_Psi.val * ρ_Psi.val).trace = 1 ∧
+        (h8VacTwirl ρ_Phi.val * ρ_Phi.val).trace = 1 ∧
+        (h8VacTwirl ρ_Psi.val * ρ_Psi.val).trace = 3 / 8) ∧
+      ¬ FaceEquiv (PassiveProtocols Fvac) (sysVac d4VacTwirl) (sysVac q8VacTwirl) ∧
+      ¬ FaceEquiv (PassiveProtocols Fvac) (sysVac d4VacTwirl) (sysVac h8VacTwirl) ∧
+      ¬ FaceEquiv (PassiveProtocols Fvac) (sysVac q8VacTwirl) (sysVac h8VacTwirl)) := by
   sorry
 
 /-- **Unified Adjoint-Recovery Law across `Synora.Face` (`RecoverySystem` + Petz & Friedman):**

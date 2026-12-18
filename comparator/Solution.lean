@@ -9,6 +9,7 @@ Proofs of the headline theorems from the `Synora` library.
 namespace Headline
 
 open Matrix Synora Merismos Anamnesis Pege NormedSpace Parallaxis.Quantum Incomplete Incomplete.Obj Lean4Lean
+open scoped ComplexOrder
 
 theorem face_bisimulation_sound_and_passive_separation :
     (∀ (F : Face) (U₁ U₂ : FaceSystem F), Nonempty (Bisim U₁ U₂) → FullFaceEquiv U₁ U₂) ∧
@@ -220,27 +221,100 @@ theorem intrinsic_epistemic_bell_and_cliff_b :
     fun ωY hωY σ => epistemicBellFace_unconditional_cliff_separation ωY hωY σ⟩
 
 theorem hopf_all_n_local_gauge_and_swap_horizon :
+    (∀ (n : ℕ) (X : Matrix (Bits n) (Bits n) ℂ),
+      h8HaarTwirl n X = h8Twirl n X ∧ q8Twirl n X = d4Twirl n X) ∧
+    (∀ (n : ℕ) (ρ : Density (Bits n)),
+      (d4Twirl n ρ.val).PosSemidef ∧ (d4Twirl n ρ.val).trace = 1 ∧
+      (q8Twirl n ρ.val).PosSemidef ∧ (q8Twirl n ρ.val).trace = 1 ∧
+      (h8Twirl n ρ.val).PosSemidef ∧ (h8Twirl n ρ.val).trace = 1) ∧
     (∀ n : ℕ, ∃ (φ : Fin n → Fin 2 → ℂ),
       (∀ k b, φ k b * star (φ k b) = 1) ∧
       let U : Matrix (Bits n) (Bits n) ℂ := Matrix.diagonal fun a => ∏ k : Fin n, φ k (a k)
+      let Fn : Face := ⟨Density (Bits n) × Matrix (Bits n) (Bits n) ℂ, ℂ⟩
+      let sysN : (Matrix (Bits n) (Bits n) ℂ → Matrix (Bits n) (Bits n) ℂ) → FaceSystem Fn :=
+        fun Phi => ⟨Unit, (), fun _ q => ((), (Phi q.1.val * q.2).trace)⟩
       Uᴴ * U = 1 ∧ U * Uᴴ = 1 ∧
-      ∀ M : Matrix (Bits n) (Bits n) ℂ,
+      (∀ M : Matrix (Bits n) (Bits n) ℂ,
         (h8X n * M = M * h8X n ∧ h8Y n * M = M * h8Y n ∧ h8Z n * M = M * h8Z n) ↔
           (d4R n * (U * M * Uᴴ) = (U * M * Uᴴ) * d4R n ∧
             d4S n * (U * M * Uᴴ) = (U * M * Uᴴ) * d4S n)) ∧
+      (∀ X : Matrix (Bits n) (Bits n) ℂ,
+        U * h8Twirl n X * Uᴴ = d4Twirl n (U * X * Uᴴ)) ∧
+      FullFaceEquiv
+        (sysN fun X => U * h8Twirl n (Uᴴ * X * U) * Uᴴ) (sysN (d4Twirl n)) ∧
+      FullFaceEquiv (sysN (d4Twirl n)) (sysN (q8Twirl n))) ∧
     (∀ (n : ℕ) (M : Matrix (Bits n) (Bits n) ℂ),
       (d4R n * M = M * d4R n ∧ d4S n * M = M * d4S n) ↔
         (q8I n * M = M * q8I n ∧ q8J n * M = M * q8J n)) ∧
-    (d4R 2 * swap2 = swap2 * d4R 2 ∧ d4S 2 * swap2 = swap2 * d4S 2) ∧
-    (q8I 2 * swap2 = swap2 * q8I 2 ∧ q8J 2 * swap2 = swap2 * q8J 2) ∧
-    h8Z 2 * swap2 ≠ swap2 * h8Z 2 := by
-  refine ⟨fun n => ⟨fun k b => sitePhase k.val b, fun k b => sitePhase_mul_star k.val b,
-      localGaugeMat_conjTranspose_mul n, localGaugeMat_mul_conjTranspose n, fun M =>
-        (hopf_localUnitary_commutant_eq n M).trans comm_d4_iff.symm⟩,
+    (let F1 : Face := ⟨Density (Bits 1) × Matrix (Bits 1) (Bits 1) ℂ, ℂ⟩
+      let sys1 : (Matrix (Bits 1) (Bits 1) ℂ → Matrix (Bits 1) (Bits 1) ℂ) → FaceSystem F1 :=
+        fun Phi => ⟨Unit, (), fun _ q => ((), (Phi q.1.val * q.2).trace)⟩
+      (∀ X : Matrix (Bits 1) (Bits 1) ℂ,
+        d4Twirl 1 X = ((2 : ℂ)⁻¹ * X.trace) • 1 ∧
+        q8Twirl 1 X = d4Twirl 1 X ∧
+        h8Twirl 1 X = d4Twirl 1 X) ∧
+      FullFaceEquiv (sys1 (d4Twirl 1)) (sys1 (q8Twirl 1)) ∧
+      FullFaceEquiv (sys1 (d4Twirl 1)) (sys1 (h8Twirl 1))) ∧
+    ((d4R 2 * swap2 = swap2 * d4R 2 ∧ d4S 2 * swap2 = swap2 * d4S 2) ∧
+      (q8I 2 * swap2 = swap2 * q8I 2 ∧ q8J 2 * swap2 = swap2 * q8J 2) ∧
+      h8Z 2 * swap2 ≠ swap2 * h8Z 2 ∧
+      let F2 : Face := ⟨Density (Bits 2) × Matrix (Bits 2) (Bits 2) ℂ, ℂ⟩
+      let sys2 : (Matrix (Bits 2) (Bits 2) ℂ → Matrix (Bits 2) (Bits 2) ℂ) → FaceSystem F2 :=
+        fun Phi => ⟨Unit, (), fun _ q => ((), (Phi q.1.val * q.2).trace)⟩
+      (∃ ρ_sing ρ_pp : Density (Bits 2),
+        (∀ a b, ρ_pp.val a b = 1 / 4) ∧
+        (d4Twirl 2 ρ_sing.val * swap2).trace = -1 ∧
+        (h8Twirl 2 ρ_sing.val * swap2).trace = 0 ∧
+        (d4Twirl 2 ρ_sing.val * ρ_sing.val).trace = 1 ∧
+        (h8Twirl 2 ρ_sing.val * ρ_sing.val).trace = 1 / 2 ∧
+        (d4Twirl 2 ρ_pp.val * swap2).trace = 1 ∧
+        (h8Twirl 2 ρ_pp.val * swap2).trace = 1 / 2) ∧
+      ¬ FaceEquiv (PassiveProtocols F2) (sys2 (d4Twirl 2)) (sys2 (h8Twirl 2))) ∧
+    (let Fvac : Face :=
+        ⟨Density (Unit ⊕ Bits 2) × Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ, ℂ⟩
+      let sysVac :
+          (Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ → Matrix (Unit ⊕ Bits 2) (Unit ⊕ Bits 2) ℂ) →
+            FaceSystem Fvac :=
+        fun Phi => ⟨Unit, (), fun _ q => ((), (Phi q.1.val * q.2).trace)⟩
+      (∃ ρ_Phi ρ_Psi : Density (Unit ⊕ Bits 2),
+        (d4VacTwirl ρ_Phi.val * ρ_Phi.val).trace = 1 ∧
+        (d4VacTwirl ρ_Psi.val * ρ_Psi.val).trace = 1 / 2 ∧
+        (q8VacTwirl ρ_Phi.val * ρ_Phi.val).trace = 1 / 2 ∧
+        (q8VacTwirl ρ_Psi.val * ρ_Psi.val).trace = 1 ∧
+        (h8VacTwirl ρ_Phi.val * ρ_Phi.val).trace = 1 ∧
+        (h8VacTwirl ρ_Psi.val * ρ_Psi.val).trace = 3 / 8) ∧
+      ¬ FaceEquiv (PassiveProtocols Fvac) (sysVac d4VacTwirl) (sysVac q8VacTwirl) ∧
+      ¬ FaceEquiv (PassiveProtocols Fvac) (sysVac d4VacTwirl) (sysVac h8VacTwirl) ∧
+      ¬ FaceEquiv (PassiveProtocols Fvac) (sysVac q8VacTwirl) (sysVac h8VacTwirl)) := by
+  have h2 := hopf_two_copy_physical_separation
+  have hvac := hopf_vacuum_sector_triangle_separation
+  refine ⟨fun n X => ⟨h8HaarTwirl_eq_h8Twirl n X, q8Twirl_eq_d4Twirl n X⟩,
+    fun n ρ => by
+      have hd4 := d4Twirl_cptp n ρ
+      have hh8 := h8Twirl_cptp n ρ
+      refine ⟨hd4.1, hd4.2, ?_, ?_, hh8.1, hh8.2⟩
+      · rw [q8Twirl_eq_d4Twirl]; exact hd4.1
+      · rw [q8Twirl_eq_d4Twirl]; exact hd4.2,
+    fun n => ⟨fun k b => sitePhase k.val b, fun k b => sitePhase_mul_star k.val b,
+      localGaugeMat_conjTranspose_mul n, localGaugeMat_mul_conjTranspose n,
+      fun M => (hopf_localUnitary_commutant_eq n M).trans comm_d4_iff.symm,
+      fun X => localGauge_conj_h8Twirl n X,
+      (hopf_all_n_unaligned_blindness n).1,
+      (hopf_all_n_unaligned_blindness n).2⟩,
     fun n M => comm_d4_iff.trans comm_q8_iff.symm,
-    comm_d4_iff.mpr swap2_mem_d4CommAlg,
-    comm_q8_iff.mpr swap2_mem_d4CommAlg,
-    swap2_not_comm_h8⟩
+    hopf_one_copy_blindness,
+    ⟨comm_d4_iff.mpr swap2_mem_d4CommAlg, comm_q8_iff.mpr swap2_mem_d4CommAlg,
+      swap2_not_comm_h8,
+      ⟨singletDensity, plusPlusDensity,
+        fun a b => by
+          change (Matrix.vecMulVec _ _) a b = 1 / 4
+          simp only [Matrix.vecMulVec_apply, Pi.star_apply]
+          norm_num,
+        h2.1, h2.2.1, h2.2.2.1, h2.2.2.2.1, h2.2.2.2.2.1, h2.2.2.2.2.2.1⟩,
+      h2.2.2.2.2.2.2⟩,
+    ⟨⟨vacPhiDensity, vacPsiDensity, hvac.1, hvac.2.1, hvac.2.2.1, hvac.2.2.2.1,
+        hvac.2.2.2.2.1, hvac.2.2.2.2.2.1⟩,
+      hvac.2.2.2.2.2.2.1, hvac.2.2.2.2.2.2.2.1, hvac.2.2.2.2.2.2.2.2⟩⟩
 
 theorem unified_petz_and_friedman_adjoint_recovery :
     (∀ {F : Face} {C : ProtocolClass F} (R : RecoverySystem F C),
