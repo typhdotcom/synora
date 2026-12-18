@@ -1,6 +1,8 @@
+import Anamnesis.Diagonal
 import Anamnesis.Entropy
 import Anamnesis.Marginal
 import Anamnesis.Markov
+import Anamnesis.Models.FairBits
 import Anamnesis.Models.WState
 import Incomplete.ClEnv
 import Incomplete.Obj.BChecker
@@ -177,16 +179,32 @@ theorem hopf_all_n_local_gauge_and_swap_horizon :
     h8Z 2 * swap2 ≠ swap2 * h8Z 2 := by
   sorry
 
-/-- **Unified Petz & Friedman Adjoint-Recovery Law across `Synora.Face`:**
-1. **Quantum Petz face (`petzFace`):** for every tripartite state `ρ`, `Markov ρ ↔ cmi ρ = 0`,
-   `Markov ρ ↔ recover (compare ρ) = ρ`, and `recover (compare ρ)` is operationally
-   `FullFaceEquiv` to `ρ` across `petzFace` iff `Theta (compare ρ)` is star-normal; the 3-qubit
-   `W` state has `0 < cmi wState` and strictly separates `recover (compare wState)` from `wState`.
-2. **Logical Friedman face (`logicFace`):** Glivenko `CProv [] φ ↔ IProv [] (¬¬φ)`, exact
-   commutation criterion `CProv [] φ → (IProv [] φ ↔ DragRecoverable φ)`, lossless
-   `FaceEquiv` across `logicFace` on `DragRecoverableProtocols`, and strict depth-0 separation
-   across `logicFace` via `lem0`. -/
+/-- **Unified Adjoint-Recovery Law across `Synora.Face` (`RecoverySystem` + Petz & Friedman):**
+1. **Universal `RecoverySystem` Law:** for every `RecoverySystem F C`, commutation descends to
+   `FaceEquiv C`, recovery is idempotent on the commuting locus, exact source recovery holds iff
+   `obs x` commutes and `x` lies in `recover '' {d | Commutes d}`, and every failure
+   `recover (obs x) ≠ x` partitions into Regime I (face-audible holonomy) vs. Regime II
+   (face-silent fiber multiplicity with a unique canonical fixed point).
+2. **Quantum Petz (`petzFace`):** non-constant `RecoverySystem`, universal `Markov ↔ cmi = 0 ↔
+   recover (compare ρ) = ρ` and `FullFaceEquiv ↔ IsStarNormal`, Regime I control at `Models.wState`,
+   and Regime II control at `diagonalEmbed Models.indep` vs. `diagonalEmbed Models.corr`
+   (`FullFaceEquiv`, star-normal, `recover ∘ compare` returns `indep`, `cmi` differs).
+3. **Propositional Friedman (`logicRecoveryFace` & `logicFace`):** non-constant `RecoverySystem`
+   over arbitrary contexts `Γ : List Form` (`[p₀]` vs. `[p₁]` lift to `[¬¬p₀] ≠ [¬¬p₁]`),
+   Regime I control at `CProv []` / `lem0`, Regime II control at `[¬¬p₀]` vs. `[p₀]`
+   (`FullFaceEquiv`, distinct `IProv` theories, Friedman pullback returns `[¬¬p₀]` for both),
+   plus Glivenko and `DragRecoverableProtocols` equivalence on `logicFace`. -/
 theorem unified_petz_and_friedman_adjoint_recovery :
+    (∀ {F : Face} {C : ProtocolClass F} (R : RecoverySystem F C),
+      (∀ x : R.S, R.Commutes (R.obs x) ↔ FaceEquiv C (R.sys (R.recover (R.obs x))) (R.sys x)) ∧
+      (∀ d : R.O, R.Commutes d → R.recover (R.obs (R.recover d)) = R.recover d) ∧
+      (∀ x : R.S, R.recover (R.obs x) = x ↔
+        R.Commutes (R.obs x) ∧ ∃ d : R.O, R.Commutes d ∧ R.recover d = x) ∧
+      (∀ x : R.S, R.recover (R.obs x) ≠ x →
+        (¬ R.Commutes (R.obs x) ∧ ¬ FaceEquiv C (R.sys (R.recover (R.obs x))) (R.sys x)) ∨
+        (R.Commutes (R.obs x) ∧ FaceEquiv C (R.sys (R.recover (R.obs x))) (R.sys x) ∧
+          R.recover (R.obs (R.recover (R.obs x))) = R.recover (R.obs x) ∧ x ≠ R.recover (R.obs x) ∧
+          ∀ y : R.S, R.obs y = R.obs x → R.recover (R.obs y) = y → y = R.recover (R.obs x)))) ∧
     (∀ {ιA ιB ιC : Type} [Fintype ιA] [DecidableEq ιA]
         [Fintype ιB] [DecidableEq ιB] [Fintype ιC] [DecidableEq ιC]
         (ρ : Density (ιA × ιB × ιC)),
@@ -203,6 +221,10 @@ theorem unified_petz_and_friedman_adjoint_recovery :
       (Markov ρ ↔ recover (compare ρ) = ρ) ∧
       (FullFaceEquiv (petzSys (recover (compare ρ))) (petzSys ρ) ↔
         IsStarNormal (Theta (compare ρ)))) ∧
+    (∃ R : RecoverySystem
+        ⟨Matrix (Bool × Bool) (Bool × Bool) ℂ ⊕ Matrix (Bool × Bool) (Bool × Bool) ℂ, ℂ⟩
+        (AllProtocols _),
+      R.NonConstant) ∧
     (0 < cmi Models.wState ∧
       let petzSys2 : Density (Fin 2 × Fin 2 × Fin 2) →
           FaceSystem ⟨Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ ⊕
@@ -215,6 +237,26 @@ theorem unified_petz_and_friedman_adjoint_recovery :
                 (fun O => ((), ((marginalAB σ).val * O).trace))
                 (fun O => ((), ((marginalBC σ).val * O).trace)) q }
       ¬ FullFaceEquiv (petzSys2 (recover (compare Models.wState))) (petzSys2 Models.wState)) ∧
+    (let indepρ := diagonalEmbed Models.indep
+      let corrρ := diagonalEmbed Models.corr
+      let petzSysB : Density (Bool × Bool × Bool) →
+          FaceSystem ⟨Matrix (Bool × Bool) (Bool × Bool) ℂ ⊕
+            Matrix (Bool × Bool) (Bool × Bool) ℂ, ℂ⟩ :=
+        fun σ =>
+          { State := Unit
+            init := ()
+            step := fun _ q =>
+              Sum.elim
+                (fun O => ((), ((marginalAB σ).val * O).trace))
+                (fun O => ((), ((marginalBC σ).val * O).trace)) q }
+      indepρ ≠ corrρ ∧
+      FullFaceEquiv (petzSysB indepρ) (petzSysB corrρ) ∧
+      IsStarNormal (Theta (compare indepρ)) ∧
+      IsStarNormal (Theta (compare corrρ)) ∧
+      recover (compare indepρ) = indepρ ∧
+      recover (compare corrρ) = indepρ ∧
+      cmi indepρ = 0 ∧
+      0 < cmi corrρ) ∧
     ((∀ φ : AdjointRecovery.Form,
         AdjointRecovery.CProv [] φ ↔ AdjointRecovery.IProv [] φ.neg.neg) ∧
       (∀ φ : AdjointRecovery.Form, AdjointRecovery.CProv [] φ →
@@ -224,7 +266,33 @@ theorem unified_petz_and_friedman_adjoint_recovery :
         (AdjointRecovery.logicFaceSystem (AdjointRecovery.CProv [])) ∧
       ¬ FullFaceEquiv
         (AdjointRecovery.logicFaceSystem (AdjointRecovery.IProv []))
-        (AdjointRecovery.logicFaceSystem (AdjointRecovery.CProv []))) := by
+        (AdjointRecovery.logicFaceSystem (AdjointRecovery.CProv []))) ∧
+    (∃ rec : AdjointRecovery.LogDatum → AdjointRecovery.LogTheory,
+      ∃ Comm : AdjointRecovery.LogDatum → Prop,
+        (∀ T₁ T₂, FullFaceEquiv (AdjointRecovery.logicRecoveryFaceSystem T₁)
+            (AdjointRecovery.logicRecoveryFaceSystem T₂) ↔
+          AdjointRecovery.logObs T₁ = AdjointRecovery.logObs T₂) ∧
+        (∀ d, Comm d ↔ AdjointRecovery.logObs (rec d) = d) ∧
+        (let p0 := AdjointRecovery.logITheory [AdjointRecovery.Form.atom 0]
+         let p1 := AdjointRecovery.logITheory [AdjointRecovery.Form.atom 1]
+         let dneg0 := AdjointRecovery.logITheory [(AdjointRecovery.Form.atom 0).neg.neg]
+         let dneg1 := AdjointRecovery.logITheory [(AdjointRecovery.Form.atom 1).neg.neg]
+         let cl0 := AdjointRecovery.logCTheory []
+         Comm (AdjointRecovery.logObs p0) ∧ Comm (AdjointRecovery.logObs p1) ∧
+         rec (AdjointRecovery.logObs p0) = dneg0 ∧
+         rec (AdjointRecovery.logObs p1) = dneg1 ∧
+         dneg0 ≠ dneg1 ∧
+         ¬ Comm (AdjointRecovery.logObs cl0) ∧
+         ¬ FullFaceEquiv (AdjointRecovery.logicRecoveryFaceSystem (rec (AdjointRecovery.logObs cl0)))
+             (AdjointRecovery.logicRecoveryFaceSystem cl0) ∧
+         dneg0 ≠ p0 ∧
+         FullFaceEquiv (AdjointRecovery.logicRecoveryFaceSystem dneg0)
+           (AdjointRecovery.logicRecoveryFaceSystem p0) ∧
+         Comm (AdjointRecovery.logObs dneg0) ∧
+         rec (AdjointRecovery.logObs dneg0) = dneg0 ∧
+         AdjointRecovery.IProv [AdjointRecovery.Form.atom 0] (AdjointRecovery.Form.atom 0) ∧
+         ¬ AdjointRecovery.IProv [(AdjointRecovery.Form.atom 0).neg.neg]
+             (AdjointRecovery.Form.atom 0))) := by
   sorry
 
 /-- **The Four-Quadrant Horizon Theorem & Pure Logical Petz Channels:**
@@ -309,7 +377,18 @@ theorem incomplete_checker_stack_face_recovery :
         BProvable natEnv (transfer P))) ∧
     BProvable natEnv (Obj.iff (transfer lemBot) (boxN (boxN falseS))) ∧
     ¬ BProvable clEnv (transfer lemBot) ∧
-    (∀ P : VExpr, BProvable natEnv (transfer (transfer P))) := by
+    (∀ P : VExpr, BProvable natEnv (transfer (transfer P))) ∧
+    (∃ R : RecoverySystem
+        ⟨{q : List Bool × VExpr // q.1 ≠ [] ∨ ∃ T R, q.2 = ProvC T R} ⊕ Unit, Bool⟩
+        (AllProtocols _),
+      R.NonConstant ∧
+      (∃ xCl : R.S, ¬ R.Commutes (R.obs xCl) ∧
+        ¬ FullFaceEquiv (R.sys (R.recover (R.obs xCl))) (R.sys xCl)) ∧
+      (∃ x₁ x₂ : R.S, x₁ ≠ x₂ ∧
+        FullFaceEquiv (R.sys x₁) (R.sys x₂) ∧
+        R.Commutes (R.obs x₁) ∧
+        R.recover (R.obs x₁) = x₁ ∧
+        R.recover (R.obs x₂) = x₁)) := by
   sorry
 
 end Headline

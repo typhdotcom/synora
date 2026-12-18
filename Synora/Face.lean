@@ -136,4 +136,63 @@ theorem passive_strictly_coarser_than_active :
   ⟨bitFace, passiveSunadaLeft, passiveSunadaRight,
     passiveSunada_passive_equiv, passiveSunada_not_full_equiv⟩
 
+/-! ### Universal Laws for `RecoverySystem` -/
+
+namespace RecoverySystem
+
+variable {F : Face} {C : ProtocolClass F} (R : RecoverySystem F C)
+
+/-- **Face descent of commutation:** `Commutes (obs x)` is equivalent to operational
+face-equivalence between `recover (obs x)` and `x`. -/
+theorem commutes_iff_faceEquiv (x : R.S) :
+    R.Commutes (R.obs x) ↔ FaceEquiv C (R.sys (R.recover (R.obs x))) (R.sys x) :=
+  (R.commutes_iff_reproduces (R.obs x)).trans (R.faithful (R.recover (R.obs x)) x).symm
+
+/-- **Idempotence on the reproducible (commuting) locus:** if `Commutes d`, then
+re-observing and re-recovering `recover d` returns `recover d`. -/
+theorem recover_idem_of_commutes {d : R.O} (hd : R.Commutes d) :
+    R.recover (R.obs (R.recover d)) = R.recover d :=
+  congrArg R.recover ((R.commutes_iff_reproduces d).mp hd)
+
+/-- **Exact source-recovery characterization:** `recover (obs x) = x` holds if and only if
+`obs x` commutes and `x` lies in the image of `recover` restricted to the commuting locus. -/
+theorem recover_obs_eq_iff (x : R.S) :
+    R.recover (R.obs x) = x ↔ R.Commutes (R.obs x) ∧ ∃ d : R.O, R.Commutes d ∧ R.recover d = x := by
+  constructor
+  · intro h
+    have hc : R.Commutes (R.obs x) := (R.commutes_iff_reproduces (R.obs x)).mpr (congrArg R.obs h)
+    exact ⟨hc, R.obs x, hc, h⟩
+  · rintro ⟨_, d, hd, rfl⟩
+    exact R.recover_idem_of_commutes hd
+
+/-- **Unique canonical fixed point in every commuting fiber:** inside `{x | obs x = d}`
+for commuting `d`, `recover d` lies in the fiber, is fixed by `recover ∘ obs`, and is the
+unique source in the fiber recovered by `recover ∘ obs`. -/
+theorem unique_fixed_point_in_fiber {d : R.O} (hd : R.Commutes d) :
+    R.obs (R.recover d) = d ∧
+    R.recover (R.obs (R.recover d)) = R.recover d ∧
+    ∀ x : R.S, R.obs x = d → (R.recover (R.obs x) = x ↔ x = R.recover d) :=
+  ⟨(R.commutes_iff_reproduces d).mp hd, R.recover_idem_of_commutes hd, fun _ hx => by
+    rw [hx]; exact eq_comm⟩
+
+/-- **Unified Two-Regime Failure Dichotomy:** every recovery failure `recover (obs x) ≠ x`
+splits cleanly into either:
+- **Regime I (Face-Audible Holonomy):** `¬ Commutes (obs x)` and `¬ FaceEquiv C (sys (recover (obs x))) (sys x)`; or
+- **Regime II (Face-Silent Fiber Multiplicity):** `Commutes (obs x)`, `FaceEquiv C (sys (recover (obs x))) (sys x)`,
+  `recover (obs x)` is the unique canonical fixed point in the fiber of `obs x`, and `x ≠ recover (obs x)`. -/
+theorem failure_dichotomy (x : R.S) (hne : R.recover (R.obs x) ≠ x) :
+    (¬ R.Commutes (R.obs x) ∧ ¬ FaceEquiv C (R.sys (R.recover (R.obs x))) (R.sys x)) ∨
+    (R.Commutes (R.obs x) ∧ FaceEquiv C (R.sys (R.recover (R.obs x))) (R.sys x) ∧
+      R.recover (R.obs (R.recover (R.obs x))) = R.recover (R.obs x) ∧ x ≠ R.recover (R.obs x) ∧
+      ∀ y : R.S, R.obs y = R.obs x → R.recover (R.obs y) = y → y = R.recover (R.obs x)) := by
+  by_cases hc : R.Commutes (R.obs x)
+  · right
+    refine ⟨hc, (R.commutes_iff_faceEquiv x).mp hc, R.recover_idem_of_commutes hc, hne.symm, ?_⟩
+    intro y hy hrec
+    exact ((R.unique_fixed_point_in_fiber hc).2.2 y hy).mp hrec
+  · left
+    exact ⟨hc, fun hfe => hc ((R.commutes_iff_faceEquiv x).mpr hfe)⟩
+
+end RecoverySystem
+
 end Synora

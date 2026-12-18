@@ -78,4 +78,26 @@ structure Bisim {F : Face} (U₁ U₂ : FaceSystem F) where
   shadow_eq : ∀ {s₁ s₂}, rel s₁ s₂ → ∀ q, (U₁.step s₁ q).2 = (U₂.step s₂ q).2
   step_rel : ∀ {s₁ s₂}, rel s₁ s₂ → ∀ q, rel (U₁.step s₁ q).1 (U₂.step s₂ q).1
 
+/-- A unified adjoint-recovery system over an interactive face `F` and protocol class `C`:
+- `S`: source exteriors;
+- `O`: observable face data faithfully classifying `FaceEquiv C` (`faithful`);
+- `recover : O → S`: canonical recovery map;
+- `Commutes : O → Prop`: intrinsic commutation predicate equivalent to face reproduction
+  (`commutes_iff_reproduces : ∀ d, Commutes d ↔ obs (recover d) = d`). -/
+structure RecoverySystem (F : Face) (C : ProtocolClass F) where
+  S : Type
+  O : Type
+  sys : S → FaceSystem F
+  obs : S → O
+  faithful : ∀ x₁ x₂ : S, FaceEquiv C (sys x₁) (sys x₂) ↔ obs x₁ = obs x₂
+  recover : O → S
+  Commutes : O → Prop
+  commutes_iff_reproduces : ∀ d : O, Commutes d ↔ obs (recover d) = d
+
+/-- Non-constancy of a recovery system on its reproducible (commuting) locus:
+at least two commuting data recover strictly distinct sources. -/
+def RecoverySystem.NonConstant {F : Face} {C : ProtocolClass F} (R : RecoverySystem F C) : Prop :=
+  ∃ x₁ x₂ : R.S, R.Commutes (R.obs x₁) ∧ R.Commutes (R.obs x₂) ∧
+    R.recover (R.obs x₁) ≠ R.recover (R.obs x₂)
+
 end Synora

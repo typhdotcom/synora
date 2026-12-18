@@ -199,6 +199,16 @@ theorem hopf_all_n_local_gauge_and_swap_horizon :
     swap2_not_comm_h8⟩
 
 theorem unified_petz_and_friedman_adjoint_recovery :
+    (∀ {F : Face} {C : ProtocolClass F} (R : RecoverySystem F C),
+      (∀ x : R.S, R.Commutes (R.obs x) ↔ FaceEquiv C (R.sys (R.recover (R.obs x))) (R.sys x)) ∧
+      (∀ d : R.O, R.Commutes d → R.recover (R.obs (R.recover d)) = R.recover d) ∧
+      (∀ x : R.S, R.recover (R.obs x) = x ↔
+        R.Commutes (R.obs x) ∧ ∃ d : R.O, R.Commutes d ∧ R.recover d = x) ∧
+      (∀ x : R.S, R.recover (R.obs x) ≠ x →
+        (¬ R.Commutes (R.obs x) ∧ ¬ FaceEquiv C (R.sys (R.recover (R.obs x))) (R.sys x)) ∨
+        (R.Commutes (R.obs x) ∧ FaceEquiv C (R.sys (R.recover (R.obs x))) (R.sys x) ∧
+          R.recover (R.obs (R.recover (R.obs x))) = R.recover (R.obs x) ∧ x ≠ R.recover (R.obs x) ∧
+          ∀ y : R.S, R.obs y = R.obs x → R.recover (R.obs y) = y → y = R.recover (R.obs x)))) ∧
     (∀ {ιA ιB ιC : Type} [Fintype ιA] [DecidableEq ιA]
         [Fintype ιB] [DecidableEq ιB] [Fintype ιC] [DecidableEq ιC]
         (ρ : Density (ιA × ιB × ιC)),
@@ -215,6 +225,10 @@ theorem unified_petz_and_friedman_adjoint_recovery :
       (Markov ρ ↔ recover (compare ρ) = ρ) ∧
       (FullFaceEquiv (petzSys (recover (compare ρ))) (petzSys ρ) ↔
         IsStarNormal (Theta (compare ρ)))) ∧
+    (∃ R : RecoverySystem
+        ⟨Matrix (Bool × Bool) (Bool × Bool) ℂ ⊕ Matrix (Bool × Bool) (Bool × Bool) ℂ, ℂ⟩
+        (AllProtocols _),
+      R.NonConstant) ∧
     (0 < cmi Models.wState ∧
       let petzSys2 : Density (Fin 2 × Fin 2 × Fin 2) →
           FaceSystem ⟨Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ ⊕
@@ -227,6 +241,26 @@ theorem unified_petz_and_friedman_adjoint_recovery :
                 (fun O => ((), ((marginalAB σ).val * O).trace))
                 (fun O => ((), ((marginalBC σ).val * O).trace)) q }
       ¬ FullFaceEquiv (petzSys2 (recover (compare Models.wState))) (petzSys2 Models.wState)) ∧
+    (let indepρ := diagonalEmbed Models.indep
+      let corrρ := diagonalEmbed Models.corr
+      let petzSysB : Density (Bool × Bool × Bool) →
+          FaceSystem ⟨Matrix (Bool × Bool) (Bool × Bool) ℂ ⊕
+            Matrix (Bool × Bool) (Bool × Bool) ℂ, ℂ⟩ :=
+        fun σ =>
+          { State := Unit
+            init := ()
+            step := fun _ q =>
+              Sum.elim
+                (fun O => ((), ((marginalAB σ).val * O).trace))
+                (fun O => ((), ((marginalBC σ).val * O).trace)) q }
+      indepρ ≠ corrρ ∧
+      FullFaceEquiv (petzSysB indepρ) (petzSysB corrρ) ∧
+      IsStarNormal (Theta (compare indepρ)) ∧
+      IsStarNormal (Theta (compare corrρ)) ∧
+      recover (compare indepρ) = indepρ ∧
+      recover (compare corrρ) = indepρ ∧
+      cmi indepρ = 0 ∧
+      0 < cmi corrρ) ∧
     ((∀ φ : AdjointRecovery.Form,
         AdjointRecovery.CProv [] φ ↔ AdjointRecovery.IProv [] φ.neg.neg) ∧
       (∀ φ : AdjointRecovery.Form, AdjointRecovery.CProv [] φ →
@@ -236,9 +270,53 @@ theorem unified_petz_and_friedman_adjoint_recovery :
         (AdjointRecovery.logicFaceSystem (AdjointRecovery.CProv [])) ∧
       ¬ FullFaceEquiv
         (AdjointRecovery.logicFaceSystem (AdjointRecovery.IProv []))
-        (AdjointRecovery.logicFaceSystem (AdjointRecovery.CProv []))) := by
+        (AdjointRecovery.logicFaceSystem (AdjointRecovery.CProv []))) ∧
+    (∃ rec : AdjointRecovery.LogDatum → AdjointRecovery.LogTheory,
+      ∃ Comm : AdjointRecovery.LogDatum → Prop,
+        (∀ T₁ T₂, FullFaceEquiv (AdjointRecovery.logicRecoveryFaceSystem T₁)
+            (AdjointRecovery.logicRecoveryFaceSystem T₂) ↔
+          AdjointRecovery.logObs T₁ = AdjointRecovery.logObs T₂) ∧
+        (∀ d, Comm d ↔ AdjointRecovery.logObs (rec d) = d) ∧
+        (let p0 := AdjointRecovery.logITheory [AdjointRecovery.Form.atom 0]
+         let p1 := AdjointRecovery.logITheory [AdjointRecovery.Form.atom 1]
+         let dneg0 := AdjointRecovery.logITheory [(AdjointRecovery.Form.atom 0).neg.neg]
+         let dneg1 := AdjointRecovery.logITheory [(AdjointRecovery.Form.atom 1).neg.neg]
+         let cl0 := AdjointRecovery.logCTheory []
+         Comm (AdjointRecovery.logObs p0) ∧ Comm (AdjointRecovery.logObs p1) ∧
+         rec (AdjointRecovery.logObs p0) = dneg0 ∧
+         rec (AdjointRecovery.logObs p1) = dneg1 ∧
+         dneg0 ≠ dneg1 ∧
+         ¬ Comm (AdjointRecovery.logObs cl0) ∧
+         ¬ FullFaceEquiv (AdjointRecovery.logicRecoveryFaceSystem (rec (AdjointRecovery.logObs cl0)))
+             (AdjointRecovery.logicRecoveryFaceSystem cl0) ∧
+         dneg0 ≠ p0 ∧
+         FullFaceEquiv (AdjointRecovery.logicRecoveryFaceSystem dneg0)
+           (AdjointRecovery.logicRecoveryFaceSystem p0) ∧
+         Comm (AdjointRecovery.logObs dneg0) ∧
+         rec (AdjointRecovery.logObs dneg0) = dneg0 ∧
+         AdjointRecovery.IProv [AdjointRecovery.Form.atom 0] (AdjointRecovery.Form.atom 0) ∧
+         ¬ AdjointRecovery.IProv [(AdjointRecovery.Form.atom 0).neg.neg]
+             (AdjointRecovery.Form.atom 0))) := by
   have h := AdjointRecovery.unified_adjoint_recovery_law
-  simpa only [AdjointRecovery.petzFaceSystem] using h
+  have hnc := AdjointRecovery.logicRecoverySystem_nonConstant
+  have hhol := AdjointRecovery.logic_holonomy_control
+  have hfib := AdjointRecovery.logic_fiber_multiplicity_control
+  refine ⟨fun R => ⟨R.commutes_iff_faceEquiv, fun _ hd => R.recover_idem_of_commutes hd,
+      R.recover_obs_eq_iff, R.failure_dichotomy⟩,
+    ?_, ⟨AdjointRecovery.petzRecoverySystem Bool Bool Bool, AdjointRecovery.petzRecoverySystem_nonConstant⟩,
+    ?_, ?_, h.2.2, ?_⟩
+  · intro _ _ _ _ _ _ _ _ _ ρ
+    simpa only [AdjointRecovery.petzFaceSystem] using h.1 ρ
+  · simpa only [AdjointRecovery.petzFaceSystem] using h.2.1
+  · simpa only [AdjointRecovery.petzFaceSystem] using AdjointRecovery.quantum_fiber_multiplicity_control
+  · refine ⟨AdjointRecovery.logRec, AdjointRecovery.logicRecoverySystem.Commutes,
+      AdjointRecovery.logicRecoveryFaceEquiv_iff_logObs_eq,
+      AdjointRecovery.logicRecoverySystem.commutes_iff_reproduces,
+      AdjointRecovery.logicRecoverySystem_commutes_atom 0,
+      AdjointRecovery.logicRecoverySystem_commutes_atom 1,
+      hnc.2.1, hnc.2.2.1, hnc.2.2.2,
+      hhol.2.1, hhol.2.2, hfib.1, hfib.2.2.1, hfib.2.2.2.1, hfib.2.2.2.2.2.1,
+      hfib.2.2.2.2.2.2.2.1, hfib.2.2.2.2.2.2.2.2⟩
 
 theorem four_quadrant_horizon_and_pure_logical_petz :
     (∃ T : List ℕ → Bool, Primrec T ∧
@@ -326,7 +404,18 @@ theorem incomplete_checker_stack_face_recovery :
         BProvable natEnv (transfer P))) ∧
     BProvable natEnv (Obj.iff (transfer lemBot) (boxN (boxN falseS))) ∧
     ¬ BProvable clEnv (transfer lemBot) ∧
-    (∀ P : VExpr, BProvable natEnv (transfer (transfer P))) := by
+    (∀ P : VExpr, BProvable natEnv (transfer (transfer P))) ∧
+    (∃ R : RecoverySystem
+        ⟨{q : List Bool × VExpr // q.1 ≠ [] ∨ ∃ T R, q.2 = ProvC T R} ⊕ Unit, Bool⟩
+        (AllProtocols _),
+      R.NonConstant ∧
+      (∃ xCl : R.S, ¬ R.Commutes (R.obs xCl) ∧
+        ¬ FullFaceEquiv (R.sys (R.recover (R.obs xCl))) (R.sys xCl)) ∧
+      (∃ x₁ x₂ : R.S, x₁ ≠ x₂ ∧
+        FullFaceEquiv (R.sys x₁) (R.sys x₂) ∧
+        R.Commutes (R.obs x₁) ∧
+        R.recover (R.obs x₁) = x₁ ∧
+        R.recover (R.obs x₂) = x₁)) := by
   have hiter : ∀ (n : Nat) (P : VExpr),
       Nat.rec P (fun _ Q => ProvC (bchkT natT) Q) n = iterBProvN n P := fun n P => by
     induction n with
@@ -334,8 +423,17 @@ theorem incomplete_checker_stack_face_recovery :
     | succ n ih => exact congrArg (ProvC (bchkT natT)) ih
   have h := IncompleteFace.incomplete_checker_stack_recovery_law
   have hwrap : IncompleteFace.wrapBool = fun P b => ProvC (bchkT (if b then clT else natT)) P := rfl
-  refine ⟨h.1, h.2.1, fun P hp => ?_, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩
-  simpa only [hiter, IncompleteFace.boolStack, hwrap,
-    CheckerStack.transfer, BProv, BProvN] using h.2.2.1 P hp
+  refine ⟨h.1, h.2.1, fun P hp => ?_, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2, ?_⟩
+  · simpa only [hiter, IncompleteFace.boolStack, hwrap,
+      CheckerStack.transfer, BProv, BProvN] using h.2.2.1 P hp
+  · have hhol := IncompleteFace.incomplete_holonomy_control
+    have hfib := IncompleteFace.incomplete_fiber_multiplicity_control
+    refine ⟨IncompleteFace.incompleteRecoverySystem,
+      IncompleteFace.incompleteRecoverySystem_nonConstant.1,
+      ⟨IncompleteFace.bExtCl IncompleteFace.trueS IncompleteFace.isRecoveryPayload_trueS,
+        hhol.2.1, hhol.2.2⟩,
+      ⟨IncompleteFace.bExtNat IncompleteFace.trueS IncompleteFace.isRecoveryPayload_trueS,
+        IncompleteFace.bExtNat CheckerStack.lemBot IncompleteFace.isRecoveryPayload_lemBot,
+        hfib.1, hfib.2.1, hfib.2.2.1, hfib.2.2.2.2.1, hfib.2.2.2.2.2.1⟩⟩
 
 end Headline
