@@ -17,13 +17,19 @@ Main results:
    for deterministic `FaceSystem`s with unrestricted memory `M`, open-loop operational
    equivalence coincides with full adaptive equivalence and with the existence of a face
    bisimulation (`FaceEquiv (OpenLoop F) U V ↔ FullFaceEquiv U V ↔ Nonempty (Bisim U V)`).
-2. **Sharp memory price of feedback (`feedback_wins`, `one_state_fails`, `clock_wins`,
-   `memory_floor`, `feedback_beats_bounded_openLoop`):**
-   for every `n > 0`, the binary face `deadline n secret` is separated by a 2-state
-   closed-loop protocol (`follow`, `M = Bool`)—while no 1-state protocol succeeds—yet
-   every separating open-loop controller visits at least `n + 1` distinct memory states
-   (attained sharply by `clock (word n) n` on `Fin (n + 1)`). Genuine feedback is
-   therefore strictly stronger than open-loop at every finite memory budget `k > 0`.
+2. **Exact three-regime memory taxonomy (`one_state_three_way_collapse`, `feedback_wins`,
+   `one_state_fails`, `clock_wins`, `memory_floor`, `feedback_beats_bounded_openLoop`,
+   `feedback_beats_equal_budget_openLoop`):**
+   - **`k = 1` (Three-way collapse):** `PassiveProtocols F ≡ OpenLoopBounded F 1 ≡
+     MemoryAtMost F 1` universally for every face `F` and pair of systems `U, V`.
+   - **`k ≥ 2` (Sharp equal-budget separation):** for every `k ≥ 2`, `deadline k secret`
+     is indistinguishable to all `k`-state open-loop protocols (`OpenLoopBounded bitFace k`)
+     yet separated under `MemoryAtMost bitFace k` (already witnessed at `2` states by
+     `follow`, `M = Bool`, while every separating open-loop controller visits at least
+     `k + 1` distinct memory states, attained sharply by `clock (word k) k`).
+     (For every `k > 0`, `2`-state feedback beats `k`-state open-loop while no 1-state
+     protocol succeeds.)
+   - **`k = ∞` (Unbounded memory):** `OpenLoop F ≡ FullFaceEquiv ≡ Nonempty (Bisim U V)`.
 -/
 
 @[expose] public section
@@ -341,5 +347,74 @@ theorem feedback_beats_bounded_openLoop (k : Nat) (hk : 0 < k) :
       ⟨fun b => if b then ⟨1, by omega⟩ else ⟨0, by omega⟩, fun a b hab => by
         cases a <;> cases b <;> simp_all⟩
     exact feedback_wins k hk (hfe Bool follow h2 k)
+
+/-- Memory budgets are monotone: every `k₁`-state protocol is a `k₂`-state protocol
+whenever `k₁ ≤ k₂`. -/
+theorem memoryAtMost_mono {k₁ k₂ : Nat} (h : k₁ ≤ k₂) {M : Type} {P : Protocol F M}
+    (hm : MemoryAtMost F k₁ M P) : MemoryAtMost F k₂ M P := by
+  obtain ⟨f, hfinj⟩ := hm
+  refine ⟨fun m => ⟨(f m).val, Nat.lt_of_lt_of_le (f m).isLt h⟩, fun x y hxy => ?_⟩
+  exact hfinj x y (Fin.ext (congrArg (Fin.val (n := k₂)) hxy))
+
+/-- Every 1-state protocol has a subsingleton memory type, hence is vacuously passive. -/
+theorem one_state_is_passive {M : Type} {P : Protocol F M}
+    (hm : MemoryAtMost F 1 M P) : PassiveProtocols F M P := by
+  obtain ⟨f, hfinj⟩ := hm
+  intro m₁ m₂
+  exact congrArg P.query (hfinj m₁ m₂ (Fin.ext (by omega)))
+
+/-- Every 1-state protocol is vacuously open-loop. -/
+theorem one_state_is_openLoop {M : Type} {P : Protocol F M}
+    (hm : MemoryAtMost F 1 M P) : OpenLoopBounded F 1 M P := by
+  obtain ⟨f, hfinj⟩ := hm
+  exact ⟨fun m a b => hfinj _ _ (Fin.ext (by omega)), f, hfinj⟩
+
+/-- Any passive protocol has the exact same transcript tick-for-tick as a 1-state
+(`Unit`) constant-query protocol. -/
+theorem passive_transcript_eq_unit {M : Type} (P : Protocol F M)
+    (hP : PassiveProtocols F M P) (U : FaceSystem F) (t : Nat) :
+    transcript P U t =
+      transcript (⟨(), fun _ => P.query P.init, fun _ _ => ()⟩ : Protocol F Unit) U t := by
+  let P₁ : Protocol F Unit := ⟨(), fun _ => P.query P.init, fun _ _ => ()⟩
+  have hstate : ∀ i : Nat, (run P U i).2 = (run P₁ U i).2 := by
+    intro i
+    induction i with
+    | zero => rfl
+    | succ i ih =>
+      simp only [run, P₁]
+      rw [hP (run P U i).1 P.init, ih]
+  show (P.query (run P U t).1, (U.step (run P U t).2 (P.query (run P U t).1)).2) =
+    (P₁.query (run P₁ U t).1, (U.step (run P₁ U t).2 (P₁.query (run P₁ U t).1)).2)
+  simp only [P₁]
+  rw [hP (run P U t).1 P.init, hstate t]
+
+/-- **Universal three-way `k = 1` collapse:** with one memory state, passive observation,
+open-loop probing, and closed-loop feedback define the exact same operational equivalence
+on every face `F` and every pair of face systems `U, V`. -/
+theorem one_state_three_way_collapse (F : Face) (U V : FaceSystem F) :
+    (FaceEquiv (PassiveProtocols F) U V ↔ FaceEquiv (OpenLoopBounded F 1) U V) ∧
+    (FaceEquiv (OpenLoopBounded F 1) U V ↔ FaceEquiv (MemoryAtMost F 1) U V) := by
+  have hPassToMem : FaceEquiv (PassiveProtocols F) U V → FaceEquiv (MemoryAtMost F 1) U V :=
+    faceEquiv_of_sub fun _ _ hm => one_state_is_passive hm
+  have hMemToOpen : FaceEquiv (MemoryAtMost F 1) U V → FaceEquiv (OpenLoopBounded F 1) U V :=
+    faceEquiv_of_sub fun _ _ h => h.2
+  have hOpenToPass : FaceEquiv (OpenLoopBounded F 1) U V → FaceEquiv (PassiveProtocols F) U V := by
+    intro hopen M P hP t
+    let P₁ : Protocol F Unit := ⟨(), fun _ => P.query P.init, fun _ _ => ()⟩
+    have hP₁ : OpenLoopBounded F 1 Unit P₁ :=
+      ⟨fun _ _ _ => rfl, ⟨fun _ => ⟨0, by omega⟩, fun x y _ => by cases x; cases y; rfl⟩⟩
+    rw [passive_transcript_eq_unit P hP U t, passive_transcript_eq_unit P hP V t]
+    exact hopen Unit P₁ hP₁ t
+  exact ⟨⟨fun h => hMemToOpen (hPassToMem h), hOpenToPass⟩,
+    ⟨fun h => hPassToMem (hOpenToPass h), hMemToOpen⟩⟩
+
+/-- **Sharp equal-budget separation for `k ≥ 2`:** at every finite memory budget `k ≥ 2`,
+closed-loop feedback (`MemoryAtMost bitFace k`) strictly beats equal-budget open-loop
+probing (`OpenLoopBounded bitFace k`), witnessed on `deadline k`. -/
+theorem feedback_beats_equal_budget_openLoop (k : Nat) (hk : 2 ≤ k) :
+    FaceEquiv (OpenLoopBounded bitFace k) (deadline k true) (deadline k false) ∧
+      ¬ FaceEquiv (MemoryAtMost bitFace k) (deadline k true) (deadline k false) := by
+  obtain ⟨hbound, hfb2⟩ := feedback_beats_bounded_openLoop k (by omega)
+  exact ⟨hbound, fun hfbk => hfb2 (faceEquiv_of_sub (fun _ _ h2 => memoryAtMost_mono hk h2) hfbk)⟩
 
 end Synora.Feedback

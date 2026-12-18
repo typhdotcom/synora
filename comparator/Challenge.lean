@@ -35,13 +35,18 @@ theorem face_bisimulation_sound_and_passive_separation :
       FaceEquiv (PassiveProtocols F) U₁ U₂ ∧ ¬ FullFaceEquiv U₁ U₂) := by
   sorry
 
-/-- **Open-loop completeness & sharp memory price of feedback:**
-1. With unrestricted memory on deterministic faces, open-loop equivalence coincides
+/-- **Open-loop completeness & exact three-regime memory taxonomy:**
+1. **`k = ∞` (Unrestricted memory):** on deterministic faces, open-loop equivalence coincides
    with both `FullFaceEquiv` and `Nonempty (Bisim U V)`.
-2. Passive observation is strictly coarser than open-loop probing.
-3. For every `k > 0`, there is a binary face pair indistinguishable under all open-loop
-   protocols with `≤ k` states and all `1`-state protocols, yet separated both by a
-   `2`-state closed-loop feedback protocol and by a `(k + 1)`-state open-loop protocol. -/
+2. **`k = 1` (Three-way collapse):** passive observation, 1-state open-loop probing, and
+   1-state closed-loop feedback coincide universally across every face `F` and pair `U, V`.
+3. **Passive vs. open-loop:** passive observation is strictly coarser than open-loop probing.
+4. **`k ≥ 2` (Sharp equal-budget separation) & `k > 0` memory price:** for every `k > 0`,
+   there is a binary face pair indistinguishable under all open-loop protocols with `≤ k`
+   states and all `1`-state protocols, yet separated both by a `2`-state closed-loop feedback
+   protocol and by a `(k + 1)`-state open-loop protocol; in particular, for every `k ≥ 2`,
+   equal-budget closed-loop feedback (`MemoryAtMost k`) strictly separates what equal-budget
+   open-loop (`OpenLoop ∧ MemoryAtMost k`) cannot. -/
 theorem open_loop_bisim_and_feedback_memory_gap :
     let OpenLoop : ∀ F : Face, ProtocolClass F :=
       fun _ _ P => ∀ m a b, P.update m a = P.update m b
@@ -50,6 +55,11 @@ theorem open_loop_bisim_and_feedback_memory_gap :
     (∀ (F : Face) (U V : FaceSystem F),
       (FaceEquiv (OpenLoop F) U V ↔ Nonempty (Bisim U V)) ∧
       (FaceEquiv (OpenLoop F) U V ↔ FullFaceEquiv U V)) ∧
+    (∀ (F : Face) (U V : FaceSystem F),
+      (FaceEquiv (PassiveProtocols F) U V ↔
+        FaceEquiv (fun M P => OpenLoop F M P ∧ MemoryAtMost F 1 M P) U V) ∧
+      (FaceEquiv (fun M P => OpenLoop F M P ∧ MemoryAtMost F 1 M P) U V ↔
+        FaceEquiv (MemoryAtMost F 1) U V)) ∧
     (∃ (F : Face) (U₁ U₂ : FaceSystem F),
       FaceEquiv (PassiveProtocols F) U₁ U₂ ∧ ¬ FaceEquiv (OpenLoop F) U₁ U₂) ∧
     (∀ k : Nat, 0 < k →
@@ -58,7 +68,11 @@ theorem open_loop_bisim_and_feedback_memory_gap :
         FaceEquiv (MemoryAtMost ⟨Bool, Bool⟩ 1) U₁ U₂ ∧
         ¬ FaceEquiv (MemoryAtMost ⟨Bool, Bool⟩ 2) U₁ U₂ ∧
         ¬ FaceEquiv (fun M P => OpenLoop ⟨Bool, Bool⟩ M P ∧
-            MemoryAtMost ⟨Bool, Bool⟩ (k + 1) M P) U₁ U₂) := by
+            MemoryAtMost ⟨Bool, Bool⟩ (k + 1) M P) U₁ U₂) ∧
+    (∀ k : Nat, 2 ≤ k →
+      ∃ (U₁ U₂ : FaceSystem ⟨Bool, Bool⟩),
+        FaceEquiv (fun M P => OpenLoop ⟨Bool, Bool⟩ M P ∧ MemoryAtMost ⟨Bool, Bool⟩ k M P) U₁ U₂ ∧
+        ¬ FaceEquiv (MemoryAtMost ⟨Bool, Bool⟩ k) U₁ U₂) := by
   sorry
 
 /-- **Quantum Read–Move Reciprocity:**
