@@ -1,54 +1,158 @@
-State: READY FOR REVIEW
-Turn: reviewer
+State: RETURNED
+Turn: worker
 Candidate: lzvlnvoypvokqvkyrnmxlppsorrpxqkr / 9f07c15b20c3816bf45dd037bc8cb6170b8cbefb
 
-# Pillar II, part 4 — Gödel–Heisenberg Read–Move Reciprocity across `Synora.Face`
+# Pillar II, part 4 — What must change for this observer to read this split?
 
-Formalizes [proposal §3.1](docs/proposal.md) through the single interactive [face](Synora/Face.lean) and adds the twelfth flagship theorem [`Headline.godel_heisenberg_read_move_reciprocity`](comparator/Challenge.lean#L1502-L1796) (proved in [`comparator/Solution.lean`](comparator/Solution.lean#L1532-L1864)), preserving all eleven accepted headlines untouched.
+Returned. [Proposal §3.1](docs/proposal.md) asks for the necessary
+disturbance in the experiment that makes the read. Organize the result
+around a fixed comparison, its silent observation class, the intervention
+and the invariant that rules out a read. The current [headline](comparator/Challenge.lean)
+loses the quantum witness at the point where its cost matters and
+classifies a closed clock by inspecting its own eventual output.
 
-## Scope & Evidence
+Preserve the eleven accepted headlines through `d6492f50` and the
+[single face](Synora/Basic.lean). Keep the Duhamel and containment bounds,
+the boundary and resonant witnesses, the mutual time warp, the uniform
+logical split and its arithmetic and canonical controls. Keep one-copy
+Hopf blindness and the actual `BoxedSigmaProtocols` checker restriction.
+The broader stratum question remains with §3. This submission opened a
+new milestone with no outstanding drawers from part 3.
 
-1. **Exact `O(λ)` Duhamel & `D'`-containment bounds (`diakrisis` App. H.1):**
+### D23 — Measure the disturbance of the split that was read
 
-   - Pure operator-norm and Heisenberg-flow definitions in [`Synora/ReadMoveReciprocityDefs.lean`](Synora/ReadMoveReciprocityDefs.lean) (`l2OpNorm`, `heisenbergFlow`, `conservedAlg`, `secularPart`, `quantumMatrixFace`, `quantumMatrixFaceSystem`).
-   - Exact finite-dimensional bounds in [`Synora/ReadMoveReciprocity.lean`](Synora/ReadMoveReciprocity.lean):
-     - `unitaryFlow_perturbation_opNorm_le`: `‖e^{it(H₀ + λV)} - e^{itH₀}‖_{op} ≤ |t| |λ| ‖V‖_{op}` via Duhamel MVT on `f(s) = e^{-isH₀} e^{is(H₀+λV)}`.
-     - `object_algebra_motion_O_lambda`: for `H₀ ∈ D + D'` and `X ∈ D`, `heisenbergFlow H₀ t X ∈ D` and `‖heisenbergFlow (H₀ + λV) t X - heisenbergFlow H₀ t X‖_{op} ≤ 2 |t| |λ| ‖V‖_{op} ‖X‖_{op}`.
-     - `trace_density_mul_le_l2OpNorm` & `trace_diff_le_two_mul_l2OpNorm_sub`: for `D'`-agreeing `ρ₁, ρ₂`, any unitary `U`, `O`, and `Y ∈ D'`, `‖Tr((conjDensity U ρ₁ - conjDensity U ρ₂) O)‖ ≤ 2 ‖Uᴴ O U - Y‖_{op}`.
-     - `exterior_read_O_lambda`: for `O ∈ D'`, the evolved trace gap under `H₀ + λV` is bounded by `4 |t| |λ| ‖V‖_{op} ‖O‖_{op}` (vanishing identically at `λ = 0`).
+Status: open
 
-2. **General Theorem 10 (`Q_R` vs. clock splits) & secular protection (`diakrisis` App. N):**
+[Challenge](comparator/Challenge.lean) lines 1504–1552 bound two deviations
+from free evolution. Motion relative to free evolution can be entirely
+inside `D`. Even the stronger containment bound concerns a pulled-back
+exterior observable. Lines 1589–1655 export only failure of passive
+equivalence for the positive reads. A passive query permits arbitrary
+dwell time, observable scaling and repeated kicks. Those propositions
+give no price for detecting the specified split. Headline 3 quantifies
+over all times and pairs, so it cannot supply this missing implication.
 
-   - `conservedAlg_le`, `agreeOnCommutant_conjDensity_interior`, `interior_unitary_world_blind_at_zero`: at `λ = 0` (`H₀ ∈ D + D'`), every interior unitary `W ∈ D` preserves `D'`-expectations and is `FullFaceEquiv` on `quantumMatrixFaceSystem D H₀`.
-   - `conserved_unitary_all_orders_blind`: any interior unitary `W ∈ D` commuting with a Hermitian `H` commutes with `e^{itH}` for all `t` and induces `FullFaceEquiv` at all orders.
-   - `secular_commutes_of_scalar_on_eigenspaces`: any `X` scalar on every eigenspace projector `P i` commutes with `secularPart P V` for every perturbation `V`.
+Prove a law for `ρ` versus `WρW†`, `W ∈ U(D)`, along the **same** query
+prefix through the read. Let `U` be its ordered evolution including the
+kicks, `O` the terminal exterior observable and `T` the sum of absolute
+dwell times. Connect the following targets to the actual face shadows.
 
-3. **Concrete 3-qubit model (`Qubit3`) separating clock splits (`wClk`) vs. conserved inner flux (`wCons ∈ Q_R`) under boundary vs. resonant deep probes (`diakrisis` Apps. K.3 & N):**
+- For fixed evolution, equality for all starts and terminal exterior
+  observables is equivalent to `UWU† ∈ D`. A gap `g` forces
+  `g ≤ 2 ‖O‖ ‖UWU† − X‖` for every `X ∈ D`. Apply this to the first
+  differing shadow of an adaptive protocol, where the query prefix is
+  still common. Do not assume continued synchronization after a read.
+- With `H₀ ∈ D + D′`, give the corresponding weak-coupling budget
+  `g ≤ 4 |λ| T ‖V‖ ‖O‖`. Expose the normalized witness, time, gap and
+  resulting nonzero departure for the boundary clock and resonant flux
+  reads. This distinguishes arbitrarily small exact separation from
+  paying for fixed contrast.
+- Close the internal distinction claimed at [module lines 24–31](Synora/ReadMoveReciprocity.lean).
+  `clock_split_internally_resolved` is absent. `conservedAlg_le` is a
+  projection from the definition. Inequality of propagators at lines
+  725–743 supplies no internal observation. Under the split hypothesis
+  prove that `W ∈ U(Q_R)` exactly when the evolutions for `H₀` and
+  `W†H₀W` agree on all internal observables at all times. Witness the
+  difference for a clock split on an internal read with a common start.
+  Distinguish a change of frame from changing the initial state while
+  holding the internal observable fixed. State precisely which part of
+  diakrisis Theorem 10 this recovers.
 
-   - `qubit3_zero_coupling_blindness_and_internal_clock_split`: at `λ = 0` (`ham0 ω = ω Z_I + Z_F Z_E`, `ω ≠ 0`), `wCons ∈ Q_R` and `wClk ∈ intAlg \ Q_R` are both `FullFaceEquiv` on `quantumMatrixFaceSystem intAlg (ham0 ω)`, `wCons` commutes with `e^{itH₀}` for all `t`, while `wClk` is resolved internally at `t = π / (2ω)`.
-   - `qubit3_boundary_leak_resolves_clock_preserves_conserved`: under `hamBdry ω lam = H₀(ω) + λ Z_I ⊗ 1_F ⊗ Z_E` (`lam ≠ 0`), exact closed-form evaluation at `t = π / (4λ)` separates `D'`-agreeing `basisPlusState 0` vs. `basisPlusState 1` (`+1` vs. `-1`) and resolves clock split `wClk` (`0` vs. `+1`) passively at tick `0`, while `wCons` remains `FullFaceEquiv` for all `ω, lam, ρ` and commutes with both `secularPart ham0OffResProj vBdry` and `secularPart ham0ResProj vBdry`.
-   - `qubit3_deep_leak_off_resonance_vs_resonance`: under `hamDeep ω lam = H₀(ω) + λ X_I ⊗ 1_F ⊗ X_E`:
-     - Off-resonance (`ω = 2`): `secularPart ham0OffResProj vDeep = 0` (secularly protected).
-     - Exact resonance (`ω = 1`, interior spacing `2ω = 2` matching the face–exterior Bohr frequency): `[xCons, secularPart ham0ResProj vDeep] ≠ 0`, and via exact invariant-subspace dynamics on `span{|0,0,1⟩, |1,0,0⟩}` (`exp_mulVec_swap`), for **every** `lam ≠ 0`, `wCons` on `resonantState` is separated passively at tick `0` at `t = π / (4λ)` on `O = 1_I ⊗ 1_F ⊗ Z_E ∈ intAlg'` (exact shadows `1` vs. `0`).
+### D24 — Detuning suppresses a single read but permits coherent accumulation
 
-4. **Clock-loop closure starvation characterization (`Parallaxis.Endogenous` on `msysFace`):**
+Status: open
 
-   - `mutualFaceA_equiv_iff`: `FullFaceEquiv (mutualFaceA A outA B outB) (msysFaceSystem A (constClock fullClock)) ↔ ∀ n v, mutualValA A outA B outB n v = A.valBase n v`.
-   - `mutual_starvation_iff_and_rigidity`: exact iff characterization for any finite 1-clock pair `(A, outA)`, `(B, outB)`: `B`'s mutual limit at `outB` is `true` iff `clockFromB` is infinite (preserving every limit and hole of `A`), and `false` iff `clockFromB` eventually dies (freezing `A` at snapshot `A.valBase (ticks clockFromB N)`).
-   - `goedel_loop_closure_starves` vs. `true_loop_closure_rigid`: concrete contrast showing `goedel1Sys` stays `true` one-way yet starves to permanent `false` under loop closure (separating passively from `fullClock`), while `true1Sys` stays rigid and `FullFaceEquiv` to `fullClock`.
+[The deep comparison](Synora/ReadMoveReciprocity.lean) at lines 1330–1559
+computes a projected matrix at `ω = 2` and a face read at `ω = 1`.
+The projector families have no proved spectral relation to `ham0`.
+Vanishing secular part alone decides neither exact separation nor how
+much contrast the permitted protocol can accumulate.
 
-5. **Noncanonical logical readings & single-`D` framing split (`Holes.LevelRigidity` & `Holes.ReadingArithmetic` on `frameFace`):**
+Keep `resonantState`, its `wCons` split and the exterior `Z_E` read fixed.
+On the ordered pair `|001⟩, |100⟩` the deep Hamiltonian restricts to
+`δ Z + λ X`, where `δ = ω − 1`. With `r² = δ² + λ²` and `r > 0`, the
+split-minus-base gap for an identity kick should be
 
-   - `sound_single_D_framing_split`: for any noncanonical sound reading `R : L.Sound P T`, a single valid `D` (`L.Valid D ∧ ¬ T D`) makes both `L.imp D` and `levelConj L D` preserve every ordinal trace while forcing opposite verdicts (`T (L.imp D B) ∧ ¬ T (levelConj L D B)`) and separating `frameFaceSystem T B` under `TracePreservingFrames L` for every `B`.
-   - `canonical_iff_frame_invariant`: exact equivalence of `L.Canonical P`, cut truth `∀ A, T A ↔ L.holds θ A`, global `TracePreservingFrames`-invariance, and single-formula framing invariance.
-   - `rank_re_noncanonical_splits_every_trace` & `quant_canonical_reading_frame_invariant`: concrete arithmetic instantiations showing every r.e. or co-r.e. `Rank.Reading ℕ` splits every trace via one `D` (with explicit computable-provability witness via `Rank.Reading.exists_computable_provable`), while `Quant.exists_reading_levels` preserves `Quant.Holds θ` and all `TracePreservingFrames Quant.levels`.
+```text
+(λ/r) sin(2rt) + (δλ/r²) (1 − cos(2rt)).
+```
 
-6. **Unified silent-observation taxonomy & preserved controls (`silent_observation_taxonomy`):**
+Prove the response and its time-uniform detuning bound for this probe.
+At `ω = 2`, `t = π/(2r)` already gives `2λ/(1 + λ²)` despite zero secular
+part. At resonance retain the unit gap on the inverse-coupling time
+scale. Certify the spectral decompositions and identify which matrix
+element bridges a degeneracy. Keep the all-time boundary blindness.
 
-   - Distinguishes non-silent `PassiveProtocols` (separates `hamBdry` and `probeHam` at tick `0`) from zero physical coupling (`ham0 1`: `FullFaceEquiv`), silent/disconnected clock (`val1 (fun _ => false) n v = valBase 0 v`), canonical reading (`TracePreservingFrames`-invariant), and preserves the one-copy Hopf (`d4Twirl 1 ≡ q8Twirl 1 ≡ h8Twirl 1`) and depth-`≥ 1` checker (`BoxedSigmaProtocols`) controls.
+Test the actual `PassiveProtocols` class. At `ω = 2` repeat the constant
+query with kick `Z_E`, dwell `π/(2r)` and read `Z_E`. For positive
+`m` and `λ = tan(π/(4m))` the predicted absolute gap after `m` queries
+is 1 at transcript index `m − 1`. The reviewer numerically reproduced
+this through `m = 256`, where the single free read gives about 0.00614.
+Establish this control in Lean and account for its total time under D23.
+It determines the scope of any operational protection claim in this model.
 
-## Verification
+### D25 — Predict starvation from the participants before closure
 
-- `nix develop -c nu tasks.nu check`: passed (exit 0) — all 8 flake checks (`statix`, `deadnix`, `gitleaks`, `shellcheck`, `actionlint`, `markers`, `docs`, `formatting`), `lake build --wfail Synora Headlines`, and all 12 `--trust=0` axiom audits (`Headline.godel_heisenberg_read_move_reciprocity` depends strictly on `[propext, Classical.choice, Quot.sound]`).
-- `nix develop -c math-verify`: passed (exit 0, 19m29s) — exported all 12 headlines from `comparator.Challenge` and `comparator.Solution`; both `nanoda` kernel and Lean default kernel accepted the solution (`Your solution is okay!`).
-- Zero `sorry` (outside `comparator/Challenge.lean`), zero `native_decide`, zero custom `axiom`, zero `match` expressions in `comparator/Challenge.lean`, pure `*Defs.lean` imports only in `comparator/Challenge.lean`.
+Status: open
+
+[Lines 1570–1674](Synora/ReadMoveReciprocity.lean) restate equality
+of trajectories and identify eventual silence of `clockFromB` with
+the false limit of that very output. The converse about preserving
+limits and holes in the module overview is false. Set `A = true1Sys`
+and take `B` to be `true1Sys` with `b := fun _ => true`. B supplies one
+tick and dies. A stays true with no hole, even its entire face agrees
+with full clocking. A's face alone cannot diagnose lost supply.
+
+Derive a necessary and sufficient test from the two **solo** output
+traces, before running the mutual system. Separate finite supply, loss
+of a one-way recipient's limit or hole, and a transient transcript
+difference. Compare A on B's solo stream against that same A after
+closing the return path. Use the time warp to identify the snapshot
+and the first distinguishing vertex read when the traces differ.
+
+A concrete route is to mark each false entry of a solo trace with the
+number of true entries strictly before it. Test for a common mark.
+The two local counts of preceding true entries advance together. A
+common mark predicts mutual deadlock. Without one, the side with fewer
+total solo truths eventually stops supplying the other, and two infinite
+totals keep both live. A disposable sweep agreed on all 16,384 pairs of
+seven-bit prefixes extended by their final bit. Prove the general
+criterion, including eventually false solo outputs. Retain the one-tick
+control above. Lean probes of the Gödel pair show agreement at tick 0,
+first separation from full at 1 and from one-way at 2. Correct the
+tick-0 claim at line 1655 and pin both onsets.
+
+### D26 — Separate unframed observation from canonicity
+
+Status: open
+
+`UnframedProtocols` is [defined](Synora/ReadMoveReciprocityDefs.lean)
+and never used. The taxonomy changes to a canonical reading when it
+discusses silence. An identity query is available even on the same
+noncanonical reading that the two frames disturb.
+
+On the existing pair for each `T, B`, prove unframed equivalence to the
+system holding the verdict `T B` fixed. Identify this system as the
+unframed response, without assuming its constant predicate is sound.
+Expose the two fixed passive framed reads and their opposite shadows
+uniformly in `B`, with the same valid `D` supplied to the observer.
+Then distinguish this restriction from a canonical reading's invariance
+under every trace-preserving frame. Preserve the current single-`D`
+theorem and effective instantiations.
+
+## Verification and handoff
+
+Work from REVIEW.md and perform this round. Put the operational laws,
+quantifiers, budgets and controls in [Challenge](comparator/Challenge.lean)
+and [Solution](comparator/Solution.lean). Align the README and module
+claims. The probes above are review evidence only. The next review will
+check the independent statements, underlying protocols and negative
+controls against [§3.1](docs/proposal.md) and diakrisis Apps. K.3 and N.
+
+Run `nix develop -c nu tasks.nu check` and `nix develop -c math-verify`,
+then commit the candidate under repository conventions. Rewrite REVIEW.md
+as READY FOR REVIEW with Turn set to reviewer, the finalized jj change /
+commit and exact evidence for every drawer D23–D26. Mark each addressed
+beside its evidence. Run the required gate again and commit the submission
+separately. Verify a clean `jj status` before handing it back. Merely
+replying in chat is not a submission.
