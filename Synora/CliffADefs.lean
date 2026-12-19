@@ -49,7 +49,7 @@ on a single observable transport interface `transportFace L A` (`R₀(M) ⇌ F �
      `encodeNatBits` / `decodeNatBits` / `chunkBits`, and `tapeBlockSystem gen χ`
      realizing *any* finite marked group `(Γ, gen, χ)` on a countable 2-clock
      untwisted `MGSys` (`V = ℕ ⊕ Fin (1 + w_A)`, `C = Bool`).
-   - `unaryCounterMGSys` and `unaryCycleBlockSystem N` realizing `C_N` on a
+   - `unaryCycleMGSys` and `unaryCycleBlockSystem N` realizing `C_N` on a
      single-clock infinite-site `MGSys` (`V = ℕ ⊕ Fin (1 + w_N)`, `C = Unit`).
 -/
 
@@ -353,7 +353,7 @@ def msysToMGSys {V E C : Type} [Fintype E] [DecidableEq V] (S : MSys V E C) : MG
 /-- Stateless block-boundary adapter from `G : MGSys V C` to `transportFace L A`:
 reads ONLY the `m` fixed vertices `obs : Fin m → V` via `G`'s native truth function `G.f`,
 applies the fixed stateless readout map `decode`, and advances `boxes` by the fixed
-nonempty mask word `encode l`. -/
+mask word `encode l`. -/
 def mgsysBlockSystem {L A V C : Type} {m : ℕ}
     (G : MGSys V C)
     (encode : L → List (C → Bool))
@@ -418,7 +418,7 @@ def heytingModSystem {W : Type} (F : HFrame W) (A₀ : Set W) : FaceSystem (heyt
 
 /-- Stateless block-boundary adapter from an arbitrary (finite or infinite) `HFrame W`
 to `transportFace L A`: reads ONLY membership at `m` fixed observed worlds `obs : Fin m → W`,
-applies `decode`, and advances the proposition by the fixed nonempty modal word `encode l`. -/
+applies `decode`, and advances the proposition by the fixed modal word `encode l`. -/
 noncomputable def heytingBlockSystem {L A W : Type} {m : ℕ}
     (F : HFrame W) (A₀ : Set W)
     (encode : L → List Bool)

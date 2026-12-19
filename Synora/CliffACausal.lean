@@ -40,7 +40,7 @@ Causal realization, obstruction, and countable-tape theorems for Pillar III, Par
      stabilizing), yielding an explicit finite `wordClock` distinguishing protocol of
      length `≤ orderOf (gen l) * K + 1` against every nontrivial `(Γ, gen, χ)`
      (instantiated against both `twist384TransportSys` and `sl23TransportSys`).
-   - **Arbitrary (finite or infinite, zero rank bound) 2D Heyting–GL `HFrame`
+   - **Arbitrary (finite or infinite, no rank bound) 2D Heyting–GL `HFrame`
      (`heytingBlock_arbitrary_obstruction`):**
      every nonempty modal word has transitive composed accessibility (`accWord_trans`),
      so iterating it from step 1 onward increases the subset by inclusion
@@ -48,10 +48,11 @@ Causal realization, obstruction, and countable-tape theorems for Pillar III, Par
      and an explicit finite `wordClock` distinguishing protocol of length
      `≤ orderOf (gen l) * (m + 1) + 1` against both `twist384TransportSys` and
      `sl23TransportSys`.
-   - **`Holes.Mutual` with evolving room exchange (`mutualEvolving_invisible_and_obstruction`):**
+   - **`Holes.Mutual` with evolving room exchange (`mutualBlock_obstruction`):**
      `mutualEvolvingSystem α` is `FullFaceEquiv` to roomless `selfEvolvingSystem α`
-     under all native adaptive tests; `mutualBlockSystem` outputs a constant shadow
-     and is distinguished at length 1 from both `twist384TransportSys` and
+     under all native adaptive tests. With only stays and flips from `rho0`,
+     `mutualBlockSystem` outputs a constant shadow
+     and is distinguished by tick 1 from both `twist384TransportSys` and
      `sl23TransportSys` (with the `ω * k` vs. `< ω ^ ω` ordinal jump kept separate).
 4. **Unbounded Positive Realization (Countable Two-Clock Untwisted `MGSys`):**
    - Proves the write-once tape invariant (`tapeEncodes_step`, `tapeEncodes_stepWord`,
@@ -1271,10 +1272,10 @@ private lemma heyting_block_iter_mono {W : Type} (F : HFrame W) (A₀ : Set W)
   | base => exact Set.Subset.rfl
   | succ k hak ih => exact Set.Subset.trans ih (hstep k (le_trans ha hak))
 
-/-- **Complementary Obstruction #2 (Arbitrary Finite or Infinite `HFrame`, Zero Rank Bound)**:
+/-- **Complementary Obstruction #2 (Arbitrary Finite or Infinite `HFrame`, No Rank Bound)**:
 on *any* Heyting–GL frame `F : HFrame W` (finite or infinite, arbitrary rank) observed
 at finitely many worlds `obs : Fin m → W` with nonempty block encodings `encode l ≠ []`:
-1. Along any repeated label `l`, the observed shadow vector increases monotonically
+1. Along any repeated label `l`, the vector of observed world memberships increases monotonically
    from step 1 onward and eventually stabilizes (changing at most `m` times for `k ≥ 1`).
 2. For any nontrivial finite generated `(Γ, gen, χ)` with `gen l ≠ 1`, there is an
    explicit finite `wordClock` protocol of length `≤ orderOf (gen l) * (m + 1) + 1`
@@ -1439,7 +1440,7 @@ theorem mutualEvolving_fullFaceEquiv_selfEvolving (α : Ordinal.{0}) :
 
 /-- **Obstruction for `Holes.Mutual` evolving-room block adapters**:
 every word leaves the assignment at `Mutual.rho0` and the room bit invisible, so
-`mutualBlockSystem` outputs a constant shadow and is distinguished at length `1`
+`mutualBlockSystem` outputs a constant shadow and is distinguished by tick `1`
 from every nontrivial finite generated `(Γ, gen, χ)`. -/
 theorem mutualBlock_obstruction {L A Γ : Type} {m : ℕ} [Group Γ] [Finite Γ] [CommGroup A]
     (α : Ordinal.{0}) (encode : L → List Bool) (obs : Fin m → Mutual.Sn)

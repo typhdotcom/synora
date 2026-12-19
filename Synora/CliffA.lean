@@ -6,7 +6,7 @@ public import Synora.Face
 public import Synora.Feedback
 
 /-!
-# Cliff A: The Commutator Dichotomy on `cliffAGaugeFace` (`Synora.CliffA`)
+# Cliff A group prices and observable marked transport (`Synora.CliffA`)
 
 Formalizes the group-theoretic half of Pillar III, Part 2 (Cliff A, `[R, R] ≠ 1`)
 strictly across `Synora.Face`:
@@ -39,12 +39,13 @@ strictly across `Synora.Face`:
    - `UT₃(ℤ/9ℤ) ⋊ C₄ ∘ C₂₄₃` (`Pege.Lending.ut3Chi`, `exp(R₃′) = 3²`):
      sharp `lending = 2` (`μ₃(2) = 9 < 27 = ν₃(1)`), violating
      `GaugeLendingBoundedAt _ 3 1` while obeying `GaugeLendingBoundedAt _ 3 2`.
-4. **Cayley Group-Transport Non-Aperiodicity:**
-   `cayley_transitionSubmonoid_equiv` shows `Γ ≃* transitionSubmonoid (cayleyTransportSystem χ)`,
-   so every nontrivial finite group (including `C_N` for `N ≥ 2`, `TwistGamma384`,
-   `SL(2,3) ∘ C₁₆`, and `UT3Mod9`) divides its own transition monoid and breaks
-   aperiodicity—the exact positive counterpart to the causal-graph aperiodicity wall
-   in `Synora/CliffACausal.lean`.
+4. **Observable transport and price recovery.**
+   The raw Cayley transition monoid is isomorphic to `Γ`, but character-only
+   transcripts factor through an abelian accumulator. Adding the return bit
+   makes full equivalence characterize marked isomorphism for finite generated
+   groups over a nonempty label alphabet. Prices descend along this equivalence.
+   Finite word tests on `twist384TransportSys` recover the quaternionic relations
+   and the validity of all sixteen complement classes.
 -/
 
 @[expose] public section
