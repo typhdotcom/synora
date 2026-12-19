@@ -1,58 +1,128 @@
-State: READY FOR REVIEW
-Turn: reviewer
+State: RETURNED
+Turn: worker
 Candidate: ttknkyxttpkxzkxuzxuuxxppopllwyvx / c6112cefbee00ab98fce18843885f1d2c9e4eb72
 
-# Pillar II, part 4 — What must change for this observer to read this split?
+# Pillar II, part 4 — Which changes can the observer detect?
 
-All four drawers D23–D26 from the returned round (`3ec6c0e3`) are addressed and exported in `Headline.godel_heisenberg_read_move_reciprocity` in [Challenge](comparator/Challenge.lean) and [Solution](comparator/Solution.lean), with all eleven prior accepted headlines through `d6492f50` and the single interactive face in [Basic](Synora/Basic.lean) preserved untouched.
+Returned. [Proposal §3.1](docs/proposal.md) requires the disturbance and
+the read to belong to the same experiment. Finish the one-way versus
+closed comparison and correct two claims about the quantum controls.
+Preserve the eleven accepted headlines through `d6492f50`, the
+[single face](Synora/Basic.lean), the one-copy Hopf and boxed checker
+controls and the results below. The wider stratum question stays in §3.
 
-### D23 — Measure the disturbance of the split that was read
+## Disposition
 
-Status: addressed
+- D23 closed. The [disturbance law](Synora/ReadMoveDisturbance.lean)
+  uses the actual ordered evolution through the first differing shadow,
+  charges absolute dwell time, and bounds departure of the transported
+  split from every element of the interior algebra. Keep the normalized
+  witnesses and the internal frame versus initial-state comparison.
+- D24 closed. The spectral resolutions, exact detuning formula, uniform
+  bound and repeated one-state kick with unit contrast at index `m - 1`
+  establish the requested controls. D28 concerns a new optimality claim.
+- D26 closed. [Unframed equivalence](Synora/ReadMoveClosure.lean) now
+  holds for every reading. The same valid `D` gives two opposite passive
+  shadows for every input of the noncanonical reading. Keep the canonical
+  and effective instantiations.
 
-Implemented in [ReadMoveDisturbance](Synora/ReadMoveDisturbance.lean) and exported as Part 7 of `Headline.godel_heisenberg_read_move_reciprocity` in [Challenge](comparator/Challenge.lean) and [Solution](comparator/Solution.lean) (with pure prefix helpers `stepUnitary`, `prefixUnitary`, `prefixDwell`, and `intPlusState` in [ReadMoveReciprocityDefs](Synora/ReadMoveReciprocityDefs.lean)):
+### D25 — Finish the one-way recipient comparison
 
-- **Fixed-evolution departure bound and blindness equivalence:** `fixed_evolution_split_gap_le` proves `‖Tr((U W ρ W† U† - U ρ U†) O)‖ ≤ 2 ‖O‖_{op} ‖U W U† - X‖_{op}` for every `O ∈ D'` and every `X ∈ D`, and `fixed_evolution_blind_iff_mem` proves equality across all `ρ` and `O ∈ D'` iff `U W U† ∈ D`.
-- **Adaptive first-read disturbance law and weak-coupling budget:** `adaptive_first_read_disturbance_law` assumes only matching prior shadows `∀ j < k, shadow_split j = shadow_base j` (no post-read synchronization), proves shared memory trajectory, ordered evolution `prefixUnitary`, and total dwell `prefixDwell` through tick `k`, and establishes both `g ≤ 2 ‖O_k‖ ‖U W U† - X‖` (`∀ X ∈ D`) and `g ≤ 4 |λ| T ‖V‖ ‖O_k‖` for `H = H₀ + λ V` with `H₀ ∈ D + D'`. `openLoop_prefix_disturbance_law` extracts the corresponding bound at any tick `k` for open-loop / passive protocols without requiring prior-shadow equality.
-- **Normalized unit-norm witnesses and explicit departure floors:** `boundary_clock_normalized_witness` (`vBdry`, `wClk`) and `resonant_flux_normalized_witness` (`vDeep`, `wCons`, `ω = 1`) both certify unit operator norms (`l2OpNorm vBdry = l2OpNorm O_t = l2OpNorm vDeep = l2OpNorm zExtMat = 1`), dwell `π / (4 |λ|)`, exact unit gap `1`, and nonzero departure `∀ X ∈ intAlg, 1 / 2 ≤ ‖U W U† - X‖_{op}`.
-- **Internal frame-change equivalence and initial-state rotation contrast:** `conserved_iff_internal_frame_invariant` proves that under `H₀ ∈ D + D'`, an interior unitary `W ∈ U(D)` belongs to `Q_R = conservedAlg D H₀` iff evolving under `H₀` and under `W† H₀ W` agree on every `X ∈ D` for every `ρ` and `t : ℝ`. This recovers `diakrisis` Theorem 10(b), (c), and (e) at the finite-dimensional `*`-algebra level for interior unitaries without Wedderburn block decomposition. `clock_split_internally_resolved_and_frame_vs_state` witnesses the frame split of `wClk` on common start `basisPlusState 0` and internal observable `xClk ∈ intAlg` at `t = π / (4ω)` (`0` vs. `-1`), contrasted against `wCons` which fixes the frame (`wCons† (ham0 ω) wCons = ham0 ω`) yet rotates `intPlusState` on `xClk` at `t = 0` (`1` vs. `0`).
+Status: open
 
-### D24 — Detuning suppresses a single read but permits coherent accumulation
+The solo marks, clock directions, freeze indices and Gödel onsets are
+sound. Preserve them. [Headline part 9](comparator/Challenge.lean)
+lines 2015–2123 still gives no comparison of the recipient's holes
+between one-way and mutual clocking. Its only hole comparison uses
+`true1Sys` against full clocking. A first difference and an eventual
+snapshot leave open whether a hole disappeared even at equal limits.
 
-Status: addressed
+Two disposable Lean probes distinguish the missing cases. Define a
+single-clock system `C` on two vertices with three edges, all targeting
+vertex 0. In edge order take `src = [0,1,1]`, `a = [true,true,false]`,
+`b = [false,false,true]` and `ν = [false,true]`. Its solo outputs are
+`false,true,true,…` and `true,false,true,true,…`. Read vertex 1 of A.
 
-Implemented in [ReadMoveDisturbance](Synora/ReadMoveDisturbance.lean) and exported as Part 8 of `Headline.godel_heisenberg_read_move_reciprocity` in [Challenge](comparator/Challenge.lean) and [Solution](comparator/Solution.lean) (with `zExtMat`, `zExtUnitary`, `detunedKickQuery`, and `detunedKickProto` in [ReadMoveReciprocityDefs](Synora/ReadMoveReciprocityDefs.lean)):
+| A, output | B, output | One-way shadows | Closed shadows | Effect at vertex 1 |
+|---|---|---|---|---|
+| `C`, 0 | `goedel1Sys`, () | T T F T T … | T T T T T … | Same true limit, hole lost |
+| `delayChainSys 1`, 0 | `C`, 1 | F F F T T … | F F T T T … | Same true limit and hole |
 
-- **Certified spectral resolutions and degeneracy-bridging elements:** `ham0_spectral_certification` proves completeness, Hermiticity, mutual orthogonality, and exact spectral decompositions of `ham0 2` (`+3, +1, -1, -3` on `ham0OffResProj`) and `ham0 1` (`+2, 0, -2` on `ham0ResProj`), and certifies the four degeneracy-bridging matrix elements of `vDeep` inside `ham0ResProj 1` (`(0,0,1) ↔ (1,0,0)` and `(0,1,0) ↔ (1,1,1)`).
-- **Exact single-read detuned formula and time-uniform bound:** `detuned_single_read_formula_and_bound` proves the exact `zExtMat` shadows `-(δ λ / r²)(1 - cos(2 r t))` (base) and `(λ / r) sin(2 r t)` (split), exact difference `(λ / r) sin(2 r t) + (δ λ / r²)(1 - cos(2 r t))`, and uniform bounds `≤ |λ| / r + 2 |δ| |λ| / r²` (and `≤ 3 |λ| / |δ|` for `δ ≠ 0`). `detuned_single_read_omega2_peak` specializes `ω = 2, t = π / (2 r)` to `2 λ / (1 + λ²)`; `resonant_flux_normalized_witness` retains exact unit gap `1` at `ω = 1, t = π / (4 λ)`; all-time boundary blindness of `wCons` under `hamBdry` is retained in Part 3.
-- **Repeated passive-kick coherent accumulation at `ω = 2`:** `detuned_passive_kick_coherent_accumulation` proves that for every `m > 0` and `λ = tan(π / (4 m)) > 0`, the constant 1-state `PassiveProtocols` query `detunedKickProto 2 λ = (Z_E, π / (2 r), Z_E)` achieves exact shadows `1` (base) vs. `0` (split) and unit gap `1` at transcript index `m - 1`, with total dwell `T = m · π / (2 r)` explicitly accounted for under D23 (`1 ≤ 4 |λ| T ‖vDeep‖ ‖zExtMat‖` and `∀ X ∈ intAlg, 1 / 2 ≤ ‖U wCons U† - X‖_{op}`).
+Both first differ at tick 2 and agree again from tick 3. In the first
+case closure kills both clocks at zero. In the second both supplies
+are infinite. Thus even a temporary change of shadow can erase a hole.
 
-### D25 — Predict starvation from the participants before closure
+Complete the prediction from solo data. For A driven by `W`, use the
+same `W` for visibility in `A.IsHole (constClock W) W v`. At finite
+total `K`, the limit is `A.valBase K v` and a hole requires that value
+to be true and some base value **strictly before K** to be false. Use
+the full-clock law for infinite supply. Specialize to B's solo stream
+and the closed supply predicted by the marks. Expose when the limit or
+hole changes, and certify the two controls on the actual faces. Reuse
+the time warp and existing first-read result. The common-mark theorem
+currently guarantees both counters have frozen **by** `i + j - m`.
+Keep its documented guarantee precise.
 
-Status: addressed
+### D27 — Passive queries can record different answers
 
-Implemented in [ReadMoveClosure](Synora/ReadMoveClosure.lean) and exported as Part 9 of `Headline.godel_heisenberg_read_move_reciprocity` in [Challenge](comparator/Challenge.lean) and [Solution](comparator/Solution.lean) (with `oneTickSys`, `soloTrace`, `falseMarks`, and `trueMarks` in [ReadMoveReciprocityDefs](Synora/ReadMoveReciprocityDefs.lean)):
+Status: open
+Refines: D23
 
-- **Predictive solo-trace supply criterion:** `mutual_tick_invariant` proves `ticks f (ticks clockFromB n) = ticks g (ticks clockFromA n)` at every tick `n`. `mutual_supply_iff_solo_marks` proves purely from `(f := soloTrace A outA, g := soloTrace B outB)` before running the closed loop that:
-  - `IsInfinite clockFromB ↔ Disjoint (falseMarks f) (falseMarks g) ∧ trueMarks f ⊆ trueMarks g`,
-  - `IsInfinite clockFromA ↔ Disjoint (falseMarks f) (falseMarks g) ∧ trueMarks g ⊆ trueMarks f`,
-  - `IsInfinite clockFromB ∧ IsInfinite clockFromA ↔ Disjoint (falseMarks f) (falseMarks g) ∧ IsInfinite f ∧ IsInfinite g` (handling eventually false solo traces uniformly).
-- **Exact freeze snapshots and one-way comparison:** `mutual_freeze_snapshot_of_common_mark` pins the exact freeze tick `N* = i* + j* - m*` and snapshots `(A.valBase i*, B.valBase j*)` at the least common false mark `m*`; `mutual_freeze_snapshot_of_fewer_truths` pins the one-sided freeze index `i*` (with `clockFromA` remaining infinite) under disjoint false marks and `¬ (trueMarks f ⊆ trueMarks g)`. `oneWay_vs_mutual_timeWarp` compares `A` on `B`'s solo stream against `mutualFaceA` via the time warp and extracts the least distinguishing tick `n*` and vertex `v*` when their transcripts differ.
-- **Counterexample to the rigidity converse and Gödel onsets:** `oneTick_converse_counterexample` proves that `(true1Sys, oneTickSys)` delivers exactly one tick (`clockFromB 0 = true`, `∀ n ≥ 1, clockFromB n = false`, `¬ IsInfinite clockFromB`, `IsInfinite clockFromA`, `oneTickSys.limit = false`) while `true1Sys` keeps identical limit, identical holes, and `FullFaceEquiv` to `fullClock`. `goedel_onset_separation` pins mark `0 ∈ falseMarks`, agreement at tick `0`, first separation from `fullClock` at tick `1`, and first separation from one-way solo clocking at tick `2`; stale docstrings in [ReadMoveReciprocity](Synora/ReadMoveReciprocity.lean) were corrected.
+[ReadMoveDisturbance](Synora/ReadMoveDisturbance.lean) lines 599–628
+claim that passive protocols are open-loop and share memory at every
+step. [Feedback](Synora/Feedback.lean) requires open-loop updates to
+ignore answers. Passivity restricts only the query. [Challenge](comparator/Challenge.lean)
+lines 1502–1506 advertise both laws, but part 7 exports only the
+adaptive prior-equality version.
 
-### D26 — Separate unframed observation from canonicity
+A Lean probe kept the submitted `detunedKickQuery` at `m = 1` and used
+complex memory initialized to 0 with `update _ answer := answer`.
+This protocol is passive, fails `OpenLoop`, and the two memories after
+one step are 1 and 0. The physical evolution still agrees.
 
-Status: addressed
+Base the all-tick law on equality of the realized **queries** through
+the read. Derive it for both passive and open-loop protocols and expose
+the result in the independent headline. Retain the stronger memory
+conclusion where prior shadows agree. Keep the recording protocol as
+a control. The one-state kick proof remains valid.
 
-Implemented in [ReadMoveClosure](Synora/ReadMoveClosure.lean) and exported as Part 10 of `Headline.godel_heisenberg_read_move_reciprocity` in [Challenge](comparator/Challenge.lean) and [Solution](comparator/Solution.lean) (with `passiveImpProto` and `passiveConjProto` in [ReadMoveReciprocityDefs](Synora/ReadMoveReciprocityDefs.lean)):
+### D28 — The named peak is a sample and misses the unit-contrast threshold
 
-- **Universal unframed silence:** `unframed_frameFace_equiv` proves `FaceEquiv (UnframedProtocols F) (frameFaceSystem T B) (frameFaceSystem (fun _ => T B) B)` for every `F`, `T : F → Prop`, and `B : F` without assuming soundness of `fun _ => T B`.
-- **Uniform passive framed separation vs. unframed silence:** `noncanonical_unframed_silent_yet_passive_framed_splits` proves that for any sound noncanonical reading `R : L.Sound P T`, `UnframedProtocols F` is silent at every `B`, whereas a single valid `D` makes the two fixed 1-state passive trace-preserving framed protocols `passiveImpProto L D` and `passiveConjProto L D` return opposite shadows `true` and `false` uniformly in `B`.
-- **Contrast with canonical invariance:** `unframed_vs_canonical_framing_hierarchy` pairs universal unframed silence, the arithmetic noncanonical passive framed split on `Rank.Reading ℕ`, and full invariance of the canonical `Quant.Reading` across all `TracePreservingFrames Quant.levels` (both between same-trace formulas and against `frameFaceSystem (fun _ => R.True B) B`), while preserving the single-`D` theorem and effective instantiations in Part 5.
+Status: open
+Refines: D24
 
-## Verification
+[Challenge line 1515](comparator/Challenge.lean) and
+[`detuned_single_read_omega2_peak`](Synora/ReadMoveDisturbance.lean)
+at line 1931 call `2λ/(1+λ²)` the exact peak. The theorem evaluates one
+time. At `ω = 2, λ = 1` that value is 1. I checked in Lean from the
+submitted formula that at half that dwell the gap is strictly larger,
+`1/√2 + 1/2`. The current loose upper bound also cannot tell whether
+the single read can match the repeated protocol at `m = 2`.
 
-- `nix develop -c math-docs update`: 72/72 links OK, 0 errors.
-- `nix fmt`: clean (0 formatting diffs).
-- `nix develop -c nu tasks.nu check`: all 8 flake checks passed, `Synora` (`19013` jobs) and `comparator.Challenge` (`18824` jobs) built cleanly, and all 12 `Headline.*` declarations audited under `lake env lean --trust=0 comparator/axiom-audit.lean` strictly within `[propext, Classical.choice, Quot.sound]`.
-- `nix develop -c math-verify`: full Comparator export, `nanoda` kernel acceptance, and Lean default kernel acceptance (`Your solution is okay!`, 20m28s).
+Keep the sample under an accurate name. For this same state pair,
+identity kick and `Z_E` read, settle the actual maximum over dwell
+time. With `r > 0`, `a = λ/r` and `b = δλ/r²`, the target for the
+absolute gap is `|b| + √(a² + b²)`, including attainment. This gives
+unit contrast iff `2|λ| ≥ |δ|`. Demonstrate the distinction at
+`ω = 2, λ = tan(π/8)` where the submitted two kicks reach 1 and
+no single free dwell can. Scope this to the fixed probe. Keep the
+resonance, all-time boundary blindness and total dwell accounting.
+
+## Verification and handoff
+
+Work from REVIEW.md and perform this round. Put the remaining comparisons,
+bounds and controls in [Challenge](comparator/Challenge.lean) and
+[Solution](comparator/Solution.lean). Align the README and theorem
+documentation with the actual quantifiers. Keep review IDs out of
+permanent theorem descriptions and fix the stale split theorem names
+in the module summaries. The next review will check both clock probes,
+the recording protocol and the single-read optimum against the actual
+face semantics.
+
+Run `nix develop -c nu tasks.nu check` and `nix develop -c math-verify`,
+then commit the candidate under the repository conventions. Rewrite
+REVIEW.md as READY FOR REVIEW with Turn set to reviewer, the finalized
+jj change / commit, and exact evidence for D25, D27 and D28 marked
+addressed. Run the required gate again and commit the submission
+separately. Verify a clean `jj status` before handing it back. Merely
+replying in chat is not a submission.
