@@ -1499,29 +1499,41 @@ theorem coprime_and_clock_catalysis :
    at `valBase 0`), canonical reading (`TracePreservingFrames`-invariant), and preserved one-copy
    Hopf (`d4Twirl 1 ≡ q8Twirl 1 ≡ h8Twirl 1`) and depth-`≥ 1` checker (`BoxedSigmaProtocols`)
    controls.
-7. **Adaptive first-read disturbance law, normalized witnesses, & internal frame splitting (D23):**
+7. **Query-synchronized, adaptive, passive, & open-loop disturbance laws, recording control,
+   normalized witnesses, & internal frame splitting:**
    fixed-evolution departure bound `g ≤ 2 ‖O‖ ‖U W U† - X‖` and exact blindness iff `U W U† ∈ D`;
    adaptive first-read disturbance law and weak-coupling budget `g ≤ 4 |λ| T ‖V‖ ‖O‖` along the
-   common query prefix of ANY adaptive protocol through its first differing shadow (plus the
-   open-loop/passive prefix law at any tick); unit-norm normalized witnesses for both `vBdry`
+   common memory and query prefix through the first differing shadow; query-synchronized, passive,
+   and open-loop all-tick prefix disturbance laws; passive recording control `recordingKickProto 2 1`
+   (passive, non-open-loop, memories diverge `0 ≠ 1` at step `1` while `prefixUnitary` and
+   `prefixDwell` remain identical at all ticks); unit-norm normalized witnesses for both `vBdry`
    (`wClk`) and `vDeep` (`wCons`, `ω = 1`) with explicit departure `≥ 1 / 2`; internal frame-change
    characterization `W ∈ U(Q_R) ↔` `H₀` and `W† H₀ W` agree on all internal observables at all times;
    and common-start internal clock-split resolution (`basisPlusState 0`, `xClk`, `0` vs. `-1`)
    contrasted against initial-state rotation by `wCons` on `intPlusState` (`1` vs. `0` at `t = 0`).
-8. **Spectral certification, exact detuned single-read formula, & repeated passive-kick control (D24):**
+8. **Spectral certification, exact detuned single-read optimum & threshold, repeated passive-kick
+   control, & `ω = 2` controls:**
    certified spectral resolutions of `ham0 2` (`ham0OffResProj`) and `ham0 1` (`ham0ResProj`) plus
    the degeneracy-bridging matrix elements of `vDeep` in `ham0ResProj 1`; exact closed-form single-shot
    gap `(λ/r) sin(2rt) + (δλ/r²)(1 - cos(2rt))`, time-uniform detuning bound (`≤ |λ|/r + 2|δ||λ|/r²`
-   and `≤ 3|λ|/|δ|`), and exact `ω = 2` peak `2λ/(1+λ²)`; plus the repeated passive-kick coherent
-   accumulation protocol `detunedKickProto 2 (tan(π/(4m)))` hitting exact unit contrast `1` at tick
-   `m - 1` under vanishing secular coupling, accounted for under D23's dwell-time budget.
-9. **Predictive solo-trace starvation criterion, one-tick converse counterexample, & Gödel onsets (D25):**
+   and `≤ 3|λ|/|δ|`), exact `ω = 2` half-period sample `2λ/(1+λ²)` at `t = π/(2r)`, exact global
+   single-read optimum `|b| + √(a² + b²)` (upper bound and attainment), and exact unit-contrast
+   threshold `|δ| ≤ 2|λ|`; concrete `ω = 2` controls showing half-dwell `π/(4√2)` beats `1` at `λ = 1`
+   (`1/√2 + 1/2 > 1`) while at `λ = tan(π/8) = √2 - 1` no single free dwell reaches `1` yet the 2-kick
+   passive protocol reaches exact `1`; plus the general `m`-kick passive protocol
+   `detunedKickProto 2 (tan(π/(4m)))` hitting exact unit contrast `1` at tick `m - 1` under vanishing
+   secular coupling, accounted for under the dwell-time budget.
+9. **Predictive solo-trace starvation criterion, recipient limit/hole law, concrete two-vertex
+   controls, & Gödel onsets:**
    exact mutual solo-tick invariant, predictive iff criterion from `(falseMarks, trueMarks)` of the
-   solo traces before running the mutual loop, exact freeze snapshots in both finite-supply regimes,
-   one-way solo stream vs. closed-loop time-warp comparison, the `(true1Sys, oneTickSys)` counterexample
-   refuting the rigidity converse (1 tick then dead yet identical limit, holes, and `FullFaceEquiv`
-   to `fullClock`), and exact Gödel onset times (`0`, `1`, `2`).
-10. **Unframed silence vs. uniform passive framed separation & canonical invariance (D26):**
+   solo traces before running the mutual loop, exact freeze snapshots in both finite-supply regimes
+   (frozen by `i* + j* - m*` under a common false mark), one-way solo stream vs. closed-loop
+   time-warp comparison, exact recipient limit and hole (`IsHole (constClock W) W v`) prediction
+   from solo marks across all infinite and finite regimes, the `(true1Sys, oneTickSys)` converse
+   counterexample, the two-vertex hole-loss control (`twoVertHoleSys` vs. `goedel1Sys`) and
+   transient-separation control (`delayChainSys 1` vs. `twoVertHoleSys`), and exact Gödel onset
+   times (`0`, `1`, `2`).
+10. **Unframed silence vs. uniform passive framed separation & canonical invariance:**
     universal `UnframedProtocols` silence for any `T, B`, uniform single-`D` split by the two fixed
     passive trace-preserving framed protocols `passiveImpProto L D` (`true`) and `passiveConjProto L D`
     (`false`) for every sound noncanonical reading, and the full hierarchy pairing unframed silence,
@@ -1792,7 +1804,8 @@ theorem godel_heisenberg_read_move_reciprocity :
       FaceEquiv IncompleteFace.BoxedSigmaProtocols
         (IncompleteFace.checkerStackFaceSystem natEnv)
         (IncompleteFace.checkerStackFaceSystem clEnv)) ∧
-    -- 7. Adaptive first-read disturbance law, normalized witnesses, & internal frame splitting (D23)
+    -- 7. Query-synchronized, adaptive, passive, & open-loop disturbance laws, recording control,
+    --    normalized witnesses, & internal frame splitting
     ((∀ {n : Type} [Fintype n] [DecidableEq n] {D : Alg n}
         (U W : Matrix.unitaryGroup n ℂ),
         (∀ (ρ : Density n) (O : Matrix n n ℂ), O ∈ commutant D →
@@ -1830,6 +1843,93 @@ theorem godel_heisenberg_read_move_reciprocity :
           ∀ lam : ℝ, H = H₀ + (lam : ℂ) • V →
             g ≤ 4 * |lam| * T * Synora.ReadMoveReciprocity.l2OpNorm V *
               Synora.ReadMoveReciprocity.l2OpNorm O)) ∧
+      (∀ {n : Type} [Fintype n] [DecidableEq n] {D : Alg n} {M : Type}
+        (P : Protocol (Synora.ReadMoveReciprocity.quantumMatrixFace D) M)
+        {H : Matrix n n ℂ}, H.IsHermitian →
+        ∀ (W : Matrix.unitaryGroup n ℂ), (W : Matrix n n ℂ) ∈ D →
+        ∀ (ρ : Density n) (k : ℕ),
+        (∀ j ≤ k,
+          P.query (run P (Synora.ReadMoveReciprocity.quantumMatrixFaceSystem D H (conjDensity W ρ)) j).1 =
+            P.query (run P (Synora.ReadMoveReciprocity.quantumMatrixFaceSystem D H ρ) j).1) →
+        let U := Synora.ReadMoveReciprocity.prefixUnitary P H ρ k
+        let T := Synora.ReadMoveReciprocity.prefixDwell P H ρ k
+        let O := (P.query (run P (Synora.ReadMoveReciprocity.quantumMatrixFaceSystem D H ρ) k).1).2.2.1
+        let g := ‖shadow P (Synora.ReadMoveReciprocity.quantumMatrixFaceSystem D H (conjDensity W ρ)) k -
+            shadow P (Synora.ReadMoveReciprocity.quantumMatrixFaceSystem D H ρ) k‖
+        Synora.ReadMoveReciprocity.prefixUnitary P H (conjDensity W ρ) k = U ∧
+        Synora.ReadMoveReciprocity.prefixDwell P H (conjDensity W ρ) k = T ∧
+        (∀ X ∈ D,
+          g ≤ 2 * Synora.ReadMoveReciprocity.l2OpNorm O *
+            Synora.ReadMoveReciprocity.l2OpNorm (U * (W : Matrix n n ℂ) * Uᴴ - X)) ∧
+        (∀ (H₀ V : Matrix n n ℂ), H₀.IsHermitian → V.IsHermitian →
+          (∃ A ∈ D, ∃ B ∈ commutant D, H₀ = A + B) →
+          ∀ lam : ℝ, H = H₀ + (lam : ℂ) • V →
+            g ≤ 4 * |lam| * T * Synora.ReadMoveReciprocity.l2OpNorm V *
+              Synora.ReadMoveReciprocity.l2OpNorm O)) ∧
+      (∀ {n : Type} [Fintype n] [DecidableEq n] {D : Alg n} {M : Type}
+        (P : Protocol (Synora.ReadMoveReciprocity.quantumMatrixFace D) M),
+        PassiveProtocols (Synora.ReadMoveReciprocity.quantumMatrixFace D) M P →
+        ∀ {H : Matrix n n ℂ}, H.IsHermitian →
+        ∀ (W : Matrix.unitaryGroup n ℂ), (W : Matrix n n ℂ) ∈ D →
+        ∀ (ρ : Density n) (k : ℕ),
+        let U := Synora.ReadMoveReciprocity.prefixUnitary P H ρ k
+        let T := Synora.ReadMoveReciprocity.prefixDwell P H ρ k
+        let O := (P.query (run P (Synora.ReadMoveReciprocity.quantumMatrixFaceSystem D H ρ) k).1).2.2.1
+        let g := ‖shadow P (Synora.ReadMoveReciprocity.quantumMatrixFaceSystem D H (conjDensity W ρ)) k -
+            shadow P (Synora.ReadMoveReciprocity.quantumMatrixFaceSystem D H ρ) k‖
+        Synora.ReadMoveReciprocity.prefixUnitary P H (conjDensity W ρ) k = U ∧
+        Synora.ReadMoveReciprocity.prefixDwell P H (conjDensity W ρ) k = T ∧
+        (∀ X ∈ D,
+          g ≤ 2 * Synora.ReadMoveReciprocity.l2OpNorm O *
+            Synora.ReadMoveReciprocity.l2OpNorm (U * (W : Matrix n n ℂ) * Uᴴ - X)) ∧
+        (∀ (H₀ V : Matrix n n ℂ), H₀.IsHermitian → V.IsHermitian →
+          (∃ A ∈ D, ∃ B ∈ commutant D, H₀ = A + B) →
+          ∀ lam : ℝ, H = H₀ + (lam : ℂ) • V →
+            g ≤ 4 * |lam| * T * Synora.ReadMoveReciprocity.l2OpNorm V *
+              Synora.ReadMoveReciprocity.l2OpNorm O)) ∧
+      (∀ {n : Type} [Fintype n] [DecidableEq n] {D : Alg n} {M : Type}
+        (P : Protocol (Synora.ReadMoveReciprocity.quantumMatrixFace D) M),
+        (∀ m a b, P.update m a = P.update m b) →
+        ∀ {H : Matrix n n ℂ}, H.IsHermitian →
+        ∀ (W : Matrix.unitaryGroup n ℂ), (W : Matrix n n ℂ) ∈ D →
+        ∀ (ρ : Density n) (k : ℕ),
+        let U := Synora.ReadMoveReciprocity.prefixUnitary P H ρ k
+        let T := Synora.ReadMoveReciprocity.prefixDwell P H ρ k
+        let O := (P.query (run P (Synora.ReadMoveReciprocity.quantumMatrixFaceSystem D H ρ) k).1).2.2.1
+        let g := ‖shadow P (Synora.ReadMoveReciprocity.quantumMatrixFaceSystem D H (conjDensity W ρ)) k -
+            shadow P (Synora.ReadMoveReciprocity.quantumMatrixFaceSystem D H ρ) k‖
+        Synora.ReadMoveReciprocity.prefixUnitary P H (conjDensity W ρ) k = U ∧
+        Synora.ReadMoveReciprocity.prefixDwell P H (conjDensity W ρ) k = T ∧
+        (∀ X ∈ D,
+          g ≤ 2 * Synora.ReadMoveReciprocity.l2OpNorm O *
+            Synora.ReadMoveReciprocity.l2OpNorm (U * (W : Matrix n n ℂ) * Uᴴ - X)) ∧
+        (∀ (H₀ V : Matrix n n ℂ), H₀.IsHermitian → V.IsHermitian →
+          (∃ A ∈ D, ∃ B ∈ commutant D, H₀ = A + B) →
+          ∀ lam : ℝ, H = H₀ + (lam : ℂ) • V →
+            g ≤ 4 * |lam| * T * Synora.ReadMoveReciprocity.l2OpNorm V *
+              Synora.ReadMoveReciprocity.l2OpNorm O)) ∧
+      (let P := Synora.ReadMoveReciprocity.recordingKickProto 2 1
+       let sysBase := Synora.ReadMoveReciprocity.quantumMatrixFaceSystem
+         Synora.ReadMoveReciprocity.intAlg (Synora.ReadMoveReciprocity.hamDeep 2 1)
+         Synora.ReadMoveReciprocity.resonantState
+       let sysSplit := Synora.ReadMoveReciprocity.quantumMatrixFaceSystem
+         Synora.ReadMoveReciprocity.intAlg (Synora.ReadMoveReciprocity.hamDeep 2 1)
+         (conjDensity Synora.ReadMoveReciprocity.wCons Synora.ReadMoveReciprocity.resonantState)
+       PassiveProtocols (Synora.ReadMoveReciprocity.quantumMatrixFace
+         Synora.ReadMoveReciprocity.intAlg) ℂ P ∧
+       ¬ (∀ m a b, P.update m a = P.update m b) ∧
+       (run P sysBase 1).1 = 1 ∧
+       (run P sysSplit 1).1 = 0 ∧
+       (run P sysSplit 1).1 ≠ (run P sysBase 1).1 ∧
+       (∀ k : ℕ,
+         Synora.ReadMoveReciprocity.prefixUnitary P (Synora.ReadMoveReciprocity.hamDeep 2 1)
+           (conjDensity Synora.ReadMoveReciprocity.wCons Synora.ReadMoveReciprocity.resonantState) k =
+         Synora.ReadMoveReciprocity.prefixUnitary P (Synora.ReadMoveReciprocity.hamDeep 2 1)
+           Synora.ReadMoveReciprocity.resonantState k ∧
+         Synora.ReadMoveReciprocity.prefixDwell P (Synora.ReadMoveReciprocity.hamDeep 2 1)
+           (conjDensity Synora.ReadMoveReciprocity.wCons Synora.ReadMoveReciprocity.resonantState) k =
+         Synora.ReadMoveReciprocity.prefixDwell P (Synora.ReadMoveReciprocity.hamDeep 2 1)
+           Synora.ReadMoveReciprocity.resonantState k)) ∧
       (∀ (ω lam : ℝ), lam ≠ 0 →
         ∃ (q : (Synora.ReadMoveReciprocity.quantumMatrixFace Synora.ReadMoveReciprocity.intAlg).Q),
           Synora.ReadMoveReciprocity.l2OpNorm Synora.ReadMoveReciprocity.vBdry = 1 ∧
@@ -1924,7 +2024,8 @@ theorem godel_heisenberg_read_move_reciprocity :
           ((conjDensity Synora.ReadMoveReciprocity.wCons
               Synora.ReadMoveReciprocity.intPlusState).val *
             Synora.ReadMoveReciprocity.xClk).trace = 0))) ∧
-    -- 8. Spectral certification, exact detuned single-read formula, & repeated passive-kick control (D24)
+    -- 8. Spectral certification, exact detuned single-read optimum & threshold,
+    --    repeated passive-kick control, & concrete `ω = 2` controls
     ((((∑ i : Fin 4, Synora.ReadMoveReciprocity.ham0OffResProj i) = 1 ∧
           (∀ i : Fin 4, (Synora.ReadMoveReciprocity.ham0OffResProj i).IsHermitian) ∧
           (∀ i j : Fin 4,
@@ -1978,6 +2079,53 @@ theorem godel_heisenberg_read_move_reciprocity :
           (U * Synora.ReadMoveReciprocity.resonantState.val * Uᴴ *
             Synora.ReadMoveReciprocity.zExtMat).trace =
           (((2 * lam / (1 + lam ^ 2)) : ℝ) : ℂ)) ∧
+      (∀ (ω lam : ℝ), 0 < Real.sqrt ((ω - 1) ^ 2 + lam ^ 2) →
+        let δ : ℝ := ω - 1
+        let r : ℝ := Real.sqrt (δ ^ 2 + lam ^ 2)
+        let a : ℝ := lam / r
+        let b : ℝ := δ * lam / r ^ 2
+        let R : ℝ := Real.sqrt (a ^ 2 + b ^ 2)
+        let gap : ℝ → ℝ := fun t =>
+          let U := exp (-(t • (Complex.I • Synora.ReadMoveReciprocity.hamDeep ω lam)))
+          ‖(U * (conjDensity Synora.ReadMoveReciprocity.wCons
+              Synora.ReadMoveReciprocity.resonantState).val * Uᴴ *
+            Synora.ReadMoveReciprocity.zExtMat).trace -
+            (U * Synora.ReadMoveReciprocity.resonantState.val * Uᴴ *
+              Synora.ReadMoveReciprocity.zExtMat).trace‖
+        (∀ t : ℝ, gap t ≤ |b| + R) ∧
+        (∃ t : ℝ, gap t = |b| + R) ∧
+        (1 ≤ |b| + R ↔ |δ| ≤ 2 * |lam|) ∧
+        ((∃ t : ℝ, 1 ≤ gap t) ↔ |δ| ≤ 2 * |lam|)) ∧
+      ((let tHalf : ℝ := Real.pi / (4 * Real.sqrt 2)
+        let U := exp (-(tHalf • (Complex.I • Synora.ReadMoveReciprocity.hamDeep 2 1)))
+        (U * (conjDensity Synora.ReadMoveReciprocity.wCons
+            Synora.ReadMoveReciprocity.resonantState).val * Uᴴ *
+          Synora.ReadMoveReciprocity.zExtMat).trace -
+          (U * Synora.ReadMoveReciprocity.resonantState.val * Uᴴ *
+            Synora.ReadMoveReciprocity.zExtMat).trace =
+          (((1 / Real.sqrt 2 + 1 / 2 : ℝ)) : ℂ) ∧
+        (1 : ℝ) < 1 / Real.sqrt 2 + 1 / 2) ∧
+       (let lam : ℝ := Real.tan (Real.pi / 8)
+        lam = Real.sqrt 2 - 1 ∧
+        2 * |lam| < |(2 : ℝ) - 1| ∧
+        (∀ t : ℝ,
+          let U := exp (-(t • (Complex.I • Synora.ReadMoveReciprocity.hamDeep 2 lam)))
+          ‖(U * (conjDensity Synora.ReadMoveReciprocity.wCons
+              Synora.ReadMoveReciprocity.resonantState).val * Uᴴ *
+            Synora.ReadMoveReciprocity.zExtMat).trace -
+            (U * Synora.ReadMoveReciprocity.resonantState.val * Uᴴ *
+              Synora.ReadMoveReciprocity.zExtMat).trace‖ < 1) ∧
+        shadow (Synora.ReadMoveReciprocity.detunedKickProto 2 lam)
+          (Synora.ReadMoveReciprocity.quantumMatrixFaceSystem Synora.ReadMoveReciprocity.intAlg
+            (Synora.ReadMoveReciprocity.hamDeep 2 lam) Synora.ReadMoveReciprocity.resonantState) 1 = 1 ∧
+        shadow (Synora.ReadMoveReciprocity.detunedKickProto 2 lam)
+          (Synora.ReadMoveReciprocity.quantumMatrixFaceSystem Synora.ReadMoveReciprocity.intAlg
+            (Synora.ReadMoveReciprocity.hamDeep 2 lam)
+            (conjDensity Synora.ReadMoveReciprocity.wCons
+              Synora.ReadMoveReciprocity.resonantState)) 1 = 0 ∧
+        Synora.ReadMoveReciprocity.prefixDwell (Synora.ReadMoveReciprocity.detunedKickProto 2 lam)
+          (Synora.ReadMoveReciprocity.hamDeep 2 lam) Synora.ReadMoveReciprocity.resonantState 1 =
+          2 * (Real.pi / (2 * Real.sqrt (1 + lam ^ 2))))) ∧
       (∀ m : ℕ, 0 < m →
         let α : ℝ := Real.pi / (4 * (m : ℝ))
         let lam : ℝ := Real.tan α
@@ -2012,7 +2160,8 @@ theorem godel_heisenberg_read_move_reciprocity :
             (U * (Synora.ReadMoveReciprocity.wCons :
               Matrix Synora.ReadMoveReciprocity.Qubit3 Synora.ReadMoveReciprocity.Qubit3 ℂ) *
               Uᴴ - X)))) ∧
-    -- 9. Predictive solo-trace starvation criterion, one-tick counterexample, & Gödel onsets (D25)
+    -- 9. Predictive solo-trace starvation criterion, recipient limit/hole law, concrete controls,
+    --    & Gödel onsets
     ((∀ {VA EA VB EB : Type} [Fintype EA] [DecidableEq VA] [Fintype EB] [DecidableEq VB]
         (A : Parallaxis.MSys VA EA Unit) (outA : VA)
         (B : Parallaxis.MSys VB EB Unit) (outB : VB),
@@ -2077,6 +2226,90 @@ theorem godel_heisenberg_read_move_reciprocity :
               PassiveProtocols (Synora.ClockCatalysis.msysFace VA) Unit P ∧
               shadow P (Synora.ReadMoveReciprocity.mutualFaceA A outA B outB) n ≠
                 shadow P (Synora.ClockCatalysis.msysFaceSystem A (Parallaxis.constClock g)) n)) ∧
+      (∀ {VA EA : Type} [Fintype EA] [DecidableEq VA] (A : Parallaxis.MSys VA EA Unit)
+        (W : Parallaxis.Clock),
+        (∀ N K, (∀ m ≥ N, W m = false) → Parallaxis.MSys.ticks W N = K →
+          ∀ v : VA,
+            A.limit (Parallaxis.constClock W) v = A.valBase K v ∧
+            (A.IsHole (Parallaxis.constClock W) W v ↔
+              A.valBase K v = true ∧ ∃ j < K, A.valBase j v = false)) ∧
+        (Parallaxis.MSys.IsInfinite W →
+          ∀ v : VA,
+            A.limit (Parallaxis.constClock W) v = A.limit (Parallaxis.constClock Parallaxis.fullClock) v ∧
+            (A.IsHole (Parallaxis.constClock W) W v ↔
+              A.IsHole (Parallaxis.constClock Parallaxis.fullClock) Parallaxis.fullClock v) ∧
+            (A.IsHole (Parallaxis.constClock Parallaxis.fullClock) Parallaxis.fullClock v ↔
+              A.limit (Parallaxis.constClock Parallaxis.fullClock) v = true ∧
+              ∃ j : ℕ, A.valBase j v = false))) ∧
+      (∀ {VA EA VB EB : Type} [Fintype EA] [DecidableEq VA] [Fintype EB] [DecidableEq VB]
+        (A : Parallaxis.MSys VA EA Unit) (outA : VA)
+        (B : Parallaxis.MSys VB EB Unit) (outB : VB),
+        let f := Synora.ReadMoveReciprocity.soloTrace A outA
+        let g := Synora.ReadMoveReciprocity.soloTrace B outB
+        let Wmut := Parallaxis.clockFromB A outA B outB
+        (Parallaxis.MSys.IsInfinite g ∨
+          ∃ Ng Kg, (∀ m ≥ Ng, g m = false) ∧ Parallaxis.MSys.ticks g Ng = Kg) ∧
+        (Parallaxis.MSys.IsInfinite g →
+          Disjoint (Synora.ReadMoveReciprocity.falseMarks f)
+            (Synora.ReadMoveReciprocity.falseMarks g) →
+          ∀ v : VA,
+            A.limit (Parallaxis.constClock Wmut) v = A.limit (Parallaxis.constClock g) v ∧
+            (A.IsHole (Parallaxis.constClock Wmut) Wmut v ↔
+              A.IsHole (Parallaxis.constClock g) g v)) ∧
+        (Parallaxis.MSys.IsInfinite g →
+          (∃ m, m ∈ Synora.ReadMoveReciprocity.falseMarks f ∧
+            m ∈ Synora.ReadMoveReciprocity.falseMarks g) →
+          ∃ m i j : ℕ,
+            (f i = false ∧ Parallaxis.MSys.ticks f i = m ∧
+              ∀ i' < i, ¬ (f i' = false ∧ Parallaxis.MSys.ticks f i' = m)) ∧
+            (g j = false ∧ Parallaxis.MSys.ticks g j = m ∧
+              ∀ j' < j, ¬ (g j' = false ∧ Parallaxis.MSys.ticks g j' = m)) ∧
+            (∀ m' < m, ¬ (m' ∈ Synora.ReadMoveReciprocity.falseMarks f ∧
+              m' ∈ Synora.ReadMoveReciprocity.falseMarks g)) ∧
+            ∀ v : VA,
+              A.limit (Parallaxis.constClock g) v = A.limit (Parallaxis.constClock Parallaxis.fullClock) v ∧
+              (A.IsHole (Parallaxis.constClock g) g v ↔
+                A.limit (Parallaxis.constClock Parallaxis.fullClock) v = true ∧
+                ∃ k : ℕ, A.valBase k v = false) ∧
+              A.limit (Parallaxis.constClock Wmut) v = A.valBase i v ∧
+              (A.IsHole (Parallaxis.constClock Wmut) Wmut v ↔
+                A.valBase i v = true ∧ ∃ k < i, A.valBase k v = false)) ∧
+        (∀ Ng Kg, (∀ m ≥ Ng, g m = false) → Parallaxis.MSys.ticks g Ng = Kg →
+          (∀ v : VA,
+            A.limit (Parallaxis.constClock g) v = A.valBase Kg v ∧
+            (A.IsHole (Parallaxis.constClock g) g v ↔
+              A.valBase Kg v = true ∧ ∃ k < Kg, A.valBase k v = false)) ∧
+          (Disjoint (Synora.ReadMoveReciprocity.falseMarks f)
+              (Synora.ReadMoveReciprocity.falseMarks g) ∧
+            Synora.ReadMoveReciprocity.trueMarks f ⊆ Synora.ReadMoveReciprocity.trueMarks g →
+            ∀ v : VA,
+              A.limit (Parallaxis.constClock Wmut) v =
+                A.limit (Parallaxis.constClock Parallaxis.fullClock) v ∧
+              (A.IsHole (Parallaxis.constClock Wmut) Wmut v ↔
+                A.limit (Parallaxis.constClock Parallaxis.fullClock) v = true ∧
+                ∃ k : ℕ, A.valBase k v = false)) ∧
+          ((∃ m, m ∈ Synora.ReadMoveReciprocity.falseMarks f ∧
+              m ∈ Synora.ReadMoveReciprocity.falseMarks g) →
+            ∃ m i j : ℕ,
+              (f i = false ∧ Parallaxis.MSys.ticks f i = m ∧
+                ∀ i' < i, ¬ (f i' = false ∧ Parallaxis.MSys.ticks f i' = m)) ∧
+              (g j = false ∧ Parallaxis.MSys.ticks g j = m ∧
+                ∀ j' < j, ¬ (g j' = false ∧ Parallaxis.MSys.ticks g j' = m)) ∧
+              (∀ m' < m, ¬ (m' ∈ Synora.ReadMoveReciprocity.falseMarks f ∧
+                m' ∈ Synora.ReadMoveReciprocity.falseMarks g)) ∧
+              ∀ v : VA,
+                A.limit (Parallaxis.constClock Wmut) v = A.valBase i v ∧
+                (A.IsHole (Parallaxis.constClock Wmut) Wmut v ↔
+                  A.valBase i v = true ∧ ∃ k < i, A.valBase k v = false)) ∧
+          (Disjoint (Synora.ReadMoveReciprocity.falseMarks f)
+              (Synora.ReadMoveReciprocity.falseMarks g) ∧
+            ¬ (Synora.ReadMoveReciprocity.trueMarks f ⊆ Synora.ReadMoveReciprocity.trueMarks g) →
+            ∃ i : ℕ,
+              f i = true ∧ Parallaxis.MSys.ticks f i = Kg ∧
+              ∀ v : VA,
+                A.limit (Parallaxis.constClock Wmut) v = A.valBase i v ∧
+                (A.IsHole (Parallaxis.constClock Wmut) Wmut v ↔
+                  A.valBase i v = true ∧ ∃ k < i, A.valBase k v = false)))) ∧
       (Synora.ReadMoveReciprocity.soloTrace Synora.ReadMoveReciprocity.oneTickSys () 0 = true ∧
         (∀ n ≥ 1,
           Synora.ReadMoveReciprocity.soloTrace Synora.ReadMoveReciprocity.oneTickSys () n = false) ∧
@@ -2107,6 +2340,68 @@ theorem godel_heisenberg_read_move_reciprocity :
             Synora.ReadMoveReciprocity.oneTickSys ())
           (Synora.ClockCatalysis.msysFaceSystem Synora.ReadMoveReciprocity.true1Sys
             (Parallaxis.constClock Parallaxis.fullClock))) ∧
+      (let P := Synora.ClockCatalysis.readVertex (1 : Fin 2)
+       let sysOne := Synora.ClockCatalysis.msysFaceSystem
+         Synora.ReadMoveReciprocity.twoVertHoleSys
+         (Parallaxis.constClock (Synora.ReadMoveReciprocity.soloTrace Parallaxis.goedel1Sys ()))
+       let sysMut := Synora.ReadMoveReciprocity.mutualFaceA
+         Synora.ReadMoveReciprocity.twoVertHoleSys 0 Parallaxis.goedel1Sys ()
+       let Wmut := Parallaxis.clockFromB Synora.ReadMoveReciprocity.twoVertHoleSys 0
+         Parallaxis.goedel1Sys ()
+       (0 ∈ Synora.ReadMoveReciprocity.falseMarks
+           (Synora.ReadMoveReciprocity.soloTrace Synora.ReadMoveReciprocity.twoVertHoleSys 0) ∧
+         0 ∈ Synora.ReadMoveReciprocity.falseMarks
+           (Synora.ReadMoveReciprocity.soloTrace Parallaxis.goedel1Sys ())) ∧
+       (∀ n, Wmut n = false ∧
+         Parallaxis.clockFromA Synora.ReadMoveReciprocity.twoVertHoleSys 0
+           Parallaxis.goedel1Sys () n = false) ∧
+       (shadow P sysOne 0 = true ∧ shadow P sysMut 0 = true) ∧
+       (shadow P sysOne 1 = true ∧ shadow P sysMut 1 = true) ∧
+       (shadow P sysOne 2 = false ∧ shadow P sysMut 2 = true) ∧
+       (∀ n ≥ 3, shadow P sysOne n = true ∧ shadow P sysMut n = true) ∧
+       PassiveProtocols (Synora.ClockCatalysis.msysFace (Fin 2)) Unit P ∧
+       shadow P sysMut 2 ≠ shadow P sysOne 2 ∧
+       ¬ FaceEquiv (PassiveProtocols (Synora.ClockCatalysis.msysFace (Fin 2))) sysMut sysOne ∧
+       Synora.ReadMoveReciprocity.twoVertHoleSys.limit
+         (Parallaxis.constClock (Synora.ReadMoveReciprocity.soloTrace Parallaxis.goedel1Sys ())) 1 = true ∧
+       Synora.ReadMoveReciprocity.twoVertHoleSys.limit (Parallaxis.constClock Wmut) 1 = true ∧
+       Synora.ReadMoveReciprocity.twoVertHoleSys.IsHole
+         (Parallaxis.constClock (Synora.ReadMoveReciprocity.soloTrace Parallaxis.goedel1Sys ()))
+         (Synora.ReadMoveReciprocity.soloTrace Parallaxis.goedel1Sys ()) 1 ∧
+       ¬ Synora.ReadMoveReciprocity.twoVertHoleSys.IsHole (Parallaxis.constClock Wmut) Wmut 1) ∧
+      (let P := Synora.ClockCatalysis.readVertex (1 : Fin 2)
+       let sysOne := Synora.ClockCatalysis.msysFaceSystem (Synora.ClockCatalysis.delayChainSys 1)
+         (Parallaxis.constClock
+           (Synora.ReadMoveReciprocity.soloTrace Synora.ReadMoveReciprocity.twoVertHoleSys 1))
+       let sysMut := Synora.ReadMoveReciprocity.mutualFaceA
+         (Synora.ClockCatalysis.delayChainSys 1) 0 Synora.ReadMoveReciprocity.twoVertHoleSys 1
+       let Wmut := Parallaxis.clockFromB (Synora.ClockCatalysis.delayChainSys 1) 0
+         Synora.ReadMoveReciprocity.twoVertHoleSys 1
+       Disjoint
+         (Synora.ReadMoveReciprocity.falseMarks
+           (Synora.ReadMoveReciprocity.soloTrace (Synora.ClockCatalysis.delayChainSys 1) 0))
+         (Synora.ReadMoveReciprocity.falseMarks
+           (Synora.ReadMoveReciprocity.soloTrace Synora.ReadMoveReciprocity.twoVertHoleSys 1)) ∧
+       Parallaxis.MSys.IsInfinite Wmut ∧
+       Parallaxis.MSys.IsInfinite
+         (Parallaxis.clockFromA (Synora.ClockCatalysis.delayChainSys 1) 0
+           Synora.ReadMoveReciprocity.twoVertHoleSys 1) ∧
+       (shadow P sysOne 0 = false ∧ shadow P sysMut 0 = false) ∧
+       (shadow P sysOne 1 = false ∧ shadow P sysMut 1 = false) ∧
+       (shadow P sysOne 2 = false ∧ shadow P sysMut 2 = true) ∧
+       (∀ n ≥ 3, shadow P sysOne n = true ∧ shadow P sysMut n = true) ∧
+       PassiveProtocols (Synora.ClockCatalysis.msysFace (Fin 2)) Unit P ∧
+       shadow P sysMut 2 ≠ shadow P sysOne 2 ∧
+       ¬ FaceEquiv (PassiveProtocols (Synora.ClockCatalysis.msysFace (Fin 2))) sysMut sysOne ∧
+       (Synora.ClockCatalysis.delayChainSys 1).limit
+         (Parallaxis.constClock
+           (Synora.ReadMoveReciprocity.soloTrace Synora.ReadMoveReciprocity.twoVertHoleSys 1)) 1 = true ∧
+       (Synora.ClockCatalysis.delayChainSys 1).limit (Parallaxis.constClock Wmut) 1 = true ∧
+       (Synora.ClockCatalysis.delayChainSys 1).IsHole
+         (Parallaxis.constClock
+           (Synora.ReadMoveReciprocity.soloTrace Synora.ReadMoveReciprocity.twoVertHoleSys 1))
+         (Synora.ReadMoveReciprocity.soloTrace Synora.ReadMoveReciprocity.twoVertHoleSys 1) 1 ∧
+       (Synora.ClockCatalysis.delayChainSys 1).IsHole (Parallaxis.constClock Wmut) Wmut 1) ∧
       ((0 ∈ Synora.ReadMoveReciprocity.falseMarks
           (Synora.ReadMoveReciprocity.soloTrace Parallaxis.goedel1Sys ())) ∧
         (Parallaxis.mutualValA Parallaxis.goedel1Sys () Parallaxis.goedel1Sys () 0 () = false ∧
@@ -2121,7 +2416,7 @@ theorem godel_heisenberg_read_move_reciprocity :
           Parallaxis.goedel1Sys.valBase 2 () = true ∧
           Parallaxis.goedel1Sys.val1
             (Synora.ReadMoveReciprocity.soloTrace Parallaxis.goedel1Sys ()) 2 () = true))) ∧
-    -- 10. Unframed silence vs. uniform passive framed separation & canonical invariance (D26)
+    -- 10. Unframed silence vs. uniform passive framed separation & canonical invariance
     ((∀ {F : Type} (T : F → Prop) (B : F),
         FaceEquiv (Synora.ReadMoveReciprocity.UnframedProtocols F)
           (Synora.ReadMoveReciprocity.frameFaceSystem T B)

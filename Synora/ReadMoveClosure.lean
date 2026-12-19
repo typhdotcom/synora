@@ -5,42 +5,49 @@ public import Synora.ReadMoveReciprocity
 /-!
 # Predictive Closed-Loop Starvation and Unframed vs. Framed Reading Invariance
 
-Resolves D25 and D26 directly on `Synora.Face`:
+Formalizes predictive solo-trace closure laws, recipient limit/hole comparisons, and unframed vs.
+trace-preserving framed reading invariance directly on `Synora.Face`:
 
-1. **Predictive Solo-Trace Supply Criterion & Counterexample to Rigidity Converse (D25):**
+1. **Predictive Solo-Trace Supply Criterion, Recipient Hole Law, and Concrete Controls:**
    - `mutual_tick_invariant`: for every mutual 1-clock pair `(A, outA)` ↔ `(B, outB)`,
      `ticks (soloTrace A outA) (ticks clockFromB n) = ticks (soloTrace B outB) (ticks clockFromA n)`
      at every tick `n`.
    - `mutual_supply_iff_solo_marks`: predicts infinite supply **solely** from the solo traces
-     `f := soloTrace A outA` and `g := soloTrace B outB` BEFORE running the closed loop:
+     `f := soloTrace A outA` and `g := soloTrace B outB` before running the closed loop:
      - `IsInfinite clockFromB ↔ Disjoint (falseMarks f) (falseMarks g) ∧ trueMarks f ⊆ trueMarks g`,
      - `IsInfinite clockFromA ↔ Disjoint (falseMarks f) (falseMarks g) ∧ trueMarks g ⊆ trueMarks f`,
      - `IsInfinite clockFromB ∧ IsInfinite clockFromA ↔ Disjoint (falseMarks f) (falseMarks g) ∧ IsInfinite f ∧ IsInfinite g`.
    - `mutual_freeze_snapshot_of_common_mark` and `mutual_freeze_snapshot_of_fewer_truths`:
-     exact freeze-time and snapshot indices `(i*, j*)` in both finite-supply failure regimes
-     (common false mark vs. disjoint false marks with strictly fewer solo truths in `g`).
-   - `oneWay_vs_mutual_timeWarp`: exact comparison between `A` on `B`'s solo stream
-     (`msysFaceSystem A (constClock (soloTrace B outB))`) and closed-loop `mutualFaceA`,
-     giving the least separating `(n*, v*)` whenever the closed loop alters `A`'s transcript.
+     exact freeze-bound and snapshot indices `(i*, j*)` in both finite-supply failure regimes
+     (common false mark, where both sides are frozen **by** `i* + j* - m*`, vs. disjoint false
+     marks with strictly fewer solo truths in `g`).
+   - `msys_limit_and_hole_of_finite_total`, `msys_limit_and_hole_of_isInfinite`, and
+     `oneWay_vs_mutual_limit_and_hole_prediction`: predicts the recipient's limit AND hole
+     predicate (`A.IsHole (constClock W) W v`) under both one-way solo driving (`g`) and
+     closed-loop driving (`clockFromB`) purely from solo marks `(falseMarks, trueMarks)` and
+     `A.valBase` across all regimes (both infinite and finite `g`).
+   - `oneWay_vs_mutual_timeWarp`: exact face-equivalence characterization between `A` on `B`'s
+     solo stream and closed-loop `mutualFaceA`, yielding the least separating `(n*, v*)`.
    - `oneTick_converse_counterexample`: `(true1Sys, oneTickSys)` delivers exactly one tick
-     (`¬ IsInfinite clockFromB`, `clockFromB 0 = true`, `∀ n ≥ 1, clockFromB n = false`),
-     yet `true1Sys` preserves every limit, every hole, and full face equivalence to `fullClock`—
-     cleanly separating finite supply from loss of limit/hole or transcript change.
-   - `goedel_onset_separation`: pins the exact Gödel onset times (`0`, `1`, `2`): mutual,
-     `fullClock`, and one-way solo clocking all agree at tick `0`; mutual first separates from
-     `fullClock` at tick `1` (while still agreeing with one-way at tick `1`); and mutual first
-     separates from one-way solo clocking at tick `2`.
+     (`¬ IsInfinite clockFromB`), yet `true1Sys` preserves every limit, every hole, and full
+     face equivalence to `fullClock`.
+   - `twoVertHoleSys_vs_goedel_hole_lost`: `(twoVertHoleSys, 0)` vs. `(goedel1Sys, ())` at
+     vertex `1` gives one-way `T, T, F, T, T, …` vs. closed-loop `T, T, T, T, T, …` (passive
+     separation at tick `2`, agreement from tick `3`, identical true limit, hole LOST).
+   - `delayChain1_vs_twoVertHoleSys_transient_hole_kept`: `(delayChainSys 1, 0)` vs.
+     `(twoVertHoleSys, 1)` at vertex `1` gives one-way `F, F, F, T, T, …` vs. closed-loop
+     `F, F, T, T, T, …` (passive separation at tick `2`, agreement from tick `3`, both supplies
+     infinite, identical true limit AND preserved hole).
+   - `goedel_onset_separation`: pins the exact Gödel onset times (`0`, `1`, `2`).
 
-2. **Unframed Silence vs. Trace-Preserving Framed Separation (D26):**
-   - `unframed_frameFace_equiv`: for ANY `F`, `T : F → Prop`, and `B : F` (without even assuming
-     soundness of `fun _ => T B`), `FaceEquiv (UnframedProtocols F) (frameFaceSystem T B)
-     (frameFaceSystem (fun _ => T B) B)`.
+2. **Unframed Silence vs. Trace-Preserving Framed Separation:**
+   - `unframed_frameFace_equiv`: for ANY `F`, `T : F → Prop`, and `B : F`,
+     `FaceEquiv (UnframedProtocols F) (frameFaceSystem T B) (frameFaceSystem (fun _ => T B) B)`.
    - `noncanonical_unframed_silent_yet_passive_framed_splits`: for every sound noncanonical
-     reading `R : L.Sound P T`, `UnframedProtocols F` cannot separate `frameFaceSystem T B` from
-     the constant reading `frameFaceSystem (fun _ => T B) B` at any `B`, yet a SINGLE valid `D`
-     makes the two fixed 1-state passive trace-preserving framed protocols `passiveImpProto L D`
-     and `passiveConjProto L D` produce opposite shadows (`true` vs. `false`) uniformly in `B`.
-   - `unframed_vs_canonical_framing_hierarchy`: pairs the unframed silence law, the noncanonical
+     reading `R : L.Sound P T`, `UnframedProtocols F` is silent at every `B`, yet a SINGLE valid
+     `D` makes `passiveImpProto L D` and `passiveConjProto L D` produce opposite shadows (`true`
+     vs. `false`) uniformly in `B`.
+   - `unframed_vs_canonical_framing_hierarchy`: pairs unframed silence, the noncanonical
      arithmetic passive framed split (`Rank.Reading ℕ`), and full canonical invariance across ALL
      `TracePreservingFrames Quant.levels` (`Quant.exists_reading_levels`).
 -/
@@ -51,7 +58,7 @@ namespace Synora.ReadMoveReciprocity
 
 open Parallaxis Parallaxis.MSys Synora.ClockCatalysis
 
-/-! ### Section 1: D25 — Predictive Solo-Trace Starvation Criterion & Counterexample -/
+/-! ### Section 1: Predictive Solo-Trace Starvation Criterion, Hole Law, & Controls -/
 
 section PredictiveStarvation
 
@@ -201,7 +208,7 @@ private theorem clockFromA_eq_solo (A : MSys VA EA Unit) (outA : VA)
     clockFromA A outA B outB n = soloTrace A outA (ticks (clockFromB A outA B outB) n) :=
   (mutual_timeWarp A outA B outB n).1 outA
 
-/-- **Mutual Solo-Tick Invariant (D25):**
+/-- **Mutual Solo-Tick Invariant:**
 at every tick `n` of a mutually clocked 1-clock pair `(A, outA) ⇌ (B, outB)`, the cumulative
 solo-true count of `A` up to `ticks clockFromB n` equals the cumulative solo-true count of `B`
 up to `ticks clockFromA n`. -/
@@ -293,7 +300,7 @@ private theorem mutual_lyapunov (A : MSys VA EA Unit) (outA : VA)
       have hB : clockFromB A outA B outB n = true := (clockFromB_eq_solo A outA B outB n).trans hg
       rw [ticks_succ_of_true hB, ticks_succ_of_true hA, ticks_succ_of_true hf]; omega
 
-/-- **Predictive Solo-Trace Supply Criterion (D25):**
+/-- **Predictive Solo-Trace Supply Criterion:**
 predicts infinite supply of `clockFromB` and `clockFromA` **purely from the solo traces**
 `f := soloTrace A outA` and `g := soloTrace B outB` without running the closed loop:
 1. `IsInfinite clockFromB ↔ Disjoint (falseMarks f) (falseMarks g) ∧ trueMarks f ⊆ trueMarks g`.
@@ -543,10 +550,11 @@ theorem mutual_supply_iff_solo_marks (A : MSys VA EA Unit) (outA : VA)
     rw [hf_inf, hg_inf]
     exact ⟨⟨hdisj, Set.Subset.refl _⟩, ⟨hdisj, Set.Subset.refl _⟩⟩
 
-/-- **Exact Mutual Freeze Snapshot Under a Common Solo False Mark (D25):**
+/-- **Exact Mutual Freeze Snapshot Under a Common Solo False Mark:**
 when `falseMarks (soloTrace A outA)` and `falseMarks (soloTrace B outB)` share a least common
-mark `m*`, with earliest solo-false indices `i*` and `j*` at mark `m*`, BOTH sides freeze at or
-before tick `N* = i* + j* - m*` with exact snapshots `A.valBase i*` and `B.valBase j*`. -/
+mark `m*`, with earliest solo-false indices `i*` and `j*` at mark `m*`, BOTH sides are frozen
+**by** tick `N* = i* + j* - m*` (i.e. at or before `i* + j* - m*`) with exact snapshots
+`A.valBase i*` and `B.valBase j*`. -/
 theorem mutual_freeze_snapshot_of_common_mark (A : MSys VA EA Unit) (outA : VA)
     (B : MSys VB EB Unit) (outB : VB)
     (hcommon : ∃ m, m ∈ falseMarks (soloTrace A outA) ∧ m ∈ falseMarks (soloTrace B outB)) :
@@ -635,7 +643,7 @@ theorem mutual_freeze_snapshot_of_common_mark (A : MSys VA EA Unit) (outA : VA)
   · rw [(mutual_timeWarp A outA B outB n).1 v, hni]
   · rw [(mutual_timeWarp A outA B outB n).2 v, hnj]
 
-/-- **Exact One-Sided Freeze Snapshot Under Disjoint False Marks & Fewer Solo Truths (D25):**
+/-- **Exact One-Sided Freeze Snapshot Under Disjoint False Marks & Fewer Solo Truths:**
 when `Disjoint (falseMarks f) (falseMarks g)` and `¬ (trueMarks f ⊆ trueMarks g)`, `clockFromB`
 freezes permanently at the unique solo-true index `i*` of `f` at the least mark
 `m* ∈ trueMarks f \ trueMarks g`, while `clockFromA` stays infinite. -/
@@ -763,7 +771,7 @@ theorem mutual_freeze_snapshot_of_fewer_truths (A : MSys VA EA Unit) (outA : VA)
   have hni : ticks (clockFromB A outA B outB) n = i := (hN n hn).trans haN_eq
   exact ⟨hni, fun v => by rw [(mutual_timeWarp A outA B outB n).1 v, hni]⟩
 
-/-- **One-Way Solo Stream vs. Closed-Loop Comparison (D25):**
+/-- **One-Way Solo Stream vs. Closed-Loop Comparison:**
 compares `A` clocked by `B`'s solo stream (`msysFaceSystem A (constClock (soloTrace B outB))`)
 against closed-loop `mutualFaceA A outA B outB`:
 1. `FullFaceEquiv` holds iff `∀ n v, A.valBase (ticks clockFromB n) v = A.valBase (ticks (soloTrace B outB) n) v`.
@@ -846,7 +854,234 @@ theorem oneWay_vs_mutual_timeWarp (A : MSys VA EA Unit) (outA : VA)
   rw [hrunM n, hrunS n]
   exact hv
 
-/-- **Counterexample to the Rigidity Converse (`true1Sys` ↔ `oneTickSys`, D25):**
+/-- **Recipient Limit and Hole Characterization Under a Finite-Total Clock:**
+when a single-clock supply `W` stops by `N` (`∀ m ≥ N, W m = false`) with total tick count
+`K = ticks W N`, every vertex `v` of `A` freezes at limit `A.valBase K v`, and `v` is a hole
+under `(constClock W, W)` iff `A.valBase K v = true` and `∃ j < K, A.valBase j v = false`. -/
+theorem msys_limit_and_hole_of_finite_total (A : MSys VA EA Unit) {W : Clock} {N K : ℕ}
+    (hW : ∀ m ≥ N, W m = false) (hK : ticks W N = K) (v : VA) :
+    A.limit (constClock W) v = A.valBase K v ∧
+    (A.IsHole (constClock W) W v ↔ A.valBase K v = true ∧ ∃ j < K, A.valBase j v = false) := by
+  have hlim : A.limit (constClock W) v = A.valBase K v := by
+    rw [A.limit_freeze_of_bounded hW v, hK]
+  refine ⟨hlim, ?_⟩
+  unfold MSys.IsHole MSys.Provable
+  rw [hlim]
+  refine and_congr_right fun _ => ?_
+  constructor
+  · intro hnp
+    have hex : ∃ m, W m = true ∧ A.val1 W m v = false := by
+      by_contra hall
+      push Not at hall
+      apply hnp
+      intro m hm
+      cases hv : A.val1 W m v with
+      | true => exact hv
+      | false => exact absurd hv (hall m hm)
+    obtain ⟨m, hwm, hvm⟩ := hex
+    have hm_lt : m < N := by
+      by_contra hge
+      have hfalse := hW m (Nat.le_of_not_lt hge)
+      rw [hfalse] at hwm; cases hwm
+    have htick_lt : ticks W m < K := by
+      have h1 : ticks W (m + 1) ≤ ticks W N := ticks_mono W (Nat.succ_le_of_lt hm_lt)
+      rw [ticks_succ_of_true hwm, hK] at h1
+      omega
+    refine ⟨ticks W m, htick_lt, ?_⟩
+    rwa [A.val_timeWarp] at hvm
+  · rintro ⟨j, hj, hvj⟩ hp
+    obtain ⟨m, hwm, htm⟩ := trueMarks_downward (f := W) (j := N) (hK.symm ▸ hj)
+    have hm : A.val1 W m v = true := hp m hwm
+    rw [A.val_timeWarp, htm, hvj] at hm
+    cases hm
+
+/-- **Recipient Limit and Hole Characterization Under an Infinite Clock:**
+when a single-clock supply `W` is infinite, every vertex `v` of `A` retains both the `fullClock`
+limit and the `fullClock` hole predicate, which holds iff `A.limit (constClock fullClock) v = true`
+and `∃ j : ℕ, A.valBase j v = false`. -/
+theorem msys_limit_and_hole_of_isInfinite (A : MSys VA EA Unit) {W : Clock} (hW : IsInfinite W)
+    (v : VA) :
+    A.limit (constClock W) v = A.limit (constClock fullClock) v ∧
+    (A.IsHole (constClock W) W v ↔ A.IsHole (constClock fullClock) fullClock v) ∧
+    (A.IsHole (constClock fullClock) fullClock v ↔
+      A.limit (constClock fullClock) v = true ∧ ∃ j : ℕ, A.valBase j v = false) := by
+  refine ⟨A.limit_eq_of_isInfinite hW v, A.isHole_iff_of_isInfinite hW v, ?_⟩
+  unfold MSys.IsHole MSys.Provable
+  refine and_congr_right fun _ => ?_
+  constructor
+  · intro hnp
+    by_contra hall
+    push Not at hall
+    apply hnp
+    intro j _
+    cases hv : A.valBase j v with
+    | true => exact hv
+    | false => exact absurd hv (hall j)
+  · rintro ⟨j, hvj⟩ hp
+    have h := hp j rfl
+    change A.valBase j v = true at h
+    rw [hvj] at h; cases h
+
+/-- **Predictive One-Way vs. Closed-Loop Recipient Limit & Hole Law:**
+for ANY mutually clocked pair `(A, outA) ⇌ (B, outB)` with solo traces `f := soloTrace A outA`
+and `g := soloTrace B outB`, predicts the recipient `A`'s limit AND hole predicate
+(`A.IsHole (constClock W) W v`, with the same clock `W` for visibility) under both one-way solo
+driving (`g`) and closed-loop driving (`clockFromB`) purely from `(falseMarks, trueMarks)` and
+`A.valBase` across all regimes:
+1. Complete dichotomy on `g` (`IsInfinite g` vs. finite total `K_g`).
+2. Infinite `g` with disjoint solo false marks: both supplies are infinite, so every vertex keeps
+   the exact same limit AND hole status (even when transcripts differ transiently).
+3. Infinite `g` with a common solo false mark `m*` (earliest solo-false index `i*` in `f`):
+   one-way `g` has the `fullClock` limit and hole, while closed-loop `clockFromB` freezes at
+   total `i*` (limit `A.valBase i* v`, hole iff `A.valBase i* v = true ∧ ∃ k < i*, A.valBase k v = false`).
+4. Finite `g` with total `K_g`: one-way `g` has limit `A.valBase K_g v` and hole iff
+   `A.valBase K_g v = true ∧ ∃ k < K_g, A.valBase k v = false`, while closed-loop `clockFromB`
+   splits cleanly by solo marks into (a) infinite supply (full-clock limit & hole), (b) common
+   false mark (freeze at `i*`), or (c) disjoint false marks with `¬ (trueMarks f ⊆ trueMarks g)`
+   (freeze at the unique `f`-true index `i*` with `ticks f i* = K_g`). -/
+theorem oneWay_vs_mutual_limit_and_hole_prediction (A : MSys VA EA Unit) (outA : VA)
+    (B : MSys VB EB Unit) (outB : VB) :
+    let f := soloTrace A outA
+    let g := soloTrace B outB
+    let Wmut := clockFromB A outA B outB
+    -- 1. Complete dichotomy on `g`
+    (IsInfinite g ∨ ∃ Ng Kg, (∀ m ≥ Ng, g m = false) ∧ ticks g Ng = Kg) ∧
+    -- 2. Infinite `g` + disjoint false marks → same limit and same hole at every vertex
+    (IsInfinite g → Disjoint (falseMarks f) (falseMarks g) →
+      ∀ v : VA,
+        A.limit (constClock Wmut) v = A.limit (constClock g) v ∧
+        (A.IsHole (constClock Wmut) Wmut v ↔ A.IsHole (constClock g) g v)) ∧
+    -- 3. Infinite `g` + common false mark → exact freeze at `i*` vs. `fullClock`
+    (IsInfinite g → (∃ m, m ∈ falseMarks f ∧ m ∈ falseMarks g) →
+      ∃ m i j : ℕ,
+        (f i = false ∧ ticks f i = m ∧ ∀ i' < i, ¬ (f i' = false ∧ ticks f i' = m)) ∧
+        (g j = false ∧ ticks g j = m ∧ ∀ j' < j, ¬ (g j' = false ∧ ticks g j' = m)) ∧
+        (∀ m' < m, ¬ (m' ∈ falseMarks f ∧ m' ∈ falseMarks g)) ∧
+        ∀ v : VA,
+          A.limit (constClock g) v = A.limit (constClock fullClock) v ∧
+          (A.IsHole (constClock g) g v ↔
+            A.limit (constClock fullClock) v = true ∧ ∃ k : ℕ, A.valBase k v = false) ∧
+          A.limit (constClock Wmut) v = A.valBase i v ∧
+          (A.IsHole (constClock Wmut) Wmut v ↔
+            A.valBase i v = true ∧ ∃ k < i, A.valBase k v = false)) ∧
+    -- 4. Finite `g` with total `Kg` → exact one-way vs. all 3 closed-loop mark regimes
+    (∀ Ng Kg, (∀ m ≥ Ng, g m = false) → ticks g Ng = Kg →
+      (∀ v : VA,
+        A.limit (constClock g) v = A.valBase Kg v ∧
+        (A.IsHole (constClock g) g v ↔
+          A.valBase Kg v = true ∧ ∃ k < Kg, A.valBase k v = false)) ∧
+      (Disjoint (falseMarks f) (falseMarks g) ∧ trueMarks f ⊆ trueMarks g →
+        ∀ v : VA,
+          A.limit (constClock Wmut) v = A.limit (constClock fullClock) v ∧
+          (A.IsHole (constClock Wmut) Wmut v ↔
+            A.limit (constClock fullClock) v = true ∧ ∃ k : ℕ, A.valBase k v = false)) ∧
+      ((∃ m, m ∈ falseMarks f ∧ m ∈ falseMarks g) →
+        ∃ m i j : ℕ,
+          (f i = false ∧ ticks f i = m ∧ ∀ i' < i, ¬ (f i' = false ∧ ticks f i' = m)) ∧
+          (g j = false ∧ ticks g j = m ∧ ∀ j' < j, ¬ (g j' = false ∧ ticks g j' = m)) ∧
+          (∀ m' < m, ¬ (m' ∈ falseMarks f ∧ m' ∈ falseMarks g)) ∧
+          ∀ v : VA,
+            A.limit (constClock Wmut) v = A.valBase i v ∧
+            (A.IsHole (constClock Wmut) Wmut v ↔
+              A.valBase i v = true ∧ ∃ k < i, A.valBase k v = false)) ∧
+      (Disjoint (falseMarks f) (falseMarks g) ∧ ¬ (trueMarks f ⊆ trueMarks g) →
+        ∃ i : ℕ,
+          f i = true ∧ ticks f i = Kg ∧
+          ∀ v : VA,
+            A.limit (constClock Wmut) v = A.valBase i v ∧
+            (A.IsHole (constClock Wmut) Wmut v ↔
+              A.valBase i v = true ∧ ∃ k < i, A.valBase k v = false))) := by
+  intro f g Wmut
+  have hcommon_free : (∃ m, m ∈ falseMarks f ∧ m ∈ falseMarks g) →
+      ∃ m i j : ℕ,
+        (f i = false ∧ ticks f i = m ∧ ∀ i' < i, ¬ (f i' = false ∧ ticks f i' = m)) ∧
+        (g j = false ∧ ticks g j = m ∧ ∀ j' < j, ¬ (g j' = false ∧ ticks g j' = m)) ∧
+        (∀ m' < m, ¬ (m' ∈ falseMarks f ∧ m' ∈ falseMarks g)) ∧
+        ∀ v : VA,
+          A.limit (constClock Wmut) v = A.valBase i v ∧
+          (A.IsHole (constClock Wmut) Wmut v ↔
+            A.valBase i v = true ∧ ∃ k < i, A.valBase k v = false) := by
+    intro hcommon
+    obtain ⟨m, i, j, hi, hj, hmin, _, hfr⟩ :=
+      mutual_freeze_snapshot_of_common_mark A outA B outB hcommon
+    have hW_false : ∀ n ≥ i + j - m, Wmut n = false := by
+      intro n hn
+      cases hwn : Wmut n with
+      | false => rfl
+      | true =>
+        have h1 : ticks (clockFromB A outA B outB) (n + 1) =
+            ticks (clockFromB A outA B outB) n + 1 := ticks_succ_of_true hwn
+        have h2 := (hfr (n + 1) (by omega)).1
+        have h3 := (hfr n hn).1
+        omega
+    refine ⟨m, i, j, hi, hj, hmin, fun v =>
+      msys_limit_and_hole_of_finite_total A hW_false (hfr (i + j - m) le_rfl).1 v⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · by_cases hinf : IsInfinite g
+    · exact Or.inl hinf
+    · right
+      unfold IsInfinite at hinf
+      push Not at hinf
+      obtain ⟨Ng, hNg⟩ := hinf
+      refine ⟨Ng, ticks g Ng, fun m hm => ?_, rfl⟩
+      cases hgm : g m with
+      | false => rfl
+      | true => exact absurd hgm (hNg m hm)
+  · intro hg_inf hdisj v
+    have hsub : trueMarks f ⊆ trueMarks g := by
+      rw [(isInfinite_iff_trueMarks_univ g).mp hg_inf]
+      exact Set.subset_univ _
+    have hW_inf : IsInfinite Wmut :=
+      (mutual_supply_iff_solo_marks A outA B outB).1.mpr ⟨hdisj, hsub⟩
+    have h1 := msys_limit_and_hole_of_isInfinite A hW_inf v
+    have h2 := msys_limit_and_hole_of_isInfinite A hg_inf v
+    exact ⟨h1.1.trans h2.1.symm, h1.2.1.trans h2.2.1.symm⟩
+  · intro hg_inf hcommon
+    obtain ⟨m, i, j, hi, hj, hmin, hmut⟩ := hcommon_free hcommon
+    refine ⟨m, i, j, hi, hj, hmin, fun v => ?_⟩
+    have hg_lh := msys_limit_and_hole_of_isInfinite A hg_inf v
+    have hm_lh := hmut v
+    exact ⟨hg_lh.1, hg_lh.2.1.trans hg_lh.2.2, hm_lh.1, hm_lh.2⟩
+  · intro Ng Kg hg_false hg_ticks
+    refine ⟨fun v => msys_limit_and_hole_of_finite_total A hg_false hg_ticks v, ?_, hcommon_free, ?_⟩
+    · rintro ⟨hdisj, hsub⟩ v
+      have hW_inf : IsInfinite Wmut :=
+        (mutual_supply_iff_solo_marks A outA B outB).1.mpr ⟨hdisj, hsub⟩
+      have h1 := msys_limit_and_hole_of_isInfinite A hW_inf v
+      exact ⟨h1.1, h1.2.1.trans h1.2.2⟩
+    · rintro ⟨hdisj, hnsub⟩
+      obtain ⟨m, i, N, ⟨hfi, hti, hm_not, hm_lt⟩, _, hfr, _⟩ :=
+        mutual_freeze_snapshot_of_fewer_truths A outA B outB hdisj hnsub
+      have hm_eq : m = Kg := by
+        have hle : m ≤ Kg := by
+          by_contra hgt
+          have hlt : Kg < m := by omega
+          obtain ⟨j, hgj, htj⟩ := hm_lt Kg hlt
+          have hj_lt : j < Ng := by
+            by_contra hge
+            have hf : soloTrace B outB j = false := hg_false j (Nat.le_of_not_lt hge)
+            rw [hf] at hgj; cases hgj
+          have h1 : ticks g (j + 1) ≤ ticks g Ng := ticks_mono g (Nat.succ_le_of_lt hj_lt)
+          rw [ticks_succ_of_true hgj, htj, hg_ticks] at h1
+          omega
+        have hge : Kg ≤ m := by
+          by_contra hlt
+          exact hm_not (trueMarks_downward (f := g) (j := Ng) (hg_ticks.symm ▸ (by omega)))
+        omega
+      have hW_false : ∀ n ≥ N, Wmut n = false := by
+        intro n hn
+        cases hwn : Wmut n with
+        | false => rfl
+        | true =>
+          have h1 : ticks (clockFromB A outA B outB) (n + 1) =
+              ticks (clockFromB A outA B outB) n + 1 := ticks_succ_of_true hwn
+          have h2 := (hfr (n + 1) (by omega)).1
+          have h3 := (hfr n hn).1
+          omega
+      refine ⟨i, hfi, hti.trans hm_eq, fun v =>
+        msys_limit_and_hole_of_finite_total A hW_false (hfr N le_rfl).1 v⟩
+
+/-- **Counterexample to the Rigidity Converse (`true1Sys` ↔ `oneTickSys`):**
 `oneTickSys` emits `true` at tick `0` and `false` for all `n ≥ 1`. Paired with `true1Sys`:
 - `clockFromB` supplies exactly one tick (`clockFromB 0 = true`, `∀ n ≥ 1, clockFromB n = false`),
   so `¬ IsInfinite clockFromB` and `oneTickSys.limit clockFromA () = false` (finite supply),
@@ -930,7 +1165,284 @@ theorem oneTick_converse_counterexample :
   exact ⟨hone_base0, hone_base_ge1, hclkB0, hclkB_ge1, hnot_infB, hinfA, hlimB,
     hlimA_mut.trans hlimA_full.symm, hhole_iff, hfe⟩
 
-/-- **Exact Gödel Onset Separation (`0`, `1`, `2`, D25):**
+/-- **Two-Vertex Hole-Loss Control (`twoVertHoleSys` ↔ `goedel1Sys`):**
+with `A = twoVertHoleSys` (`outA = 0`) and `B = goedel1Sys` (`outB = ()`), both solo outputs
+collide at false mark `0`. Reading vertex `1` of `A` via `readVertex 1`:
+- one-way shadows on `soloTrace goedel1Sys ()` are `T, T, F, T, T, …`,
+- closed-loop shadows on `mutualFaceA` are `T, T, T, T, T, …`,
+- the two first separate at tick `2` (passive separation on `msysFace (Fin 2)`) and agree at
+  ticks `0, 1` and for all `n ≥ 3`,
+- both supplies die immediately (`clockFromB = clockFromA = const false`),
+- vertex `1` keeps the identical `true` limit, yet its hole is **lost** under closed-loop coupling. -/
+theorem twoVertHoleSys_vs_goedel_hole_lost :
+    let P := readVertex (1 : Fin 2)
+    let sysOne := msysFaceSystem twoVertHoleSys (constClock (soloTrace goedel1Sys ()))
+    let sysMut := mutualFaceA twoVertHoleSys 0 goedel1Sys ()
+    let Wmut := clockFromB twoVertHoleSys 0 goedel1Sys ()
+    (0 ∈ falseMarks (soloTrace twoVertHoleSys 0) ∧ 0 ∈ falseMarks (soloTrace goedel1Sys ())) ∧
+    (∀ n, Wmut n = false ∧ clockFromA twoVertHoleSys 0 goedel1Sys () n = false) ∧
+    (shadow P sysOne 0 = true ∧ shadow P sysMut 0 = true) ∧
+    (shadow P sysOne 1 = true ∧ shadow P sysMut 1 = true) ∧
+    (shadow P sysOne 2 = false ∧ shadow P sysMut 2 = true) ∧
+    (∀ n ≥ 3, shadow P sysOne n = true ∧ shadow P sysMut n = true) ∧
+    PassiveProtocols (msysFace (Fin 2)) Unit P ∧
+    shadow P sysMut 2 ≠ shadow P sysOne 2 ∧
+    ¬ FaceEquiv (PassiveProtocols (msysFace (Fin 2))) sysMut sysOne ∧
+    twoVertHoleSys.limit (constClock (soloTrace goedel1Sys ())) 1 = true ∧
+    twoVertHoleSys.limit (constClock Wmut) 1 = true ∧
+    twoVertHoleSys.IsHole (constClock (soloTrace goedel1Sys ())) (soloTrace goedel1Sys ()) 1 ∧
+    ¬ twoVertHoleSys.IsHole (constClock Wmut) Wmut 1 := by
+  intro P sysOne sysMut Wmut
+  have hboxes_c : ∀ t ≥ 2, twoVertHoleSys.boxesAt (constClock fullClock) t = fun _ => false := by
+    intro t ht
+    induction t, ht using Nat.le_induction with
+    | base => ext e; fin_cases e <;> decide
+    | succ t _ ih =>
+      simp only [MSys.boxesAt, ih]; ext e; rfl
+  have hc0_base0 : twoVertHoleSys.valBase 0 0 = false := by decide
+  have hc0_base1 : twoVertHoleSys.valBase 1 0 = true := by decide
+  have hc1_base0 : twoVertHoleSys.valBase 0 1 = true := by decide
+  have hc1_base1 : twoVertHoleSys.valBase 1 1 = false := by decide
+  have hc1_base_ge2 : ∀ t ≥ 2, twoVertHoleSys.valBase t 1 = true := by
+    intro t ht
+    have hev : twoVertHoleSys.evalAt (fun _ => false) 1 = true := by decide
+    unfold MSys.valBase MSys.val1 MSys.val; rw [hboxes_c t ht]; exact hev
+  have hg_boxes : ∀ t ≥ 1, goedel1Sys.boxesAt (constClock fullClock) t = fun _ => false := by
+    intro t ht
+    induction t, ht using Nat.le_induction with
+    | base => ext ⟨⟩; decide
+    | succ t _ ih => simp only [MSys.boxesAt, ih]; ext ⟨⟩; rfl
+  have hg_solo0 : soloTrace goedel1Sys () 0 = false := by decide
+  have hg_solo_ge1 : ∀ t ≥ 1, soloTrace goedel1Sys () t = true := by
+    intro t ht
+    have hev : goedel1Sys.evalAt (fun _ => false) () = true := by decide
+    unfold soloTrace MSys.valBase MSys.val1 MSys.val; rw [hg_boxes t ht]; exact hev
+  have hg_ticks : ∀ n ≥ 1, ticks (soloTrace goedel1Sys ()) n = n - 1 := by
+    intro n hn
+    induction n, hn using Nat.le_induction with
+    | base => change ticks (soloTrace goedel1Sys ()) (0 + 1) = 0; rw [ticks_succ_of_false hg_solo0]; rfl
+    | succ n hn ih =>
+      rw [ticks_succ_of_true (hg_solo_ge1 n hn), ih]; omega
+  have hdead : ∀ n, Wmut n = false ∧ clockFromA twoVertHoleSys 0 goedel1Sys () n = false := by
+    have hticks0 : ∀ n, ticks Wmut n = 0 ∧ ticks (clockFromA twoVertHoleSys 0 goedel1Sys ()) n = 0 := by
+      intro n
+      induction n with
+      | zero => exact ⟨rfl, rfl⟩
+      | succ n ih =>
+        have hA : clockFromA twoVertHoleSys 0 goedel1Sys () n = false := by
+          rw [clockFromA_eq_solo, ih.1]; exact hc0_base0
+        have hB : Wmut n = false := by
+          dsimp only [Wmut]; rw [clockFromB_eq_solo, ih.2]; exact hg_solo0
+        rw [ticks_succ_of_false hB, ticks_succ_of_false hA]; exact ih
+    intro n
+    exact ⟨by dsimp only [Wmut]; rw [clockFromB_eq_solo, (hticks0 n).2]; exact hg_solo0,
+           by rw [clockFromA_eq_solo, (hticks0 n).1]; exact hc0_base0⟩
+  have hticksW_zero : ∀ n, ticks Wmut n = 0 := by
+    intro n; induction n with
+    | zero => rfl
+    | succ n ih => rw [ticks_succ_of_false (hdead n).1, ih]
+  have hrunOne : ∀ n, run P sysOne n = ((), n) := fun n => by
+    induction n with | zero => rfl | succ n ih => rw [run, ih]; rfl
+  have hrunMut : ∀ n, run P sysMut n = ((), n) := fun n => by
+    induction n with | zero => rfl | succ n ih => rw [run, ih]; rfl
+  have hshOne : ∀ n, shadow P sysOne n = twoVertHoleSys.valBase (ticks (soloTrace goedel1Sys ()) n) 1 := by
+    intro n
+    dsimp only [shadow, transcript]
+    rw [hrunOne n]
+    change twoVertHoleSys.val1 (soloTrace goedel1Sys ()) n 1 = _
+    rw [twoVertHoleSys.val_timeWarp]
+  have hshMut : ∀ n, shadow P sysMut n = true := by
+    intro n
+    dsimp only [shadow, transcript]
+    rw [hrunMut n]
+    change mutualValA twoVertHoleSys 0 goedel1Sys () n 1 = true
+    rw [(mutual_timeWarp twoVertHoleSys 0 goedel1Sys () n).1 1, hticksW_zero n, hc1_base0]
+  have hshOne0 : shadow P sysOne 0 = true := by rw [hshOne 0]; exact hc1_base0
+  have hshOne1 : shadow P sysOne 1 = true := by
+    rw [hshOne 1, hg_ticks 1 le_rfl]; exact hc1_base0
+  have hshOne2 : shadow P sysOne 2 = false := by
+    rw [hshOne 2, hg_ticks 2 (by omega)]; exact hc1_base1
+  have hshOne_ge3 : ∀ n ≥ 3, shadow P sysOne n = true := fun n hn => by
+    rw [hshOne n, hg_ticks n (by omega)]; exact hc1_base_ge2 (n - 1) (by omega)
+  have hg_inf : IsInfinite (soloTrace goedel1Sys ()) := fun k =>
+    ⟨max k 1, le_max_left _ _, hg_solo_ge1 _ (le_max_right _ _)⟩
+  have hfull_lim : twoVertHoleSys.limit (constClock fullClock) 1 = true := by
+    obtain ⟨N, hN⟩ := twoVertHoleSys.eventually_eq_limit_vertex (constClock fullClock) 1
+    rw [← hN (max N 2) (le_max_left _ _)]
+    exact hc1_base_ge2 (max N 2) (le_max_right _ _)
+  have hone_lh := msys_limit_and_hole_of_isInfinite twoVertHoleSys hg_inf 1
+  have hmut_lh := msys_limit_and_hole_of_finite_total twoVertHoleSys
+    (fun m _ => (hdead m).1) (hticksW_zero 0) 1
+  have hsep : shadow P sysMut 2 ≠ shadow P sysOne 2 := by rw [hshMut 2, hshOne2]; decide
+  have hnot_fe : ¬ FaceEquiv (PassiveProtocols (msysFace (Fin 2))) sysMut sysOne := fun hfe =>
+    hsep (congrArg Prod.snd (hfe Unit P (fun _ _ => rfl) 2))
+  refine ⟨⟨⟨0, hc0_base0, rfl⟩, ⟨0, hg_solo0, rfl⟩⟩, hdead,
+    ⟨hshOne0, hshMut 0⟩, ⟨hshOne1, hshMut 1⟩, ⟨hshOne2, hshMut 2⟩,
+    fun n hn => ⟨hshOne_ge3 n hn, hshMut n⟩, fun _ _ => rfl, hsep, hnot_fe,
+    hone_lh.1.trans hfull_lim, hmut_lh.1.trans hc1_base0, ?_, ?_⟩
+  · exact (hone_lh.2.1.trans hone_lh.2.2).mpr ⟨hfull_lim, 1, hc1_base1⟩
+  · intro hh
+    obtain ⟨_, k, hk, _⟩ := hmut_lh.2.mp hh
+    omega
+
+/-- **Two-Vertex Transient-Separation Control (`delayChainSys 1` ↔ `twoVertHoleSys`):**
+with `A = delayChainSys 1` (`outA = 0`) and `B = twoVertHoleSys` (`outB = 1`), the solo false
+marks are disjoint (`{0}` vs. `{1}`), so BOTH mutual supplies stay infinite. Reading vertex `1`
+of `A` via `readVertex 1`:
+- one-way shadows on `soloTrace twoVertHoleSys 1` are `F, F, F, T, T, …`,
+- closed-loop shadows on `mutualFaceA` are `F, F, T, T, T, …`,
+- the two first separate at tick `2` (passive separation on `msysFace (Fin 2)`) and agree at
+  ticks `0, 1` and for all `n ≥ 3`,
+- vertex `1` preserves BOTH the identical `true` limit AND its hole under closed-loop coupling. -/
+theorem delayChain1_vs_twoVertHoleSys_transient_hole_kept :
+    let P := readVertex (1 : Fin 2)
+    let sysOne := msysFaceSystem (delayChainSys 1) (constClock (soloTrace twoVertHoleSys 1))
+    let sysMut := mutualFaceA (delayChainSys 1) 0 twoVertHoleSys 1
+    let Wmut := clockFromB (delayChainSys 1) 0 twoVertHoleSys 1
+    Disjoint (falseMarks (soloTrace (delayChainSys 1) 0)) (falseMarks (soloTrace twoVertHoleSys 1)) ∧
+    IsInfinite Wmut ∧
+    IsInfinite (clockFromA (delayChainSys 1) 0 twoVertHoleSys 1) ∧
+    (shadow P sysOne 0 = false ∧ shadow P sysMut 0 = false) ∧
+    (shadow P sysOne 1 = false ∧ shadow P sysMut 1 = false) ∧
+    (shadow P sysOne 2 = false ∧ shadow P sysMut 2 = true) ∧
+    (∀ n ≥ 3, shadow P sysOne n = true ∧ shadow P sysMut n = true) ∧
+    PassiveProtocols (msysFace (Fin 2)) Unit P ∧
+    shadow P sysMut 2 ≠ shadow P sysOne 2 ∧
+    ¬ FaceEquiv (PassiveProtocols (msysFace (Fin 2))) sysMut sysOne ∧
+    (delayChainSys 1).limit (constClock (soloTrace twoVertHoleSys 1)) 1 = true ∧
+    (delayChainSys 1).limit (constClock Wmut) 1 = true ∧
+    (delayChainSys 1).IsHole (constClock (soloTrace twoVertHoleSys 1)) (soloTrace twoVertHoleSys 1) 1 ∧
+    (delayChainSys 1).IsHole (constClock Wmut) Wmut 1 := by
+  intro P sysOne sysMut Wmut
+  -- Base trajectories of `delayChainSys 1`
+  have hd_boxes : ∀ t ≥ 2, (delayChainSys 1).boxesAt (constClock fullClock) t = fun _ => false := by
+    intro t ht
+    induction t, ht using Nat.le_induction with
+    | base => ext e; fin_cases e <;> decide
+    | succ t _ ih => simp only [MSys.boxesAt, ih]; ext e; rfl
+  have hd0_0 : (delayChainSys 1).valBase 0 0 = false := by decide
+  have hd0_1 : (delayChainSys 1).valBase 1 0 = true := by decide
+  have hd0_ge1 : ∀ t ≥ 1, (delayChainSys 1).valBase t 0 = true := by
+    intro t ht
+    rcases Nat.eq_or_lt_of_le ht with rfl | hgt
+    · exact hd0_1
+    · have hev : (delayChainSys 1).evalAt (fun _ => false) 0 = true := by decide
+      unfold MSys.valBase MSys.val1 MSys.val; rw [hd_boxes t hgt]; exact hev
+  have hd1_0 : (delayChainSys 1).valBase 0 1 = false := by decide
+  have hd1_1 : (delayChainSys 1).valBase 1 1 = false := by decide
+  have hd1_ge2 : ∀ t ≥ 2, (delayChainSys 1).valBase t 1 = true := by
+    intro t ht
+    have hev : (delayChainSys 1).evalAt (fun _ => false) 1 = true := by decide
+    unfold MSys.valBase MSys.val1 MSys.val; rw [hd_boxes t ht]; exact hev
+  -- Base trajectory of `twoVertHoleSys` at vertex `1`
+  have hc_boxes : ∀ t ≥ 2, twoVertHoleSys.boxesAt (constClock fullClock) t = fun _ => false := by
+    intro t ht
+    induction t, ht using Nat.le_induction with
+    | base => ext e; fin_cases e <;> decide
+    | succ t _ ih => simp only [MSys.boxesAt, ih]; ext e; rfl
+  have hc1_0 : soloTrace twoVertHoleSys 1 0 = true := by decide
+  have hc1_1 : soloTrace twoVertHoleSys 1 1 = false := by decide
+  have hc1_ge2 : ∀ t ≥ 2, soloTrace twoVertHoleSys 1 t = true := by
+    intro t ht
+    have hev : twoVertHoleSys.evalAt (fun _ => false) 1 = true := by decide
+    unfold soloTrace MSys.valBase MSys.val1 MSys.val; rw [hc_boxes t ht]; exact hev
+  -- Disjoint false marks (`{0}` vs. `{1}`) and infinite solo traces
+  have hdisj : Disjoint (falseMarks (soloTrace (delayChainSys 1) 0))
+      (falseMarks (soloTrace twoVertHoleSys 1)) := by
+    rw [Set.disjoint_left]
+    rintro m ⟨i, hfi, hti⟩ ⟨j, hgj, htj⟩
+    have hi0 : i = 0 := by
+      cases i with
+      | zero => rfl
+      | succ k => have ht := hd0_ge1 (k + 1) (by omega); change soloTrace (delayChainSys 1) 0 (k + 1) = true at ht; rw [ht] at hfi; cases hfi
+    have hj1 : j = 1 := by
+      cases j with
+      | zero => rw [hc1_0] at hgj; cases hgj
+      | succ k =>
+        cases k with
+        | zero => rfl
+        | succ r => rw [hc1_ge2 (r + 2) (by omega)] at hgj; cases hgj
+    subst hi0; subst hj1
+    have hm0 : m = 0 := hti.symm
+    have hm1 : m = 1 := htj.symm.trans (by rw [ticks_succ_of_true hc1_0]; rfl)
+    omega
+  have hf_inf : IsInfinite (soloTrace (delayChainSys 1) 0) := fun k =>
+    ⟨max k 1, le_max_left _ _, hd0_ge1 _ (le_max_right _ _)⟩
+  have hg_inf : IsInfinite (soloTrace twoVertHoleSys 1) := fun k =>
+    ⟨max k 2, le_max_left _ _, hc1_ge2 _ (le_max_right _ _)⟩
+  have hboth_inf : IsInfinite Wmut ∧ IsInfinite (clockFromA (delayChainSys 1) 0 twoVertHoleSys 1) :=
+    (mutual_supply_iff_solo_marks (delayChainSys 1) 0 twoVertHoleSys 1).2.2.mpr
+      ⟨hdisj, hf_inf, hg_inf⟩
+  -- Compute ticks of `soloTrace twoVertHoleSys 1` and `Wmut`
+  have htg0 : ticks (soloTrace twoVertHoleSys 1) 0 = 0 := rfl
+  have htg1 : ticks (soloTrace twoVertHoleSys 1) 1 = 1 := by rw [ticks_succ_of_true hc1_0]; rfl
+  have htg2 : ticks (soloTrace twoVertHoleSys 1) 2 = 1 := by
+    change ticks (soloTrace twoVertHoleSys 1) (1 + 1) = 1
+    rw [ticks_succ_of_false hc1_1, htg1]
+  have htg_ge2 : ∀ n ≥ 2, ticks (soloTrace twoVertHoleSys 1) n = n - 1 := by
+    intro n hn
+    induction n, hn using Nat.le_induction with
+    | base => exact htg2
+    | succ n hn ih => rw [ticks_succ_of_true (hc1_ge2 n hn), ih]; omega
+  -- Exact closed-loop tick trajectories
+  have htw_0 : ticks Wmut 0 = 0 ∧ ticks (clockFromA (delayChainSys 1) 0 twoVertHoleSys 1) 0 = 0 :=
+    ⟨rfl, rfl⟩
+  have htw_1 : ticks Wmut 1 = 1 ∧ ticks (clockFromA (delayChainSys 1) 0 twoVertHoleSys 1) 1 = 0 := by
+    have hB0 : Wmut 0 = true := by dsimp only [Wmut]; rw [clockFromB_eq_solo, htw_0.2]; exact hc1_0
+    have hA0 : clockFromA (delayChainSys 1) 0 twoVertHoleSys 1 0 = false := by
+      rw [clockFromA_eq_solo, htw_0.1]; exact hd0_0
+    exact ⟨by rw [ticks_succ_of_true hB0, htw_0.1], by rw [ticks_succ_of_false hA0, htw_0.2]⟩
+  have htw_2 : ticks Wmut 2 = 2 ∧ ticks (clockFromA (delayChainSys 1) 0 twoVertHoleSys 1) 2 = 1 := by
+    have hB1 : Wmut 1 = true := by dsimp only [Wmut]; rw [clockFromB_eq_solo, htw_1.2]; exact hc1_0
+    have hA1 : clockFromA (delayChainSys 1) 0 twoVertHoleSys 1 1 = true := by
+      rw [clockFromA_eq_solo, htw_1.1]; exact hd0_1
+    exact ⟨by rw [ticks_succ_of_true hB1, htw_1.1], by rw [ticks_succ_of_true hA1, htw_1.2]⟩
+  have htw_ge3 : ∀ n ≥ 3, ticks Wmut n ≥ 2 := fun n hn => by
+    calc 2 = ticks Wmut 2 := htw_2.1.symm
+      _ ≤ ticks Wmut n := ticks_mono Wmut (by omega)
+  -- Shadow evaluations
+  have hrunOne : ∀ n, run P sysOne n = ((), n) := fun n => by
+    induction n with | zero => rfl | succ n ih => rw [run, ih]; rfl
+  have hrunMut : ∀ n, run P sysMut n = ((), n) := fun n => by
+    induction n with | zero => rfl | succ n ih => rw [run, ih]; rfl
+  have hshOne : ∀ n, shadow P sysOne n =
+      (delayChainSys 1).valBase (ticks (soloTrace twoVertHoleSys 1) n) 1 := by
+    intro n
+    dsimp only [shadow, transcript]
+    rw [hrunOne n]
+    change (delayChainSys 1).val1 (soloTrace twoVertHoleSys 1) n 1 = _
+    rw [(delayChainSys 1).val_timeWarp]
+  have hshMut : ∀ n, shadow P sysMut n = (delayChainSys 1).valBase (ticks Wmut n) 1 := by
+    intro n
+    dsimp only [shadow, transcript]
+    rw [hrunMut n]
+    change mutualValA (delayChainSys 1) 0 twoVertHoleSys 1 n 1 = _
+    rw [(mutual_timeWarp (delayChainSys 1) 0 twoVertHoleSys 1 n).1 1]
+  have hshOne0 : shadow P sysOne 0 = false := by rw [hshOne 0, htg0, hd1_0]
+  have hshMut0 : shadow P sysMut 0 = false := by rw [hshMut 0, htw_0.1, hd1_0]
+  have hshOne1 : shadow P sysOne 1 = false := by rw [hshOne 1, htg1, hd1_1]
+  have hshMut1 : shadow P sysMut 1 = false := by rw [hshMut 1, htw_1.1, hd1_1]
+  have hshOne2 : shadow P sysOne 2 = false := by rw [hshOne 2, htg2, hd1_1]
+  have hshMut2 : shadow P sysMut 2 = true := by rw [hshMut 2, htw_2.1]; exact hd1_ge2 2 le_rfl
+  have hsh_ge3 : ∀ n ≥ 3, shadow P sysOne n = true ∧ shadow P sysMut n = true := fun n hn =>
+    ⟨by rw [hshOne n, htg_ge2 n (by omega)]; exact hd1_ge2 (n - 1) (by omega),
+     by rw [hshMut n]; exact hd1_ge2 _ (htw_ge3 n hn)⟩
+  have hsep : shadow P sysMut 2 ≠ shadow P sysOne 2 := by rw [hshMut2, hshOne2]; decide
+  have hnot_fe : ¬ FaceEquiv (PassiveProtocols (msysFace (Fin 2))) sysMut sysOne := fun hfe =>
+    hsep (congrArg Prod.snd (hfe Unit P (fun _ _ => rfl) 2))
+  have hfull_lim : (delayChainSys 1).limit (constClock fullClock) 1 = true := by
+    obtain ⟨N, hN⟩ := (delayChainSys 1).eventually_eq_limit_vertex (constClock fullClock) 1
+    rw [← hN (max N 2) (le_max_left _ _)]
+    exact hd1_ge2 (max N 2) (le_max_right _ _)
+  have hone_lh := msys_limit_and_hole_of_isInfinite (delayChainSys 1) hg_inf 1
+  have hmut_lh := msys_limit_and_hole_of_isInfinite (delayChainSys 1) hboth_inf.1 1
+  exact ⟨hdisj, hboth_inf.1, hboth_inf.2, ⟨hshOne0, hshMut0⟩, ⟨hshOne1, hshMut1⟩,
+    ⟨hshOne2, hshMut2⟩, hsh_ge3, fun _ _ => rfl, hsep, hnot_fe,
+    hone_lh.1.trans hfull_lim, hmut_lh.1.trans hfull_lim,
+    (hone_lh.2.1.trans hone_lh.2.2).mpr ⟨hfull_lim, 0, hd1_0⟩,
+    (hmut_lh.2.1.trans hmut_lh.2.2).mpr ⟨hfull_lim, 0, hd1_0⟩⟩
+
+/-- **Exact Gödel Onset Separation (`0`, `1`, `2`):**
 on `(goedel1Sys, goedel1Sys)`:
 - tick `0`: mutual, `fullClock`, and one-way solo clocking ALL agree (`false`),
 - tick `1`: mutual (`false`) first separates from `fullClock` (`true`), while still agreeing with
@@ -953,11 +1465,11 @@ theorem goedel_onset_separation :
 
 end PredictiveStarvation
 
-/-! ### Section 2: D26 — Unframed Silence vs. Trace-Preserving Framed Separation -/
+/-! ### Section 2: Unframed Silence vs. Trace-Preserving Framed Separation -/
 
 section UnframedVsCanonical
 
-/-- **Unframed Silence on `frameFace` (D26):**
+/-- **Unframed Silence on `frameFace`:**
 for ANY formula type `F`, ANY truth predicate `T : F → Prop`, and ANY base formula `B : F`
 (without assuming soundness of the constant reading `fun _ => T B`), restricting `R₀` to
 `UnframedProtocols F` makes `frameFaceSystem T B` indistinguishable from `frameFaceSystem
@@ -989,7 +1501,7 @@ theorem unframed_frameFace_equiv {F : Type} (T : F → Prop) (B : F) :
   exact congrArg
     (fun p => (P.query (run P (frameFaceSystem (fun _ => T B) B) n).1, p.2)) (hstep _)
 
-/-- **Noncanonical Unframed Silence vs. Uniform Passive Trace-Preserving Split (D26):**
+/-- **Noncanonical Unframed Silence vs. Uniform Passive Trace-Preserving Split:**
 for any sound noncanonical reading `R : L.Sound P T`, restricting to `UnframedProtocols F` is
 completely silent at every `B`, whereas a SINGLE valid `D` makes the two fixed 1-state passive
 trace-preserving framed protocols `passiveImpProto L D` and `passiveConjProto L D` output
@@ -1019,7 +1531,7 @@ theorem noncanonical_unframed_silent_yet_passive_framed_splits {F : Type}
   · dsimp only [shadow, transcript, run, frameFaceSystem, passiveConjProto]
     classical simp [hT2]
 
-/-- **Unframed vs. Canonical Framing Hierarchy (D26):**
+/-- **Unframed vs. Canonical Framing Hierarchy:**
 contrasts:
 1. Universal unframed silence (`UnframedProtocols F`) for ALL readings `T` and formulas `B`,
 2. Concrete noncanonical arithmetic reading (`Rank.Reading ℕ`): unframed-silent, yet split

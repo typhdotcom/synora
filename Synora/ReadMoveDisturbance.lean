@@ -6,41 +6,56 @@ public import Synora.ReadMoveReciprocity
 /-!
 # Adaptive Read–Move Disturbance Law, Internal Frame Splitting, and Detuned Coherent Accumulation
 
-Resolves D23 and D24 directly on `Synora.Face`:
+Formalizes query-synchronized disturbance laws, internal frame splitting, and exact detuned
+single-read vs. repeated passive-kick coherent accumulation directly on `Synora.Face`:
 
-1. **Fixed-Evolution & Adaptive-Prefix Disturbance Law (D23):**
+1. **Fixed-Evolution, Query-Synchronized, Adaptive, Passive, and Open-Loop Disturbance Laws:**
    - `fixed_evolution_split_gap_le` and `fixed_evolution_blind_iff_mem`: for any fixed unitary
      evolution `U` and interior unitary `W ∈ U(D)`, equality of `D'`-expectations for `W ρ W†`
      and `ρ` across all starts `ρ` and all `O ∈ D'` holds iff `U W U† ∈ D`; any shadow gap `g`
      forces `g ≤ 2 ‖O‖_{op} ‖U W U† - X‖_{op}` for every `X ∈ D`.
-   - `adaptive_first_read_disturbance_law`: at the **first** differing shadow `k` of an
-     arbitrary adaptive protocol `P : Protocol (quantumMatrixFace D) M` (no post-read
-     synchronization assumed), the memory states and query prefix `0, …, k` coincide on both
-     runs, yielding both `g ≤ 2 ‖O_k‖ ‖U_prefix W U_prefix† - X‖` for every `X ∈ D` and the
-     weak-coupling budget `g ≤ 4 |λ| T_prefix ‖V‖ ‖O_k‖` whenever `H = H₀ + λ V` with
-     `H₀ ∈ D + D'`.
+   - `query_sync_prefix_disturbance_law`: for ANY protocol `P : Protocol (quantumMatrixFace D) M`
+     whose realized query sequences coincide through tick `k`, both runs share the same ordered
+     evolution `U := prefixUnitary P H ρ k` and total dwell time `T := prefixDwell P H ρ k`,
+     and obey both `g ≤ 2 ‖O_k‖ ‖U W U† - X‖` for every `X ∈ D` and the weak-coupling budget
+     `g ≤ 4 |λ| T ‖V‖ ‖O_k‖` whenever `H = H₀ + λ V` with `H₀ ∈ D + D'`.
+   - `adaptive_first_read_disturbance_law`: when prior shadows agree (`∀ j < k`), memory states
+     and queries both stay synchronized through tick `k`, yielding the stronger shared-memory
+     conclusion together with both bounds.
+   - `passive_prefix_disturbance_law` and `openLoop_prefix_disturbance_law`: derive the all-tick
+     disturbance law cleanly for both `PassiveProtocols` (without assuming shared memory) and
+     `OpenLoop` protocols; `passive_recording_kick_memory_diverges` certifies that
+     `recordingKickProto 2 1` is passive, fails `OpenLoop`, diverges in memory (`1 ≠ 0`) after
+     step `1`, yet preserves identical physical evolution prefixes on both runs.
    - `boundary_clock_normalized_witness` and `resonant_flux_normalized_witness`: exact unit
      operator norms `‖vBdry‖ = ‖O_t‖ = ‖vDeep‖ = ‖zExtMat‖ = 1`, dwell `π / (4 |λ|)`, unit
      gap `1`, and explicit nonzero departure `∀ X ∈ intAlg, 1 / 2 ≤ ‖U W U† - X‖`.
-   - `conserved_iff_internal_frame_invariant` (recovering `diakrisis` Theorem 10(b), (c), (e)
-     at the finite-dimensional `*`-algebra level without Wedderburn block decomposition),
-     `clock_split_internally_resolved` (common start `basisPlusState 0`, internal read `xClk`,
-     exact gap `1` at `t = π / (4ω)`), and `conserved_initial_state_rotation_vs_frame_change`
-     (separating a frame change `H₀ ↦ W† H₀ W` from rotating the initial state `ρ ↦ W ρ W†`).
+   - `conserved_iff_internal_frame_invariant` (finite-dimensional `*`-algebra frame-change
+     characterization without Wedderburn block decomposition) and
+     `clock_split_internally_resolved_and_frame_vs_state` (separating a frame change
+     `H₀ ↦ W† H₀ W` on a common start from rotating the initial state `ρ ↦ W ρ W†`).
 
-2. **Detuned Deep Probe, Spectral Certification, and Repeated Passive-Kick Control (D24):**
+2. **Detuned Deep Probe, Exact Single-Read Optimum, and Repeated Passive-Kick Accumulation:**
    - `ham0_spectral_certification`: completeness, orthogonality, Hermiticity, exact spectral
      decompositions of `ham0 2` and `ham0 1`, and the degeneracy-bridging matrix elements of
      `vDeep` inside `ham0ResProj 1`.
    - `detuned_single_read_formula_and_bound`: exact closed-form single-shot gap
      `(λ / r) sin(2 r t) + (δ λ / r²) (1 - cos(2 r t))` (`δ = ω - 1`, `r = √(δ² + λ²) > 0`)
      on `resonantState` vs. `wCons` for `zExtMat`, time-uniform detuning bound
-     `≤ |λ| / r + 2 |δ| |λ| / r²` (and `≤ 3 |λ| / |δ|` for `δ ≠ 0`), exact `2 λ / (1 + λ²)`
-     at `ω = 2, t = π / (2 r)`, and unit gap `1` at resonance `ω = 1, t = π / (4 λ)`.
+     `≤ |λ| / r + 2 |δ| |λ| / r²` (and `≤ 3 |λ| / |δ|` for `δ ≠ 0`).
+   - `detuned_single_read_omega2_half_period`: evaluates the `ω = 2` half-period sample
+     `t = π / (2 r)` to `2 λ / (1 + λ²)`.
+   - `detuned_single_read_optimum_and_threshold`: proves the exact maximum contrast over all
+     free dwell times `t : ℝ` on the fixed probe is `|b| + √(a² + b²)` (upper bound and exact
+     attainment), and proves unit contrast is achievable by a single free dwell iff `|δ| ≤ 2 |λ|`.
    - `detuned_passive_kick_coherent_accumulation`: at `ω = 2`, repeating the constant passive
-     query `(Z_E, π / (2 r), Z_E)` for `m ≥ 1` and `λ = tan(π / (4 m))` achieves exact unit
-     gap `1` at transcript index `m - 1`, with total dwell time `m · π / (2 r)` accounted for
-     under D23 (`1 ≤ 4 |λ| T ‖vDeep‖ ‖zExtMat‖` and `1 / 2 ≤ ‖U_prefix wCons U_prefix† - X‖`).
+     query `detunedKickProto 2 lam = (Z_E, π / (2 r), Z_E)` for `m ≥ 1` and `λ = tan(π / (4 m))`
+     achieves exact unit gap `1` at transcript index `m - 1`, with total dwell `m · π / (2 r)`
+     accounted for by `1 ≤ 4 |λ| T ‖vDeep‖ ‖zExtMat‖` and `1 / 2 ≤ ‖U_prefix wCons U_prefix† - X‖`.
+   - `detuned_single_read_omega2_controls`: witnesses that at `ω = 2, λ = 1` the half-dwell
+     `t = π / (4 √2)` gives `1 / √2 + 1 / 2 > 1` (strictly exceeding the `t = π / (2 √2)` sample
+     of `1`), and that at `ω = 2, λ = tan(π / 8) = √2 - 1` (`m = 2`) no single free dwell reaches
+     contrast `1` while the 2-kick passive protocol reaches exact `1` at transcript index `1`.
 -/
 
 @[expose] public section
@@ -50,7 +65,7 @@ namespace Synora.ReadMoveReciprocity
 open Matrix Merismos Anamnesis NormedSpace
 open scoped ComplexOrder Kronecker
 
-/-! ### Section 1: D23 — Fixed-Evolution and Adaptive First-Read Disturbance Law -/
+/-! ### Section 1: Fixed-Evolution, Query-Synchronized, and Adaptive Disturbance Laws -/
 
 section AdaptiveDisturbance
 
@@ -150,7 +165,7 @@ private theorem eq_zero_of_trace_density_mul_eq_zero {A : Matrix n n ℂ}
     have h2A : (2 : ℂ) * A i j = 0 := by linear_combination hsum0 + hdiff0
     exact (mul_eq_zero.mp h2A).resolve_left (by norm_num)
 
-/-- **Fixed-Evolution Split Gap Bound (D23):**
+/-- **Fixed-Evolution Split Gap Bound:**
 for any fixed unitary evolution `U`, interior unitary `W ∈ U(D)`, initial state `ρ`, exterior
 observable `O ∈ D'`, and ANY `X ∈ D`, the shadow gap between `W ρ W†` and `ρ` satisfies
 `g ≤ 2 ‖O‖_{op} ‖U W U† - X‖_{op}`. -/
@@ -208,7 +223,7 @@ theorem fixed_evolution_split_gap_le {D : Alg n}
     _ = 2 * l2OpNorm O * l2OpNorm ((U : Matrix n n ℂ) * (W : Matrix n n ℂ) * (U : Matrix n n ℂ)ᴴ - X) := by
         rw [hM_val]; ring
 
-/-- **Fixed-Evolution Blindness Equivalence (D23):**
+/-- **Fixed-Evolution Blindness Equivalence:**
 for any fixed unitary evolution `U` and unitary `W`, the exterior `D'` sees identical
 expectations for `W ρ W†` and `ρ` across all initial states `ρ` and all `O ∈ D'`
 **if and only if** `U W U† ∈ D`. -/
@@ -306,12 +321,23 @@ private theorem run_state_eq_prefixUnitaryAux {D : Alg n} {M : Type}
     rw [hst, conjTranspose_mul]
     simp only [Matrix.mul_assoc]
 
-private theorem prefix_disturbance_law_of_mem_sync {D : Alg n} {M : Type}
+/-- **Query-Synchronized Prefix Disturbance Law & Weak-Coupling Budget:**
+for any protocol `P : Protocol (quantumMatrixFace D) M`, interior unitary `W ∈ U(D)`, and initial
+state `ρ`, suppose the realized queries of `P` on `conjDensity W ρ` and `ρ` agree through tick
+`k` (regardless of whether `P`'s internal memory states agree). Then:
+1. Both runs share the same ordered evolution `U := prefixUnitary P H ρ k` and total dwell time
+   `T := prefixDwell P H ρ k`.
+2. Letting `O := (P.query (run P (quantumMatrixFaceSystem D H ρ) k).1).2.2.1` be the terminal
+   exterior observable and `g := ‖shadow_split k - shadow_base k‖`, EVERY `X ∈ D` obeys
+   `g ≤ 2 * l2OpNorm O * l2OpNorm (U * W * Uᴴ - X)`.
+3. Moreover, if `H = H₀ + λ V` with `H₀, V` Hermitian and `H₀ ∈ D + D'`, then
+   `g ≤ 4 * |λ| * T * l2OpNorm V * l2OpNorm O`. -/
+theorem query_sync_prefix_disturbance_law {D : Alg n} {M : Type}
     (P : Protocol (quantumMatrixFace D) M) {H : Matrix n n ℂ} (hH : H.IsHermitian)
     (W : Matrix.unitaryGroup n ℂ) (hW : (W : Matrix n n ℂ) ∈ D) (ρ : Density n) (k : ℕ)
-    (hmem_sync : ∀ j ≤ k,
-      (run P (quantumMatrixFaceSystem D H (conjDensity W ρ)) j).1 =
-        (run P (quantumMatrixFaceSystem D H ρ) j).1) :
+    (hquery_sync : ∀ j ≤ k,
+      P.query (run P (quantumMatrixFaceSystem D H (conjDensity W ρ)) j).1 =
+        P.query (run P (quantumMatrixFaceSystem D H ρ) j).1) :
     let U := prefixUnitary P H ρ k
     let T := prefixDwell P H ρ k
     let O := (P.query (run P (quantumMatrixFaceSystem D H ρ) k).1).2.2.1
@@ -331,7 +357,7 @@ private theorem prefix_disturbance_law_of_mem_sync {D : Alg n} {M : Type}
     | zero => rfl
     | succ j ih =>
       dsimp only [prefixUnitaryAux]
-      rw [hmem_sync j (Nat.le_of_succ_le_succ hj), ih (Nat.le_of_succ_le hj)]
+      rw [hquery_sync j (Nat.le_of_succ_le_succ hj), ih (Nat.le_of_succ_le hj)]
   have hdwell_eq : ∀ j ≤ k + 1,
       prefixDwellAux P H (conjDensity W ρ) j = prefixDwellAux P H ρ j := by
     intro j hj
@@ -339,17 +365,16 @@ private theorem prefix_disturbance_law_of_mem_sync {D : Alg n} {M : Type}
     | zero => rfl
     | succ j ih =>
       dsimp only [prefixDwellAux]
-      rw [hmem_sync j (Nat.le_of_succ_le_succ hj), ih (Nat.le_of_succ_le hj)]
+      rw [hquery_sync j (Nat.le_of_succ_le_succ hj), ih (Nat.le_of_succ_le hj)]
   obtain ⟨U_grp, hU_grp⟩ := prefixUnitaryAux_unitary P hH ρ (k + 1)
   have hshadow_eq : ∀ (σ : Density n),
       prefixUnitaryAux P H σ (k + 1) = prefixUnitaryAux P H ρ (k + 1) →
-      (run P (quantumMatrixFaceSystem D H σ) k).1 = (run P (quantumMatrixFaceSystem D H ρ) k).1 →
+      P.query (run P (quantumMatrixFaceSystem D H σ) k).1 =
+        P.query (run P (quantumMatrixFaceSystem D H ρ) k).1 →
       shadow P (quantumMatrixFaceSystem D H σ) k =
         ((conjDensity U_grp σ).val *
           (P.query (run P (quantumMatrixFaceSystem D H ρ) k).1).2.2.1).trace := by
-    intro σ hUσ hmσ
-    have hq_eq : P.query (run P (quantumMatrixFaceSystem D H σ) k).1 =
-        P.query (run P (quantumMatrixFaceSystem D H ρ) k).1 := congrArg P.query hmσ
+    intro σ hUσ hq_eq
     let st : Matrix n n ℂ := (run P (quantumMatrixFaceSystem D H σ) k).2
     have hsh : shadow P (quantumMatrixFaceSystem D H σ) k =
         (stepUnitary H (P.query (run P (quantumMatrixFaceSystem D H ρ) k).1) * st *
@@ -376,7 +401,7 @@ private theorem prefix_disturbance_law_of_mem_sync {D : Alg n} {M : Type}
       simp only [Matrix.mul_assoc]
     rw [hmat]
     rfl
-  have hsh_split := hshadow_eq (conjDensity W ρ) (haux_eq (k + 1) le_rfl) (hmem_sync k le_rfl)
+  have hsh_split := hshadow_eq (conjDensity W ρ) (haux_eq (k + 1) le_rfl) (hquery_sync k le_rfl)
   have hsh_base := hshadow_eq ρ rfl rfl
   let O := (P.query (run P (quantumMatrixFaceSystem D H ρ) k).1).2.2.1
   have hO_mem : O ∈ commutant D := (P.query (run P (quantumMatrixFaceSystem D H ρ) k).1).2.2.2
@@ -550,7 +575,7 @@ private theorem prefix_disturbance_law_of_mem_sync {D : Alg n} {M : Type}
         mul_le_mul_of_nonneg_left hX0_dist (mul_nonneg (by norm_num) hOnonneg)
     _ = 4 * |lam| * prefixDwell P H ρ k * l2OpNorm V * l2OpNorm O := by ring
 
-/-- **Adaptive First-Read Disturbance Law & Weak-Coupling Budget (D23):**
+/-- **Adaptive First-Read Disturbance Law & Weak-Coupling Budget:**
 for any adaptive protocol `P : Protocol (quantumMatrixFace D) M`, interior unitary `W ∈ U(D)`,
 and initial state `ρ`, suppose tick `k` has matching prior shadows (`∀ j < k, shadow_split j =
 shadow_base j`). Then:
@@ -594,12 +619,39 @@ theorem adaptive_first_read_disturbance_law {D : Alg n} {M : Type}
       dsimp only [run]
       rw [ih']
       exact congrArg (P.update _) (by simpa [shadow, transcript, ih'] using hsh)
-  exact ⟨hmem_sync, prefix_disturbance_law_of_mem_sync P hH W hW ρ k hmem_sync⟩
+  exact ⟨hmem_sync,
+    query_sync_prefix_disturbance_law P hH W hW ρ k
+      (fun j hj => congrArg P.query (hmem_sync j hj))⟩
 
-/-- **Open-Loop / Passive Prefix Disturbance Law (D23/D24):**
-for any open-loop (in particular, passive) protocol `P`, both runs automatically share the same
-memory trajectory and query sequence at every tick `k` with no prior-shadow equality needed, so
-both the departure bound `g ≤ 2 ‖O_k‖ ‖U W U† - X‖` and the weak-coupling budget
+/-- **Passive Prefix Disturbance Law:**
+for any passive protocol `P` (`PassiveProtocols (quantumMatrixFace D) M P`, meaning `P.query` is
+constant across memory states), both runs automatically share the same realized query sequence,
+ordered evolution `prefixUnitary`, and total dwell `prefixDwell` at every tick `k` (even when `P`
+records differing shadows in memory and fails `OpenLoop`), so both the departure bound
+`g ≤ 2 ‖O_k‖ ‖U W U† - X‖` and the weak-coupling budget `g ≤ 4 |λ| T ‖V‖ ‖O_k‖` hold at every
+tick `k`. -/
+theorem passive_prefix_disturbance_law {D : Alg n} {M : Type}
+    (P : Protocol (quantumMatrixFace D) M) (hP : PassiveProtocols (quantumMatrixFace D) M P)
+    {H : Matrix n n ℂ} (hH : H.IsHermitian)
+    (W : Matrix.unitaryGroup n ℂ) (hW : (W : Matrix n n ℂ) ∈ D) (ρ : Density n) (k : ℕ) :
+    let U := prefixUnitary P H ρ k
+    let T := prefixDwell P H ρ k
+    let O := (P.query (run P (quantumMatrixFaceSystem D H ρ) k).1).2.2.1
+    let g := ‖shadow P (quantumMatrixFaceSystem D H (conjDensity W ρ)) k -
+        shadow P (quantumMatrixFaceSystem D H ρ) k‖
+    prefixUnitary P H (conjDensity W ρ) k = U ∧
+    prefixDwell P H (conjDensity W ρ) k = T ∧
+    (∀ X ∈ D, g ≤ 2 * l2OpNorm O * l2OpNorm (U * (W : Matrix n n ℂ) * Uᴴ - X)) ∧
+    (∀ (H₀ V : Matrix n n ℂ), H₀.IsHermitian → V.IsHermitian →
+      (∃ A ∈ D, ∃ B ∈ commutant D, H₀ = A + B) →
+      ∀ lam : ℝ, H = H₀ + (lam : ℂ) • V →
+        g ≤ 4 * |lam| * T * l2OpNorm V * l2OpNorm O) :=
+  query_sync_prefix_disturbance_law P hH W hW ρ k (fun _ _ => hP _ _)
+
+/-- **Open-Loop Prefix Disturbance Law:**
+for any open-loop protocol `P` (`P.update m a = P.update m b`), both runs automatically share the
+same memory trajectory and query sequence at every tick `k` with no prior-shadow equality needed,
+so both the departure bound `g ≤ 2 ‖O_k‖ ‖U W U† - X‖` and the weak-coupling budget
 `g ≤ 4 |λ| T ‖V‖ ‖O_k‖` hold at every tick `k`. -/
 theorem openLoop_prefix_disturbance_law {D : Alg n} {M : Type}
     (P : Protocol (quantumMatrixFace D) M) (hP : Synora.Feedback.OpenLoop (quantumMatrixFace D) M P)
@@ -627,7 +679,8 @@ theorem openLoop_prefix_disturbance_law {D : Alg n} {M : Type}
       dsimp only [run]
       rw [ih (Nat.le_of_succ_le hj)]
       exact hP _ _ _
-  exact prefix_disturbance_law_of_mem_sync P hH W hW ρ k hmem_sync
+  exact query_sync_prefix_disturbance_law P hH W hW ρ k
+    (fun j hj => congrArg P.query (hmem_sync j hj))
 
 /-- **Internal Frame-Change Characterization (diakrisis Theorem 10(b), (c), (e)):**
 under the split hypothesis `H₀ ∈ D + D'`, an interior unitary `W ∈ U(D)` belongs to the
@@ -819,10 +872,10 @@ theorem l2OpNorm_vDeep : l2OpNorm vDeep = 1 := by
 theorem l2OpNorm_zExtMat : l2OpNorm zExtMat = 1 :=
   l2OpNorm_unitary_eq_one zExtUnitary
 
-/-- **Normalized Boundary Clock Witness & Departure Lower Bound (D23):**
+/-- **Normalized Boundary Clock Witness & Departure Lower Bound:**
 for every `ω, lam : ℝ` with `lam ≠ 0`, the 1-step passive boundary read (`t = π / (4 * lam)`,
 unit-norm `vBdry`, unit-norm `O_t ∈ intAlg'`) achieves exact unit gap `1` on `wClk`, pays
-`prefixDwell = π / (4 * |lam|)` inside the D23 weak-coupling budget `1 ≤ 4 |λ| T ‖V‖ ‖O‖`,
+`prefixDwell = π / (4 * |lam|)` inside the weak-coupling budget `1 ≤ 4 |λ| T ‖V‖ ‖O‖`,
 and forces nonzero departure `∀ X ∈ intAlg, 1 / 2 ≤ ‖U wClk U† - X‖_{op}`. -/
 theorem boundary_clock_normalized_witness (ω lam : ℝ) (hlam : lam ≠ 0) :
     ∃ (q : (quantumMatrixFace intAlg).Q),
@@ -1108,7 +1161,7 @@ theorem boundary_clock_normalized_witness (ω lam : ℝ) (hlam : lam ≠ 0) :
     rw [hgap, hO_t_norm, mul_one] at hb
     linarith
 
-/-- **Internal Clock-Split Witness & Initial-State Rotation Contrast (D23):**
+/-- **Internal Clock-Split Witness & Initial-State Rotation Contrast:**
 1. For every `ω ≠ 0`, `wClk ∈ U(intAlg) \ U(Q_R)` changes the internal dynamics `ham0 ω ↦
    wClk† (ham0 ω) wClk` so that at `t = π / (4ω)` on the **common** start `basisPlusState 0`,
    the internal observable `xClk ∈ intAlg` returns `0` under `ham0 ω` and `-1` under
@@ -1476,7 +1529,7 @@ theorem clock_split_internally_resolved_and_frame_vs_state {ω : ℝ} (hω : ω 
 
 end AdaptiveDisturbance
 
-/-! ### Section 2: D24 — Spectral Certification, Exact Detuned Formula, and Repeated Passive Kicks -/
+/-! ### Section 2: Spectral Certification, Exact Detuned Formula, and Repeated Passive Kicks -/
 
 section DetunedAccumulation
 
@@ -1516,7 +1569,7 @@ private theorem ham0_eq_diagonal (ω : ℝ) :
       fin_cases a' <;> fin_cases b' <;> fin_cases c' <;>
       simp_all [ham0, kron3, pZ, kroneckerMap_apply]
 
-/-- **Spectral Certification of `ham0 2` and `ham0 1` & Degeneracy-Bridging Elements (D24):**
+/-- **Spectral Certification of `ham0 2` and `ham0 1` & Degeneracy-Bridging Elements:**
 certifies completeness, Hermiticity, mutual orthogonality, and exact spectral decompositions for
 both `ham0OffResProj` (`ham0 2`) and `ham0ResProj` (`ham0 1`), together with the exact matrix
 elements of `vDeep` bridging the degenerate `q.1 = 0` and `q.1 = 1` sectors inside `ham0ResProj 1`. -/
@@ -1763,7 +1816,7 @@ private theorem conjDensity_ofVector_eq {n : Type} [Fintype n] [DecidableEq n]
   refine Finset.sum_congr rfl fun k _ => ?_
   refine Finset.sum_congr rfl fun l _ => by ring
 
-/-- **Exact Single-Read Detuned Gap Formula & Uniform Detuning Bound (D24):**
+/-- **Exact Single-Read Detuned Gap Formula & Uniform Detuning Bound:**
 for every `ω, lam, t : ℝ` with `δ := ω - 1` and `r := √(δ² + λ²) > 0`:
 1. The exact single-shot `zExtMat` expectations on `resonantState` and `conjDensity wCons
    resonantState` under `hamDeep ω lam` at dwell time `t` are
@@ -1925,10 +1978,12 @@ theorem detuned_single_read_formula_and_bound (ω lam t : ℝ)
   have hsum : |lam| / |δ| + 2 * |lam| / |δ| = 3 * |lam| / |δ| := by ring
   linarith
 
-/-- **Off-Resonant Single-Read Exact Peak at `ω = 2` (D24):**
-at `ω = 2` (`δ = 1`, `r = √(1 + λ²)`) and `t = π / (2 r)`, the exact single-shot `zExtMat` gap
-is `2 λ / (1 + λ²)`. -/
-theorem detuned_single_read_omega2_peak (lam : ℝ) :
+/-- **Off-Resonant Single-Read Half-Period Sample at `ω = 2`:**
+at `ω = 2` (`δ = 1`, `r = √(1 + λ²)`) and the half-period dwell `t = π / (2 r)`, the exact
+single-shot `zExtMat` gap is `2 λ / (1 + λ²)`. (As shown in `detuned_single_read_optimum_and_threshold`
+and `detuned_single_read_omega2_controls`, this is a specific dwell sample, not the global maximum
+over `t`.) -/
+theorem detuned_single_read_omega2_half_period (lam : ℝ) :
     let r : ℝ := Real.sqrt (1 + lam ^ 2)
     let U := unitaryFlow (hamDeep 2 lam) (hamDeep_isHermitian 2 lam) (Real.pi / (2 * r))
     ((conjDensity U (conjDensity wCons resonantState)).val * zExtMat).trace -
@@ -1951,7 +2006,168 @@ theorem detuned_single_read_omega2_peak (lam : ℝ) :
   rw [hr_def, hsub, h2rt, Real.sin_pi, Real.cos_pi, hr2]
   ring
 
-/-- **Normalized Resonant Flux Witness & Departure Lower Bound (D23/D24):**
+/-- **Exact Single-Read Optimum & Unit-Contrast Threshold:**
+for the fixed single-read probe (`resonantState` vs. `conjDensity wCons resonantState`, identity
+kick, free dwell `t : ℝ`, readout `zExtMat`) under `hamDeep ω lam` with
+`r = √((ω - 1)² + λ²) > 0`, `a = λ / r`, `b = (ω - 1) λ / r²`, and `R = √(a² + b²)`:
+1. The exact maximum contrast over all dwell times `t : ℝ` is `|b| + R` (both universal upper
+   bound and exact attainment `∃ t`).
+2. Unit contrast (`≥ 1`) is achievable by a single free dwell on this probe **if and only if**
+   `|ω - 1| ≤ 2 |λ|`. -/
+theorem detuned_single_read_optimum_and_threshold (ω lam : ℝ)
+    (hr_pos : 0 < Real.sqrt ((ω - 1) ^ 2 + lam ^ 2)) :
+    let δ : ℝ := ω - 1
+    let r : ℝ := Real.sqrt (δ ^ 2 + lam ^ 2)
+    let a : ℝ := lam / r
+    let b : ℝ := δ * lam / r ^ 2
+    let R : ℝ := Real.sqrt (a ^ 2 + b ^ 2)
+    let gap : ℝ → ℝ := fun t =>
+      ‖((conjDensity (unitaryFlow (hamDeep ω lam) (hamDeep_isHermitian ω lam) t)
+          (conjDensity wCons resonantState)).val * zExtMat).trace -
+        ((conjDensity (unitaryFlow (hamDeep ω lam) (hamDeep_isHermitian ω lam) t)
+          resonantState).val * zExtMat).trace‖
+    (∀ t : ℝ, gap t ≤ |b| + R) ∧
+    (∃ t : ℝ, gap t = |b| + R) ∧
+    (1 ≤ |b| + R ↔ |δ| ≤ 2 * |lam|) ∧
+    ((∃ t : ℝ, 1 ≤ gap t) ↔ |δ| ≤ 2 * |lam|) := by
+  intro δ r a b R gap
+  have hr_ne : r ≠ 0 := ne_of_gt hr_pos
+  have hr2 : r ^ 2 = δ ^ 2 + lam ^ 2 := Real.sq_sqrt (by positivity)
+  have hR_nonneg : 0 ≤ R := Real.sqrt_nonneg _
+  have hR2 : R ^ 2 = a ^ 2 + b ^ 2 := Real.sq_sqrt (by positivity)
+  have hgap_eq : ∀ t : ℝ,
+      gap t = |b + (a * Real.sin (2 * r * t) - b * Real.cos (2 * r * t))| := by
+    intro t
+    have hdiff := (detuned_single_read_formula_and_bound ω lam t hr_pos).2.2.1
+    dsimp only [gap]
+    rw [hdiff, Complex.norm_real, Real.norm_eq_abs]
+    congr 1
+    dsimp only [a, b, r, δ]
+    ring
+  have hupper : ∀ t : ℝ, gap t ≤ |b| + R := by
+    intro t
+    rw [hgap_eq t]
+    have hcs : |a * Real.sin (2 * r * t) - b * Real.cos (2 * r * t)| ≤ R := by
+      have hsq_id :
+          (a * Real.sin (2 * r * t) - b * Real.cos (2 * r * t)) ^ 2 +
+            (a * Real.cos (2 * r * t) + b * Real.sin (2 * r * t)) ^ 2 = R ^ 2 := by
+        have hsc := Real.sin_sq_add_cos_sq (2 * r * t)
+        rw [hR2]
+        nlinarith [sq_nonneg a, sq_nonneg b]
+      have hle_sq : (a * Real.sin (2 * r * t) - b * Real.cos (2 * r * t)) ^ 2 ≤ R ^ 2 := by
+        nlinarith [sq_nonneg (a * Real.cos (2 * r * t) + b * Real.sin (2 * r * t))]
+      rw [← Real.sqrt_sq_eq_abs, ← Real.sqrt_sq hR_nonneg]
+      exact Real.sqrt_le_sqrt hle_sq
+    exact (abs_add_le _ _).trans (add_le_add le_rfl hcs)
+  have hattain : ∃ t : ℝ, gap t = |b| + R := by
+    by_cases hR0 : R = 0
+    · have hab0 : a ^ 2 + b ^ 2 = 0 := by rw [← hR2, hR0, zero_pow (by norm_num)]
+      have ha0 : a = 0 := by nlinarith [sq_nonneg a, sq_nonneg b]
+      have hb0 : b = 0 := by nlinarith [sq_nonneg a, sq_nonneg b]
+      refine ⟨0, ?_⟩
+      rw [hgap_eq 0, ha0, hb0, hR0]
+      simp
+    · have hR_pos : 0 < R := lt_of_le_of_ne hR_nonneg (Ne.symm hR0)
+      let s : ℝ := if 0 ≤ b then 1 else -1
+      have hs_sq : s ^ 2 = 1 := by
+        dsimp only [s]; split_ifs <;> norm_num
+      have hs_abs : |s| = 1 := by
+        dsimp only [s]; split_ifs <;> norm_num
+      have hs_b : s * b = |b| := by
+        dsimp only [s]
+        split_ifs with hb
+        · rw [one_mul, abs_of_nonneg hb]
+        · rw [neg_one_mul, abs_of_neg (lt_of_not_ge hb)]
+      let z : ℂ := ⟨-(s * b) / R, s * a / R⟩
+      have hz_nsq : Complex.normSq z = 1 := by
+        simp only [Complex.normSq_apply, z]
+        have hnum : (-(s * b) / R) * (-(s * b) / R) + (s * a / R) * (s * a / R) =
+            s ^ 2 * (a ^ 2 + b ^ 2) / R ^ 2 := by ring
+        rw [hnum, hs_sq, one_mul, ← hR2]
+        field_simp [ne_of_gt hR_pos]
+      have hz_norm : ‖z‖ = 1 := by
+        rw [Complex.norm_def, hz_nsq, Real.sqrt_one]
+      have hz_ne : z ≠ 0 := by
+        intro h0; rw [h0, norm_zero] at hz_norm; norm_num at hz_norm
+      refine ⟨z.arg / (2 * r), ?_⟩
+      rw [hgap_eq]
+      have harg : 2 * r * (z.arg / (2 * r)) = z.arg := by field_simp [hr_ne]
+      rw [harg, Complex.cos_arg hz_ne, Complex.sin_arg, hz_norm, div_one, div_one]
+      change |b + (a * (s * a / R) - b * (-(s * b) / R))| = |b| + R
+      have hcomb : b + (a * (s * a / R) - b * (-(s * b) / R)) = s * (|b| + R) := by
+        have h1 : a * (s * a / R) - b * (-(s * b) / R) = s * (a ^ 2 + b ^ 2) / R := by ring
+        have h2 : s * (a ^ 2 + b ^ 2) / R = s * R := by
+          rw [← hR2]; field_simp [ne_of_gt hR_pos]
+        have h3 : b = s * |b| := by
+          calc b = s ^ 2 * b := by rw [hs_sq, one_mul]
+            _ = s * (s * b) := by ring
+            _ = s * |b| := by rw [hs_b]
+        rw [h1, h2]
+        calc b + s * R = s * |b| + s * R := by rw [← h3]
+          _ = s * (|b| + R) := by ring
+      rw [hcomb, abs_mul, hs_abs, one_mul, abs_of_nonneg (add_nonneg (abs_nonneg b) hR_nonneg)]
+  have hiff_max : 1 ≤ |b| + R ↔ |δ| ≤ 2 * |lam| := by
+    have hb_le_half : |b| ≤ 1 / 2 := by
+      have hb_eq : |b| = |δ| * |lam| / r ^ 2 := by
+        dsimp only [b]
+        rw [abs_div, abs_mul, abs_pow, abs_of_pos hr_pos]
+      rw [hb_eq]
+      have h2 : 2 * (|δ| * |lam|) ≤ r ^ 2 := by
+        rw [hr2]
+        nlinarith [sq_nonneg (|δ| - |lam|), sq_abs δ, sq_abs lam]
+      rw [div_le_iff₀ (sq_pos_of_pos hr_pos)]
+      linarith
+    have h1mb : 0 ≤ 1 - |b| := by linarith
+    have hstep1 : 1 ≤ |b| + R ↔ 1 - |b| ≤ R := by constructor <;> intro h <;> linarith
+    have hstep2 : 1 - |b| ≤ R ↔ (1 - |b|) ^ 2 ≤ R ^ 2 := by
+      constructor
+      · intro h; nlinarith
+      · intro h
+        rw [← Real.sqrt_sq h1mb, ← Real.sqrt_sq hR_nonneg]
+        exact Real.sqrt_le_sqrt h
+    have hstep3 : (1 - |b|) ^ 2 ≤ R ^ 2 ↔ 1 - 2 * |b| ≤ a ^ 2 := by
+      rw [hR2]
+      have hbsq : |b| ^ 2 = b ^ 2 := sq_abs b
+      constructor <;> intro h <;> nlinarith [hbsq]
+    have hstep4 : 1 - 2 * |b| ≤ a ^ 2 ↔ |δ| ^ 2 ≤ 2 * |δ| * |lam| := by
+      have hb_eq : |b| = |δ| * |lam| / r ^ 2 := by
+        dsimp only [b]; rw [abs_div, abs_mul, abs_pow, abs_of_pos hr_pos]
+      have ha_sq : a ^ 2 = lam ^ 2 / r ^ 2 := by dsimp only [a]; rw [div_pow]
+      have hr2_pos : 0 < r ^ 2 := sq_pos_of_pos hr_pos
+      have hr2_ne : r ^ 2 ≠ 0 := ne_of_gt hr2_pos
+      rw [hb_eq, ha_sq]
+      constructor
+      · intro h
+        have hmul := mul_le_mul_of_nonneg_right h (le_of_lt hr2_pos)
+        have hL : (1 - 2 * (|δ| * |lam| / r ^ 2)) * r ^ 2 = r ^ 2 - 2 * |δ| * |lam| := by
+          field_simp [hr2_ne]
+        have hR' : lam ^ 2 / r ^ 2 * r ^ 2 = lam ^ 2 := by field_simp [hr2_ne]
+        rw [hL, hR', hr2] at hmul
+        nlinarith [sq_abs δ]
+      · intro h
+        have hnum : (r ^ 2 - 2 * |δ| * |lam|) / r ^ 2 ≤ lam ^ 2 / r ^ 2 := by
+          apply div_le_div_of_nonneg_right _ (le_of_lt hr2_pos)
+          rw [hr2]
+          nlinarith [sq_abs δ]
+        have hL : 1 - 2 * (|δ| * |lam| / r ^ 2) = (r ^ 2 - 2 * |δ| * |lam|) / r ^ 2 := by
+          field_simp [hr2_ne]
+        rwa [hL]
+    have hstep5 : |δ| ^ 2 ≤ 2 * |δ| * |lam| ↔ |δ| ≤ 2 * |lam| := by
+      by_cases hδ0 : |δ| = 0
+      · rw [hδ0]; simp [abs_nonneg lam]
+      · have hδ_pos : 0 < |δ| := lt_of_le_of_ne (abs_nonneg δ) (Ne.symm hδ0)
+        constructor
+        · intro h; nlinarith
+        · intro h; nlinarith
+    exact hstep1.trans (hstep2.trans (hstep3.trans (hstep4.trans hstep5)))
+  have hiff_ex : (∃ t : ℝ, 1 ≤ gap t) ↔ |δ| ≤ 2 * |lam| := by
+    rw [← hiff_max]
+    constructor
+    · rintro ⟨t, ht⟩; exact ht.trans (hupper t)
+    · intro h; obtain ⟨t, ht⟩ := hattain; exact ⟨t, ht ▸ h⟩
+  exact ⟨hupper, hattain, hiff_max, hiff_ex⟩
+
+/-- **Normalized Resonant Flux Witness & Departure Lower Bound:**
 for every `lam ≠ 0`, the 1-step passive resonant deep probe (`ω = 1`, `t = π / (4 * lam)`,
 unit-norm `vDeep`, unit-norm `zExtMat ∈ intAlg'`) achieves exact unit gap `1` on `wCons`,
 pays `prefixDwell = π / (4 * |lam|)`, and forces `∀ X ∈ intAlg, 1 / 2 ≤ ‖U wCons U† - X‖_{op}`. -/
@@ -2014,12 +2230,12 @@ theorem resonant_flux_normalized_witness (lam : ℝ) (hlam : lam ≠ 0) :
     rw [hgap, l2OpNorm_zExtMat, mul_one] at hb
     linarith
 
-/-- **Repeated Passive-Kick Coherent Accumulation at `ω = 2` (D24):**
+/-- **Repeated Passive-Kick Coherent Accumulation at `ω = 2`:**
 even when off-resonance (`ω = 2`, vanishing secular coupling `secularPart ham0OffResProj vDeep = 0`),
 for every `m ≥ 1` and `lam = tan(π / (4 m))` (`0 < lam`), repeating the **constant passive**
 query `detunedKickProto 2 lam = (Z_E, π / (2 √(1 + λ²)), Z_E)` achieves exact unit contrast
 `‖0 - 1‖ = 1` at transcript index `m - 1`, with total dwell time `T = m · π / (2 √(1 + λ²))`
-accounted for by D23's weak-coupling budget `1 ≤ 4 |λ| T ‖vDeep‖ ‖zExtMat‖` and forcing
+accounted for by the weak-coupling budget `1 ≤ 4 |λ| T ‖vDeep‖ ‖zExtMat‖` and forcing
 `∀ X ∈ intAlg, 1 / 2 ≤ ‖U_prefix wCons U_prefix† - X‖_{op}`. -/
 theorem detuned_passive_kick_coherent_accumulation (m : ℕ) (hm : 0 < m) :
     let α : ℝ := Real.pi / (4 * (m : ℝ))
@@ -2259,9 +2475,8 @@ theorem detuned_passive_kick_coherent_accumulation (m : ℕ) (hm : 0 < m) :
         (conjDensity wCons resonantState)) (m - 1) -
       shadow P (quantumMatrixFaceSystem intAlg (hamDeep 2 lam) resonantState) (m - 1)‖ = 1 := by
     rw [hsh_split, hsh_base]; simp
-  -- Invoke D23's open-loop prefix disturbance law (no prior-shadow synchronization needed!)
-  have hP_open : Synora.Feedback.OpenLoop (quantumMatrixFace intAlg) Unit P := fun _ _ _ => rfl
-  have hlaw := openLoop_prefix_disturbance_law P hP_open (hamDeep_isHermitian 2 lam) wCons
+  -- Invoke the passive prefix disturbance law (no prior-shadow or memory synchronization needed!)
+  have hlaw := passive_prefix_disturbance_law P (fun _ _ => rfl) (hamDeep_isHermitian 2 lam) wCons
     (wCons_mem_conservedAlg 2).1 resonantState (m - 1)
   have hbudget : 1 ≤ 4 * |lam| * T * l2OpNorm vDeep * l2OpNorm zExtMat := by
     have hb := hlaw.2.2.2 (ham0 2) vDeep (ham0_isHermitian 2) vDeep_isHermitian
@@ -2279,6 +2494,161 @@ theorem detuned_passive_kick_coherent_accumulation (m : ℕ) (hm : 0 < m) :
     rw [hgap, hO, l2OpNorm_zExtMat, mul_one] at hb
     linarith
   exact ⟨hlam_pos, fun _ _ => rfl, hT_eq, hsh_base, hsh_split, hgap, hbudget, hdep⟩
+
+/-- **Passive Recording Control (Memory Divergence Without Physical-Prefix Divergence):**
+at `ω = 2, λ = 1`, `recordingKickProto 2 1` is a genuine `PassiveProtocols` protocol (constant
+query `detunedKickQuery 2 1`) that fails `OpenLoop` (`update` records each returned shadow in `ℂ`),
+diverges in memory (`0 ≠ 1`) immediately after step `0`, yet preserves identical `prefixUnitary`
+and `prefixDwell` across both runs for every tick `k`. -/
+theorem passive_recording_kick_memory_diverges :
+    let P := recordingKickProto 2 1
+    let sysBase := quantumMatrixFaceSystem intAlg (hamDeep 2 1) resonantState
+    let sysSplit := quantumMatrixFaceSystem intAlg (hamDeep 2 1) (conjDensity wCons resonantState)
+    PassiveProtocols (quantumMatrixFace intAlg) ℂ P ∧
+    ¬ Synora.Feedback.OpenLoop (quantumMatrixFace intAlg) ℂ P ∧
+    (run P sysBase 1).1 = 1 ∧
+    (run P sysSplit 1).1 = 0 ∧
+    (run P sysSplit 1).1 ≠ (run P sysBase 1).1 ∧
+    (∀ k : ℕ,
+      prefixUnitary P (hamDeep 2 1) (conjDensity wCons resonantState) k =
+        prefixUnitary P (hamDeep 2 1) resonantState k ∧
+      prefixDwell P (hamDeep 2 1) (conjDensity wCons resonantState) k =
+        prefixDwell P (hamDeep 2 1) resonantState k) := by
+  intro P sysBase sysSplit
+  have hpass : PassiveProtocols (quantumMatrixFace intAlg) ℂ P := fun _ _ => rfl
+  have hnot_open : ¬ Synora.Feedback.OpenLoop (quantumMatrixFace intAlg) ℂ P := by
+    intro hopen
+    have h01 : P.update 0 0 = P.update 0 1 := hopen 0 0 1
+    change (0 : ℂ) = 1 at h01
+    norm_num at h01
+  have hacc := detuned_passive_kick_coherent_accumulation 1 (by omega)
+  have htan : Real.tan (Real.pi / (4 * ((1 : ℕ) : ℝ))) = 1 := by
+    simp [Real.tan_pi_div_four]
+  have hsh0_base : shadow (detunedKickProto 2 1) sysBase 0 = 1 := by
+    have h := hacc.2.2.2.1
+    simpa only [htan, Nat.sub_self] using h
+  have hsh0_split : shadow (detunedKickProto 2 1) sysSplit 0 = 0 := by
+    have h := hacc.2.2.2.2.1
+    simpa only [htan, Nat.sub_self] using h
+  have hmem_base : (run P sysBase 1).1 = 1 := by
+    change shadow (detunedKickProto 2 1) sysBase 0 = 1
+    exact hsh0_base
+  have hmem_split : (run P sysSplit 1).1 = 0 := by
+    change shadow (detunedKickProto 2 1) sysSplit 0 = 0
+    exact hsh0_split
+  have hmem_ne : (run P sysSplit 1).1 ≠ (run P sysBase 1).1 := by
+    rw [hmem_split, hmem_base]; norm_num
+  have hpref : ∀ k : ℕ,
+      prefixUnitary P (hamDeep 2 1) (conjDensity wCons resonantState) k =
+        prefixUnitary P (hamDeep 2 1) resonantState k ∧
+      prefixDwell P (hamDeep 2 1) (conjDensity wCons resonantState) k =
+        prefixDwell P (hamDeep 2 1) resonantState k := by
+    intro k
+    have hlaw := passive_prefix_disturbance_law P hpass (hamDeep_isHermitian 2 1) wCons
+      (wCons_mem_conservedAlg 2).1 resonantState k
+    exact ⟨hlaw.1, hlaw.2.1⟩
+  exact ⟨hpass, hnot_open, hmem_base, hmem_split, hmem_ne, hpref⟩
+
+/-- **Concrete `ω = 2` Single-Read vs. Two-Kick Separation Controls:**
+1. At `ω = 2, λ = 1`, the half-dwell `t = π / (4 √2)` gives exact single-read gap
+   `1 / √2 + 1 / 2 > 1`, strictly exceeding the `t = π / (2 √2)` sample of `1`.
+2. At `ω = 2, λ = tan(π / 8) = √2 - 1` (`m = 2`), `2 |λ| < |2 - 1|`, so **no** single free
+   dwell `t : ℝ` on the fixed probe reaches contrast `1` (`∀ t, gap t < 1`), whereas the
+   2-kick passive protocol `detunedKickProto 2 (tan(π / 8))` reaches exact contrast `1` at
+   transcript index `1` with total dwell `2 · (π / (2 √(1 + λ²)))`. -/
+theorem detuned_single_read_omega2_controls :
+    -- 1. Half-dwell beats the `t = π / (2 √2)` sample of `1` at `ω = 2, λ = 1`
+    (let tHalf : ℝ := Real.pi / (4 * Real.sqrt 2)
+     let U := unitaryFlow (hamDeep 2 1) (hamDeep_isHermitian 2 1) tHalf
+     ((conjDensity U (conjDensity wCons resonantState)).val * zExtMat).trace -
+       ((conjDensity U resonantState).val * zExtMat).trace =
+       (((1 / Real.sqrt 2 + 1 / 2 : ℝ)) : ℂ) ∧
+     (1 : ℝ) < 1 / Real.sqrt 2 + 1 / 2) ∧
+    -- 2. At `ω = 2, λ = tan(π / 8) = √2 - 1`, no single free dwell reaches `1`,
+    --    while the 2-kick passive protocol reaches exact `1` at index `1`
+    (let lam : ℝ := Real.tan (Real.pi / 8)
+     lam = Real.sqrt 2 - 1 ∧
+     2 * |lam| < |(2 : ℝ) - 1| ∧
+     (∀ t : ℝ,
+       ‖((conjDensity (unitaryFlow (hamDeep 2 lam) (hamDeep_isHermitian 2 lam) t)
+           (conjDensity wCons resonantState)).val * zExtMat).trace -
+         ((conjDensity (unitaryFlow (hamDeep 2 lam) (hamDeep_isHermitian 2 lam) t)
+           resonantState).val * zExtMat).trace‖ < 1) ∧
+     shadow (detunedKickProto 2 lam)
+       (quantumMatrixFaceSystem intAlg (hamDeep 2 lam) resonantState) 1 = 1 ∧
+     shadow (detunedKickProto 2 lam)
+       (quantumMatrixFaceSystem intAlg (hamDeep 2 lam) (conjDensity wCons resonantState)) 1 = 0 ∧
+     prefixDwell (detunedKickProto 2 lam) (hamDeep 2 lam) resonantState 1 =
+       2 * (Real.pi / (2 * Real.sqrt (1 + lam ^ 2)))) := by
+  constructor
+  · intro tHalf U
+    have hsq2_pos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+    have hsq2_sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    have hr_eq : Real.sqrt (((2 : ℝ) - 1) ^ 2 + 1 ^ 2) = Real.sqrt 2 := by norm_num
+    have hf := detuned_single_read_formula_and_bound 2 1 tHalf (by rw [hr_eq]; exact hsq2_pos)
+    have hdiff := hf.2.2.1
+    constructor
+    · rw [hdiff]
+      congr 1
+      rw [hr_eq]
+      have harg : 2 * Real.sqrt 2 * tHalf = Real.pi / 2 := by
+        dsimp only [tHalf]; field_simp [ne_of_gt hsq2_pos]; ring
+      rw [harg, Real.sin_pi_div_two, Real.cos_pi_div_two, hsq2_sq]
+      ring
+    · have hlt : Real.sqrt 2 < 2 := by nlinarith
+      have hinv : (1 / 2 : ℝ) < 1 / Real.sqrt 2 := by
+        rw [div_lt_div_iff₀ (by norm_num) hsq2_pos]; linarith
+      linarith
+  · intro lam
+    have hsq2_pos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+    have hsq2_sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    have hpi8_pos : 0 < Real.pi / 8 := by linarith [Real.pi_pos]
+    have hpi8_lt : Real.pi / 8 < Real.pi / 4 := by linarith [Real.pi_pos]
+    have hlam_pos : 0 < lam := by
+      dsimp only [lam]
+      rw [Real.tan_eq_sin_div_cos]
+      exact div_pos
+        (Real.sin_pos_of_pos_of_lt_pi hpi8_pos (by linarith [Real.pi_pos]))
+        (Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩)
+    have hlam_lt1 : lam < 1 := by
+      dsimp only [lam]
+      rw [← Real.tan_pi_div_four]
+      exact Real.strictMonoOn_tan
+        ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
+        ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩ hpi8_lt
+    have hlam_eq : lam = Real.sqrt 2 - 1 := by
+      have h2 := Real.tan_two_mul (x := Real.pi / 8)
+      have harg : 2 * (Real.pi / 8) = Real.pi / 4 := by ring
+      rw [harg, Real.tan_pi_div_four] at h2
+      have hden : 1 - lam ^ 2 ≠ 0 := by nlinarith
+      have hquad : 1 - lam ^ 2 = 2 * lam := by
+        have h2' : (1 : ℝ) = 2 * lam / (1 - lam ^ 2) := h2
+        field_simp [hden] at h2'
+        linarith
+      have hsq : (lam + 1) ^ 2 = Real.sqrt 2 ^ 2 := by rw [hsq2_sq]; nlinarith
+      nlinarith
+    have hlt_thresh : 2 * |lam| < |(2 : ℝ) - 1| := by
+      rw [abs_of_pos hlam_pos, hlam_eq, show |(2 : ℝ) - 1| = 1 by norm_num]
+      nlinarith
+    have hr_pos : 0 < Real.sqrt (((2 : ℝ) - 1) ^ 2 + lam ^ 2) :=
+      Real.sqrt_pos.mpr (by positivity)
+    have hopt := detuned_single_read_optimum_and_threshold 2 lam hr_pos
+    have hno_single : ∀ t : ℝ,
+        ‖((conjDensity (unitaryFlow (hamDeep 2 lam) (hamDeep_isHermitian 2 lam) t)
+            (conjDensity wCons resonantState)).val * zExtMat).trace -
+          ((conjDensity (unitaryFlow (hamDeep 2 lam) (hamDeep_isHermitian 2 lam) t)
+            resonantState).val * zExtMat).trace‖ < 1 := by
+      intro t
+      by_contra hge
+      push Not at hge
+      have hle : |(2 : ℝ) - 1| ≤ 2 * |lam| := hopt.2.2.2.mp ⟨t, hge⟩
+      linarith
+    have hacc := detuned_passive_kick_coherent_accumulation 2 (by omega)
+    have h42 : Real.pi / (4 * (2 : ℝ)) = Real.pi / 8 := by ring
+    refine ⟨hlam_eq, hlt_thresh, hno_single, ?_, ?_, ?_⟩
+    · simpa only [h42, Nat.cast_ofNat] using hacc.2.2.2.1
+    · simpa only [h42, Nat.cast_ofNat] using hacc.2.2.2.2.1
+    · simpa only [h42, Nat.cast_ofNat] using hacc.2.2.1
 
 end DetunedAccumulation
 

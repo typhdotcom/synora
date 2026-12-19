@@ -23,7 +23,7 @@ Formalizes Pillar II, Part 4 (`docs/proposal.md` §3.1) directly through `Synora
    for every `D'`-agreeing pair `(ρ₁, ρ₂)`.
 2. **General Theorem 10(b, c, e) & Secular Protection (`interior_unitary_world_blind_at_zero`,
    `conserved_unitary_all_orders_blind`, `secular_commutes_of_scalar_on_eigenspaces`;
-   internal frame-change converse & `clock_split_internally_resolved` in
+   internal frame-change converse & `clock_split_internally_resolved_and_frame_vs_state` in
    `Synora.ReadMoveDisturbance`):**
    at `λ = 0`, every interior unitary `W ∈ D` is invisible to `D'` (`FullFaceEquiv`);
    conserved unitaries (`W ∈ Q_R`) commute with `H₀` and induce `FullFaceEquiv` whenever

@@ -23,9 +23,11 @@ Pure, proof-free definitions supporting Pillar II, Part 4 (`docs/proposal.md` §
    interior `I`, face `F`, and exterior `E`, with object algebra `intAlg = M₂(I) ⊗ 1_F ⊗ 1_E`,
    unperturbed Hamiltonian `ham0 ω = ω Z_I + Z_F Z_E`, boundary probe `vBdry = Z_I ⊗ 1_F ⊗ Z_E`,
    deep probe `vDeep = X_I ⊗ 1_F ⊗ X_E`, conserved inner-flux generator `xCons = Z_I`,
-   clock-split generator `xClk = X_I`, and unitary splits `wCons`, `wClk`.
-3. **Closed-loop clock faces (`mutualFaceA`, `true1Sys`):**
-   interactive `msysFace` coalgebra for mutually clocked single-clock `MSys` pairs.
+   clock-split generator `xClk = X_I`, unitary splits `wCons`, `wClk`, and passive-kick
+   protocols `detunedKickProto` and `recordingKickProto`.
+3. **Closed-loop clock faces (`mutualFaceA`, `true1Sys`, `oneTickSys`, `twoVertHoleSys`):**
+   interactive `msysFace` coalgebra for mutually clocked single-clock `MSys` pairs, solo-trace
+   mark sets `falseMarks` / `trueMarks`, and concrete two-vertex hole-loss/transient controls.
 4. **Logical reading & framing faces (`LevelSemantics.conj`, `readingFace`, `frameFace`,
    `frameFaceSystem`, `TracePreservingFrames`):**
    interactive faces for querying truth verdicts and trace-preserving framing contexts
@@ -419,6 +421,13 @@ noncomputable def detunedKickQuery (ω lam : ℝ) : (quantumMatrixFace intAlg).Q
 noncomputable def detunedKickProto (ω lam : ℝ) : Protocol (quantumMatrixFace intAlg) Unit :=
   ⟨(), fun _ => detunedKickQuery ω lam, fun _ _ => ()⟩
 
+/-- Passive recording protocol repeating the constant query `detunedKickQuery ω lam` while
+storing the most recently observed shadow in `ℂ`-valued memory. It belongs to
+`PassiveProtocols`, fails `OpenLoop`, and can diverge in memory while preserving identical
+physical evolution prefixes. -/
+noncomputable def recordingKickProto (ω lam : ℝ) : Protocol (quantumMatrixFace intAlg) ℂ :=
+  ⟨0, fun _ => detunedKickQuery ω lam, fun _ a => a⟩
+
 /-! ### Section 3: Closed-Loop Clock Face Systems (`Parallaxis.Endogenous`) -/
 
 /-- Interactive `msysFace` coalgebra for participant `A` inside a closed mutually clocked
@@ -450,6 +459,18 @@ def oneTickSys : MSys Unit Unit Unit where
   a _ := false
   b _ := true
   ν _ := false
+
+/-- Two-vertex single-clock control whose base traces are `0 ↦ F, T, T, …` and
+`1 ↦ T, F, T, T, …`. Vertex `1` has a true limit and a single hole at base level `1`,
+witnessing hole loss under a common false mark (paired with `goedel1Sys`) and transient
+separation with preserved infinite supply, limit, and hole (paired with `delayChainSys 1`). -/
+def twoVertHoleSys : MSys (Fin 2) (Fin 3) Unit where
+  src := ![0, 1, 1]
+  tgt _ := 0
+  clk _ := ()
+  a := ![true, true, false]
+  b := ![false, false, true]
+  ν := ![false, true]
 
 /-- Solo output clock of a single-clock system `(S, out)` evaluated on `fullClock`. -/
 def soloTrace {V E : Type} [Fintype E] [DecidableEq V] (S : MSys V E Unit) (out : V) : Clock :=
