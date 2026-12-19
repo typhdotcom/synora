@@ -11,3 +11,4 @@ import comparator.Solution
 #print axioms Headline.quantum_reference_catalysis_beats_unassisted
 #print axioms Headline.quantum_reference_gain_mechanisms
 #print axioms Headline.coprime_and_clock_catalysis
+#print axioms Headline.godel_heisenberg_read_move_reciprocity
