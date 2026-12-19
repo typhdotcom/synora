@@ -1203,4 +1203,206 @@ theorem quantum_reference_gain_mechanisms :
     so9_2_assistedPrice_lt_unassistedPrice.2,
     so9_2_minimizer_isKDIndependent⟩⟩
 
+theorem coprime_and_clock_catalysis :
+    -- 1. General coprime-modulus gauge stripping & catalysis calculus
+    (∀ (Γ M : Type) [Group Γ] [CommGroup M] [Finite Γ] (χ : Γ →* M) (a b : ℕ),
+      a ≠ 0 → b ≠ 0 → a.Coprime b →
+      Pege.divDefect (Pege.gcdField χ) a b = 0 ∧
+      (∀ x y : Bool × Bool,
+        Pege.gcdField χ (Pege.resSquare a b x) + Pege.gcdField χ (Pege.resSquare a b y) =
+          Pege.gcdField χ (Pege.resSquare a b (x ⊓ y)) +
+          Pege.gcdField χ (Pege.resSquare a b (x ⊔ y))) ∧
+      Pege.divDefect (Pege.priceField χ) a b = Pege.divDefect (Pege.gapField χ) a b ∧
+      0 ≤ Pege.divDefect (Pege.priceField χ) a b ∧
+      Pege.catalyzedCost χ a b =
+        (Pege.floor χ a : ℝ) * Real.exp (-Pege.divDefect (Pege.priceField χ) a b) ∧
+      (Pege.catalyzedCost χ a b < (Pege.floor χ a : ℝ) ↔
+        0 < Pege.divDefect (Pege.priceField χ) a b) ∧
+      (Pege.floor χ b = Pege.indexGcd χ b →
+        (Pege.indexGcd χ a : ℝ) ≤ Pege.catalyzedCost χ a b)) ∧
+    -- 2. Three-tier operational hierarchy on modulusFace
+    ((Nat.card Pege.Central.Γ = 192 ∧
+        Pege.floor Pege.Central.chi 3 = 3 ∧ Pege.floor Pege.Central.chi 4 = 4 ∧
+        Pege.floor Pege.Central.chi 12 = 6 ∧
+        Pege.indexGcd Pege.Central.chi 3 = 3 ∧ Pege.indexGcd Pege.Central.chi 4 = 2 ∧
+        Pege.indexGcd Pege.Central.chi 12 = 6 ∧
+        Pege.divDefect (Pege.priceField Pege.Central.chi) 4 3 = Real.log 2 ∧
+        Pege.divDefect (Pege.gapField Pege.Central.chi) 4 3 = Real.log 2 ∧
+        Pege.gapField Pege.Central.chi (Pege.resSquare 4 3 (false, false)) = 0 ∧
+        Pege.gapField Pege.Central.chi (Pege.resSquare 4 3 (true, false)) = Real.log 2 ∧
+        Pege.gapField Pege.Central.chi (Pege.resSquare 4 3 (false, true)) = 0 ∧
+        Pege.gapField Pege.Central.chi (Pege.resSquare 4 3 (true, true)) = 0 ∧
+        Pege.catalyzedCost Pege.Central.chi 4 3 = 2 ∧
+        Pege.catalyzedCost Pege.Central.chi 3 4 = 3 / 2 ∧
+        Pege.catalyzedCost Pege.Central.chi 3 4 < Pege.indexGcd Pege.Central.chi 3) ∧
+      (Nat.card Pege.Immune.GL23Pullback = 192 ∧
+        Pege.Immune.ImmuneVacuum Pege.Immune.gl23Chi4 4 ∧
+        Pege.gapField Pege.Immune.gl23Chi4 4 = Real.log 2 ∧
+        Pege.floor Pege.Immune.gl23Chi4 3 = 1 ∧
+        Pege.floor Pege.Immune.gl23Chi4 4 = 4 ∧
+        Pege.floor Pege.Immune.gl23Chi4 12 = 4 ∧
+        Pege.indexGcd Pege.Immune.gl23Chi4 4 = 2 ∧
+        Pege.catalyzedCost Pege.Immune.gl23Chi4 4 3 = 4) ∧
+      (Pege.floor Synora.CoprimeCatalysis.decoupledChar 3 = 3 ∧
+        Pege.floor Synora.CoprimeCatalysis.decoupledChar 4 = 4 ∧
+        Pege.floor Synora.CoprimeCatalysis.decoupledChar 12 = 12 ∧
+        Pege.indexGcd Synora.CoprimeCatalysis.decoupledChar 3 = 3 ∧
+        Pege.indexGcd Synora.CoprimeCatalysis.decoupledChar 4 = 2 ∧
+        Pege.indexGcd Synora.CoprimeCatalysis.decoupledChar 12 = 6 ∧
+        Pege.divDefect (Pege.priceField Synora.CoprimeCatalysis.decoupledChar) 4 3 = 0 ∧
+        Pege.catalyzedCost Synora.CoprimeCatalysis.decoupledChar 4 3 = 4) ∧
+      (FaceEquiv (Synora.CoprimeCatalysis.ModulusSubsetProtocols {4})
+          Synora.CoprimeCatalysis.sl23ChoiceSys Synora.CoprimeCatalysis.immuneChoiceSys ∧
+        FaceEquiv (Synora.CoprimeCatalysis.ModulusSubsetProtocols {4})
+          Synora.CoprimeCatalysis.sl23ChoiceSys Synora.CoprimeCatalysis.decoupledChoiceSys ∧
+        ¬ FaceEquiv (Synora.CoprimeCatalysis.ModulusSubsetProtocols {3, 4})
+          Synora.CoprimeCatalysis.sl23ChoiceSys Synora.CoprimeCatalysis.immuneChoiceSys ∧
+        FaceEquiv (Synora.CoprimeCatalysis.ModulusSubsetProtocols {3, 4})
+          Synora.CoprimeCatalysis.sl23ChoiceSys Synora.CoprimeCatalysis.decoupledChoiceSys ∧
+        ¬ FaceEquiv (Synora.CoprimeCatalysis.ModulusSubsetProtocols {3, 4, 12})
+          Synora.CoprimeCatalysis.sl23ChoiceSys Synora.CoprimeCatalysis.decoupledChoiceSys)) ∧
+    -- 3. Silent-clock reindexing invariance
+    ((∀ (V E : Type) [Fintype E] [DecidableEq V] (S : Parallaxis.MSys V E Unit)
+        (W : Parallaxis.Clock) (_ : ∀ n, W n = false) (f : ℕ → ℕ),
+        (∀ n, (W ∘ f) n = false) ∧
+        (∀ n v, S.val (Parallaxis.constClock (W ∘ f)) n v = S.valBase 0 v) ∧
+        (∀ v, S.limit (Parallaxis.constClock (W ∘ f)) v = S.valBase 0 v) ∧
+        FullFaceEquiv
+          (Synora.ClockCatalysis.msysFaceSystem S (Parallaxis.constClock (W ∘ f)))
+          (Synora.ClockCatalysis.msysFaceSystem S (Parallaxis.constClock W))) ∧
+      (∀ f : ℕ → ℕ,
+        let W := Parallaxis.clockFromB Parallaxis.goedel1Sys () Parallaxis.goedel1Sys ()
+        (∀ n, (W ∘ f) n = false) ∧
+        Parallaxis.goedel1Sys.limit (Parallaxis.constClock (W ∘ f)) () = false ∧
+        FullFaceEquiv
+          (Synora.ClockCatalysis.msysFaceSystem Parallaxis.goedel1Sys (Parallaxis.constClock (W ∘ f)))
+          (Synora.ClockCatalysis.msysFaceSystem Parallaxis.goedel1Sys (Parallaxis.constClock W)))) ∧
+    -- 4. Sharp tick-supply price for lifting endogenous starvation on feedbackLoopFace
+    ((∀ k : ℕ,
+        ((Synora.ClockCatalysis.delayChainSys k).limit (Parallaxis.constClock Parallaxis.fullClock)
+            (Fin.last k) = true ∧
+          Parallaxis.goedel1Sys.limit (Parallaxis.constClock Parallaxis.fullClock) () = true) ∧
+        (∀ n, shadow Synora.ClockCatalysis.silentSupplyProto
+            (Synora.ClockCatalysis.delayLoopSys k) n = (false, false)) ∧
+        (∀ (M : Type) (P : Protocol Synora.ClockCatalysis.feedbackLoopFace M),
+          (∀ N, Synora.ClockCatalysis.ticksSupplied P
+              (Synora.ClockCatalysis.delayLoopSys k) N < k + 1) →
+          ∀ n, shadow P (Synora.ClockCatalysis.delayLoopSys k) n = (false, false)) ∧
+        ((∀ N, k + 1 ≤ N →
+            Synora.ClockCatalysis.ticksSupplied (Synora.ClockCatalysis.pulseSupplyProto (k + 1))
+              (Synora.ClockCatalysis.delayLoopSys k) N = k + 1) ∧
+          (∀ n, k + 1 ≤ n →
+            (transcript (Synora.ClockCatalysis.pulseSupplyProto (k + 1))
+              (Synora.ClockCatalysis.delayLoopSys k) n).1 = false) ∧
+          (∀ n, k + 2 ≤ n →
+            shadow (Synora.ClockCatalysis.pulseSupplyProto (k + 1))
+              (Synora.ClockCatalysis.delayLoopSys k) n = (true, true)))) ∧
+      ((∀ (M : Type) (P : Protocol Synora.ClockCatalysis.feedbackLoopFace M),
+          (∀ N, Synora.ClockCatalysis.ticksSupplied P
+              Synora.ClockCatalysis.goedelLoopSys N < 1) →
+          ∀ n, shadow P Synora.ClockCatalysis.goedelLoopSys n = (false, false)) ∧
+        ((∀ N, 1 ≤ N →
+            Synora.ClockCatalysis.ticksSupplied (Synora.ClockCatalysis.pulseSupplyProto 1)
+              Synora.ClockCatalysis.goedelLoopSys N = 1) ∧
+          (∀ n, 1 ≤ n →
+            (transcript (Synora.ClockCatalysis.pulseSupplyProto 1)
+              Synora.ClockCatalysis.goedelLoopSys n).1 = false) ∧
+          (∀ n, 2 ≤ n →
+            shadow (Synora.ClockCatalysis.pulseSupplyProto 1)
+              Synora.ClockCatalysis.goedelLoopSys n = (true, true))))) ∧
+    -- 5. Periodic cycle clock-dilation thresholds & downstream starvation lifting
+    ((Parallaxis.Repair.Cycle.price Synora.ClockCatalysis.asymTwist 5 true = 1 ∧
+        Parallaxis.Repair.Cycle.price Synora.ClockCatalysis.asymTwist 5 false = 4 ∧
+        (¬ ∃ v, Parallaxis.Repair.Cycle.Repeats v 5 ∧ Parallaxis.Repair.Fair v ∧
+          Parallaxis.Repair.Cap v 0 ∧
+          ∀ i, ¬ Parallaxis.Repair.Broken Nat.succ Synora.ClockCatalysis.asymTwist v i) ∧
+        ((∃ v, Parallaxis.Repair.Cycle.Repeats v 5 ∧ Parallaxis.Repair.Fair v ∧
+            Parallaxis.Repair.Cap v 1 ∧
+            Parallaxis.Repair.survives Nat.succ Synora.ClockCatalysis.asymTwist v =
+              Parallaxis.Repair.Cycle.phase Synora.ClockCatalysis.asymTwist true) ∧
+          (¬ ∃ v, Parallaxis.Repair.Cycle.Repeats v 5 ∧ Parallaxis.Repair.Fair v ∧
+            Parallaxis.Repair.Cap v 1 ∧
+            Parallaxis.Repair.survives Nat.succ Synora.ClockCatalysis.asymTwist v =
+              Parallaxis.Repair.Cycle.phase Synora.ClockCatalysis.asymTwist false)) ∧
+        (∃ v, Parallaxis.Repair.Cycle.Repeats v 5 ∧ Parallaxis.Repair.Fair v ∧
+          Parallaxis.Repair.Cap v 4 ∧
+          Parallaxis.Repair.survives Nat.succ Synora.ClockCatalysis.asymTwist v =
+            Parallaxis.Repair.Cycle.phase Synora.ClockCatalysis.asymTwist false) ∧
+        IsLeast {k | 0 < k ∧ Parallaxis.Repair.Cycle.OddBlock 12 k} 4) ∧
+      ((¬ Synora.ClockCatalysis.asymCycleGraph.equation
+          ((Synora.ClockCatalysis.asymCycleGraph.system Synora.ClockCatalysis.asymPhaseTrueChan).limit
+            (Parallaxis.pairClock Parallaxis.fullClock Parallaxis.fullClock)) 0 ∧
+        ¬ Synora.ClockCatalysis.asymCycleGraph.equation
+          ((Synora.ClockCatalysis.asymCycleGraph.system Synora.ClockCatalysis.asymPhaseTrueChan).limit
+            (Parallaxis.pairClock Parallaxis.fullClock Parallaxis.fullClock)) 1) ∧
+        (∀ i : Fin 5, Synora.ClockCatalysis.asymCycleGraph.equation
+          ((Synora.ClockCatalysis.asymCycleGraph.system Synora.ClockCatalysis.asymPhaseTrueChan).limit
+            (Parallaxis.pairClock Parallaxis.fullClock (Parallaxis.skipClock {0}))) i) ∧
+        ¬ FaceEquiv (PassiveProtocols (Synora.ClockCatalysis.msysFace (Fin 5)))
+            Synora.ClockCatalysis.asymCycleSyncSys Synora.ClockCatalysis.asymCycleDilatedSys) ∧
+      (∀ k : ℕ, 1 ≤ k →
+        let clkSync : Parallaxis.Clock :=
+          fun n =>
+            (Synora.ClockCatalysis.asymCycleGraph.system Synora.ClockCatalysis.asymPhaseTrueChan).val
+              (Parallaxis.pairClock Parallaxis.fullClock Parallaxis.fullClock) n 0
+        let clkDil : Parallaxis.Clock :=
+          fun n =>
+            (Synora.ClockCatalysis.asymCycleGraph.system Synora.ClockCatalysis.asymPhaseTrueChan).val
+              (Parallaxis.pairClock Parallaxis.fullClock (Parallaxis.skipClock {0})) n 0
+        (∀ n, 1 ≤ n → clkSync n = false) ∧
+        (∀ n, clkDil n = true) ∧
+        (Synora.ClockCatalysis.delayChainSys k).limit (Parallaxis.constClock clkSync) (Fin.last k) = false ∧
+        (Synora.ClockCatalysis.delayChainSys k).limit (Parallaxis.constClock clkDil) (Fin.last k) = true ∧
+        ¬ FaceEquiv (PassiveProtocols (Synora.ClockCatalysis.msysFace (Fin (k + 1))))
+          (Synora.ClockCatalysis.msysFaceSystem (Synora.ClockCatalysis.delayChainSys k)
+            (Parallaxis.constClock clkSync))
+          (Synora.ClockCatalysis.msysFaceSystem (Synora.ClockCatalysis.delayChainSys k)
+            (Parallaxis.constClock clkDil)))) ∧
+    -- 6. Disturbance-bound test on Parallaxis.recipSys & 1-clock contrast
+    (((Parallaxis.pairClock Parallaxis.fullClock Parallaxis.fullClock false =
+          Parallaxis.pairClock Parallaxis.fullClock (Parallaxis.skipClock {0}) false) ∧
+        (Parallaxis.pairClock Parallaxis.fullClock Parallaxis.fullClock true 0 ≠
+          Parallaxis.pairClock Parallaxis.fullClock (Parallaxis.skipClock {0}) true 0) ∧
+        (∀ n, 1 ≤ n →
+          Parallaxis.pairClock Parallaxis.fullClock Parallaxis.fullClock true n =
+            Parallaxis.pairClock Parallaxis.fullClock (Parallaxis.skipClock {0}) true n)) ∧
+      FaceEquiv (Synora.ClockCatalysis.VertexSubsetProtocols {(0 : Fin 3)})
+        Synora.ClockCatalysis.recipFullSys Synora.ClockCatalysis.recipSkipSys ∧
+      (¬ FaceEquiv (PassiveProtocols (Synora.ClockCatalysis.msysFace (Fin 3)))
+          Synora.ClockCatalysis.recipFullSys Synora.ClockCatalysis.recipSkipSys ∧
+        Parallaxis.recipSys.limit (Parallaxis.pairClock Parallaxis.fullClock Parallaxis.fullClock) 1 = true ∧
+        Parallaxis.recipSys.limit
+          (Parallaxis.pairClock Parallaxis.fullClock (Parallaxis.skipClock {0})) 1 = false ∧
+        ¬ Parallaxis.recipSys.IsHole
+          (Parallaxis.pairClock Parallaxis.fullClock Parallaxis.fullClock) Parallaxis.fullClock 2 ∧
+        Parallaxis.recipSys.IsHole
+          (Parallaxis.pairClock Parallaxis.fullClock (Parallaxis.skipClock {0}))
+          Parallaxis.fullClock 2) ∧
+      ((∀ n, 1 ≤ n → ∀ v,
+          Parallaxis.recipSys.val
+            (Parallaxis.pairClock Parallaxis.fullClock Parallaxis.fullClock) n v =
+          Parallaxis.recipSys.val
+            (Parallaxis.pairClock Parallaxis.fullClock Parallaxis.fullClock) 1 v) ∧
+        (∀ n, 2 ≤ n → ∀ v,
+          Parallaxis.recipSys.val
+            (Parallaxis.pairClock Parallaxis.fullClock (Parallaxis.skipClock {0})) n v =
+          Parallaxis.recipSys.val
+            (Parallaxis.pairClock Parallaxis.fullClock (Parallaxis.skipClock {0})) 2 v)) ∧
+      (∀ (V E : Type) [Fintype E] [DecidableEq V] (S : Parallaxis.MSys V E Unit) (v : V),
+        S.limit (Parallaxis.constClock (Parallaxis.skipClock {0})) v =
+          S.limit (Parallaxis.constClock Parallaxis.fullClock) v ∧
+        (S.IsHole (Parallaxis.constClock (Parallaxis.skipClock {0})) (Parallaxis.skipClock {0}) v ↔
+          S.IsHole (Parallaxis.constClock Parallaxis.fullClock) Parallaxis.fullClock v))) :=
+  ⟨fun _ _ _ _ _ χ _ _ ha hb hab =>
+    Synora.CoprimeCatalysis.coprime_gauge_stripping_and_catalysis χ ha hb hab,
+   Synora.CoprimeCatalysis.coprime_catalysis_face_hierarchy,
+   ⟨fun _ _ _ _ S _ hW f => Synora.ClockCatalysis.reindexed_silent_clock_faceEquiv S hW f,
+    Synora.ClockCatalysis.mutual_starvation_reindexing_invariant⟩,
+   ⟨Synora.ClockCatalysis.delayLoop_sharp_tick_price,
+    Synora.ClockCatalysis.goedelLoop_sharp_tick_price⟩,
+   ⟨Synora.ClockCatalysis.asymTwist_dilation_thresholds,
+    Synora.ClockCatalysis.asymCycle_sync_vs_dilated,
+    Synora.ClockCatalysis.asymCycle_dilation_lifts_downstream_starvation⟩,
+   Synora.ClockCatalysis.recipSys_disturbance_test⟩
+
 end Headline

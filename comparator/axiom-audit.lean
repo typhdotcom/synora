@@ -10,3 +10,4 @@ import comparator.Solution
 #print axioms Headline.incomplete_checker_stack_face_recovery
 #print axioms Headline.quantum_reference_catalysis_beats_unassisted
 #print axioms Headline.quantum_reference_gain_mechanisms
+#print axioms Headline.coprime_and_clock_catalysis

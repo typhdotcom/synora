@@ -25,3 +25,7 @@ public import Synora.QuantumGainSOS
 public import Synora.QuantumGainWitnesses
 public import Synora.QuantumGainSO9Data
 public import Synora.QuantumGainSO9
+public import Synora.CoprimeCatalysisDefs
+public import Synora.CoprimeCatalysis
+public import Synora.ClockCatalysisDefs
+public import Synora.ClockCatalysis
