@@ -1083,7 +1083,7 @@ theorem quantum_reference_gain_mechanisms :
         IsKDIndependent so9_2_S so9_2_isUnitary ρ) := by
   sorry
 
-/-- **Coprime-Modulus Catalysis and Clock-Dilation Repair on `Synora.Face`:**
+/-- **Coprime-Modulus Catalysis and Joint Clock-Repair / Feedback-Loop Price Law on `Synora.Face`:**
 1. **General coprime-modulus gauge stripping & catalysis law:** for every finite group `Γ`,
    character `χ : Γ →* M`, and coprime `a, b ≠ 0`, `gcdField χ` is pure gauge (`divDefect = 0`
    and exact valuation on `Bool × Bool`), subtracting it leaves
@@ -1105,18 +1105,40 @@ theorem quantum_reference_gain_mechanisms :
    silent clock `W`, and reindexing `f : ℕ → ℕ`, `W ∘ f` stays silent, freezes `S` at
    `S.valBase 0`, and induces `FullFaceEquiv` on `msysFace V` (including the starved clock
    of `(goedel1Sys, goedel1Sys)`).
-4. **Sharp tick-supply pricing on `feedbackLoopFace`:** for every `k : ℕ`, `delayLoopSys k`
-   has solo baseline limits `true`, starves under `silentSupplyProto`, cannot be lifted by
-   any adaptive protocol `P` with any memory `M` supplying `< k + 1` external ticks, and is
-   permanently lifted to `(true, true)` for all `n ≥ k + 2` by `pulseSupplyProto (k + 1)` at
-   exact cost `k + 1` with zero further external ticks; on `goedelLoopSys`, exact price is `1`.
-5. **Periodic cycle clock-dilation thresholds (`Parallaxis.RepairPrice`) & downstream
-   starvation lifting:** on `asymTwist` (`k = 5`), `price true = 1` and `price false = 4`,
-   separating `D = 0` (impossible), `D = 1` (phase `true` only), and `D = 4` (both), with
-   `period_floor` at `n = 12` equal to `4`; on `asymCycleGraph`, synchronous clocking breaks
-   both twisted equations and kills vertex `0`'s output after tick `0`, starving every
-   downstream `delayChainSys k` (`k ≥ 1`), whereas `D = 1` dilation solves every equation,
-   keeps vertex `0` alive forever, and lifts every downstream `delayChainSys k` to `true`.
+4. **Sharp tick-supply pricing & capped stream forwarding on `feedbackLoopFace`:**
+   - For every `k : ℕ`, `delayLoopSys k` has solo baseline limits `true`, starves under
+     `silentSupplyProto`, cannot be lifted by any adaptive protocol `P` with any memory `M`
+     supplying `< k + 1` external ticks, and is permanently lifted to `(true, true)` for all
+     `n ≥ k + 2` by `pulseSupplyProto (k + 1)` at exact cost `k + 1` with zero further external
+     ticks; on `goedelLoopSys`, exact price is `1`.
+   - Forwarding available ticks of an arbitrary source clock `clk` up to the first `k + 1` via
+     `forwardCappedProto clk (k + 1)` obeys the exact transcript and `ticksSupplied` laws,
+     permanently lifts `delayLoopSys k` iff some prefix of `clk` offers at least `k + 1` ticks
+     (stopping at exact charge `k + 1`), and preserves the starvation obstruction for every
+     adaptive protocol drawing from `clk` whenever every prefix offers `< k + 1` ticks.
+   - Boundary case: synchronous `asymCycleGraph` fails repair at edges `0` and `1` yet emits
+     one tick at `t = 0`, which already permanently lifts `k = 0` (`delayLoopSys 0`) while
+     failing every `k ≥ 1`.
+5. **Exact joint repair-and-lift price law on `asymCycleGraph` (`D ≥ 1` for phase `true`,
+   `D ≥ k + 4` for phase `false`), phase wiring, and equal-cap control:**
+   - Bare `Parallaxis.RepairPrice` thresholds on `asymTwist` (`price true = 1`,
+     `price false = 4`, `period_floor` at `n = 12` = `4`), exact correspondence between
+     `asymPhaseVal b`, `Repair.Cycle.phase asymTwist b`, and `asymCycleGraph.equation`, plus
+     impossibility of realizing phase `false` on `asymPhaseTrueChan` at any fair 2-clock schedule.
+   - For every `k, D : ℕ` and phase `b : Bool`, repairing `asymCycleGraph` in phase `b` and
+     permanently lifting `delayLoopSys k` from the emitted `vertex0Clock` stream is possible
+     (both over arbitrary fair 5-edge schedules `W : Fin 5 → Clock` with `Cap D` and arbitrary
+     adaptive protocols drawing from `vertex0Clock`, and over 2-clock schedules on the explicit
+     channel assignment `asymPhaseChan b` using `forwardCappedProto · (k + 1)`) if and only if
+     `D ≥ 1` (`b = true`) or `D ≥ k + 4` (`b = false`), recovering bare repair prices `1` and
+     `4` at `k = 0`.
+   - Discriminating equal-cap control (`asymPhaseFalseClocks 0 5` vs. `asymPhaseFalseClocks 1 5`
+     on `asymPhaseFalseChan` feeding `delayLoopSys 1`): both schedules are fair with identical
+     least cap `5`, identical perfect phase `false` and all five equations, and equal graph
+     values for all `n ≥ 5`, yet `a = 0` permanently starves `delayLoopSys 1` under every
+     adaptive protocol drawing from it (shadow `(false, false)` at tick `3` and forever),
+     whereas `a = 1` charges `ticksSupplied = 2` and permanently lifts `delayLoopSys 1` to
+     `(true, true)` at tick `3` and for all `n ≥ 3`.
 6. **Disturbance-bound test on `Parallaxis.recipSys`:** `(fullClock, fullClock)` and
    `(fullClock, skipClock {0})` differ at a single tick (`n = 0` on clock `true`), are
    `FaceEquiv` on output channel `{0}`, yet separate passively on `msysFace (Fin 3)`, flip
@@ -1196,7 +1218,7 @@ theorem coprime_and_clock_catalysis :
         FullFaceEquiv
           (Synora.ClockCatalysis.msysFaceSystem Parallaxis.goedel1Sys (Parallaxis.constClock (W ∘ f)))
           (Synora.ClockCatalysis.msysFaceSystem Parallaxis.goedel1Sys (Parallaxis.constClock W)))) ∧
-    -- 4. Sharp tick-supply price for lifting endogenous starvation on feedbackLoopFace
+    -- 4. Sharp tick-supply pricing & capped stream forwarding on feedbackLoopFace
     ((∀ k : ℕ,
         ((Synora.ClockCatalysis.delayChainSys k).limit (Parallaxis.constClock Parallaxis.fullClock)
             (Fin.last k) = true ∧
@@ -1228,8 +1250,62 @@ theorem coprime_and_clock_catalysis :
               Synora.ClockCatalysis.goedelLoopSys n).1 = false) ∧
           (∀ n, 2 ≤ n →
             shadow (Synora.ClockCatalysis.pulseSupplyProto 1)
-              Synora.ClockCatalysis.goedelLoopSys n = (true, true))))) ∧
-    -- 5. Periodic cycle clock-dilation thresholds & downstream starvation lifting
+              Synora.ClockCatalysis.goedelLoopSys n = (true, true)))) ∧
+      (∀ (clk : Parallaxis.Clock) (m : ℕ) (U : FaceSystem Synora.ClockCatalysis.feedbackLoopFace)
+          (n : ℕ),
+        (transcript (Synora.ClockCatalysis.forwardCappedProto clk m) U n).1 =
+          (clk n && decide (Parallaxis.MSys.ticks clk n < m)) ∧
+        Synora.ClockCatalysis.ticksSupplied (Synora.ClockCatalysis.forwardCappedProto clk m) U n =
+          min m (Parallaxis.MSys.ticks clk n) ∧
+        Synora.ClockCatalysis.DrawsFrom clk (Synora.ClockCatalysis.forwardCappedProto clk m) U) ∧
+      (∀ (k : ℕ) (clk : Parallaxis.Clock),
+        (Synora.ClockCatalysis.LiftsPermanently
+            (Synora.ClockCatalysis.forwardCappedProto clk (k + 1))
+            (Synora.ClockCatalysis.delayLoopSys k) ↔
+          ∃ N, k + 1 ≤ Parallaxis.MSys.ticks clk N) ∧
+        ((∃ N, k + 1 ≤ Parallaxis.MSys.ticks clk N) →
+          ∃ T₀, Parallaxis.MSys.ticks clk T₀ = k + 1 ∧
+            (∀ N, T₀ ≤ N →
+              Synora.ClockCatalysis.ticksSupplied
+                (Synora.ClockCatalysis.forwardCappedProto clk (k + 1))
+                (Synora.ClockCatalysis.delayLoopSys k) N = k + 1) ∧
+            (∀ n, T₀ ≤ n →
+              (transcript (Synora.ClockCatalysis.forwardCappedProto clk (k + 1))
+                (Synora.ClockCatalysis.delayLoopSys k) n).1 = false) ∧
+            (∀ n, T₀ + 1 ≤ n →
+              shadow (Synora.ClockCatalysis.forwardCappedProto clk (k + 1))
+                (Synora.ClockCatalysis.delayLoopSys k) n = (true, true))) ∧
+        ((∀ N, Parallaxis.MSys.ticks clk N < k + 1) →
+          ∀ (M : Type) (P : Protocol Synora.ClockCatalysis.feedbackLoopFace M),
+            Synora.ClockCatalysis.DrawsFrom clk P (Synora.ClockCatalysis.delayLoopSys k) →
+            (∀ n, shadow P (Synora.ClockCatalysis.delayLoopSys k) n = (false, false)) ∧
+            ¬ Synora.ClockCatalysis.LiftsPermanently P (Synora.ClockCatalysis.delayLoopSys k))) ∧
+      (let Wsync := Parallaxis.pairClock Parallaxis.fullClock Parallaxis.fullClock
+        let clkSync := Synora.ClockCatalysis.vertex0Clock Synora.ClockCatalysis.asymPhaseTrueChan Wsync
+        (¬ Synora.ClockCatalysis.asymCycleGraph.equation
+            ((Synora.ClockCatalysis.asymCycleGraph.system Synora.ClockCatalysis.asymPhaseTrueChan).limit
+              Wsync) 0 ∧
+          ¬ Synora.ClockCatalysis.asymCycleGraph.equation
+            ((Synora.ClockCatalysis.asymCycleGraph.system Synora.ClockCatalysis.asymPhaseTrueChan).limit
+              Wsync) 1) ∧
+        (∀ n, clkSync n = decide (n = 0)) ∧
+        ((∀ N, 1 ≤ N →
+            Synora.ClockCatalysis.ticksSupplied (Synora.ClockCatalysis.forwardCappedProto clkSync 1)
+              (Synora.ClockCatalysis.delayLoopSys 0) N = 1) ∧
+          (∀ n, 1 ≤ n →
+            (transcript (Synora.ClockCatalysis.forwardCappedProto clkSync 1)
+              (Synora.ClockCatalysis.delayLoopSys 0) n).1 = false) ∧
+          (∀ n, 2 ≤ n →
+            shadow (Synora.ClockCatalysis.forwardCappedProto clkSync 1)
+              (Synora.ClockCatalysis.delayLoopSys 0) n = (true, true)) ∧
+          Synora.ClockCatalysis.LiftsPermanently
+            (Synora.ClockCatalysis.forwardCappedProto clkSync 1)
+            (Synora.ClockCatalysis.delayLoopSys 0)) ∧
+        (∀ k : ℕ, 1 ≤ k → ∀ (M : Type) (P : Protocol Synora.ClockCatalysis.feedbackLoopFace M),
+          Synora.ClockCatalysis.DrawsFrom clkSync P (Synora.ClockCatalysis.delayLoopSys k) →
+          (∀ n, shadow P (Synora.ClockCatalysis.delayLoopSys k) n = (false, false)) ∧
+          ¬ Synora.ClockCatalysis.LiftsPermanently P (Synora.ClockCatalysis.delayLoopSys k)))) ∧
+    -- 5. Exact joint repair-and-lift price law on asymCycleGraph, phase wiring, and equal-cap control
     ((Parallaxis.Repair.Cycle.price Synora.ClockCatalysis.asymTwist 5 true = 1 ∧
         Parallaxis.Repair.Cycle.price Synora.ClockCatalysis.asymTwist 5 false = 4 ∧
         (¬ ∃ v, Parallaxis.Repair.Cycle.Repeats v 5 ∧ Parallaxis.Repair.Fair v ∧
@@ -1248,35 +1324,93 @@ theorem coprime_and_clock_catalysis :
           Parallaxis.Repair.survives Nat.succ Synora.ClockCatalysis.asymTwist v =
             Parallaxis.Repair.Cycle.phase Synora.ClockCatalysis.asymTwist false) ∧
         IsLeast {k | 0 < k ∧ Parallaxis.Repair.Cycle.OddBlock 12 k} 4) ∧
-      ((¬ Synora.ClockCatalysis.asymCycleGraph.equation
-          ((Synora.ClockCatalysis.asymCycleGraph.system Synora.ClockCatalysis.asymPhaseTrueChan).limit
-            (Parallaxis.pairClock Parallaxis.fullClock Parallaxis.fullClock)) 0 ∧
-        ¬ Synora.ClockCatalysis.asymCycleGraph.equation
-          ((Synora.ClockCatalysis.asymCycleGraph.system Synora.ClockCatalysis.asymPhaseTrueChan).limit
-            (Parallaxis.pairClock Parallaxis.fullClock Parallaxis.fullClock)) 1) ∧
-        (∀ i : Fin 5, Synora.ClockCatalysis.asymCycleGraph.equation
-          ((Synora.ClockCatalysis.asymCycleGraph.system Synora.ClockCatalysis.asymPhaseTrueChan).limit
-            (Parallaxis.pairClock Parallaxis.fullClock (Parallaxis.skipClock {0}))) i) ∧
-        ¬ FaceEquiv (PassiveProtocols (Synora.ClockCatalysis.msysFace (Fin 5)))
-            Synora.ClockCatalysis.asymCycleSyncSys Synora.ClockCatalysis.asymCycleDilatedSys) ∧
-      (∀ k : ℕ, 1 ≤ k →
-        let clkSync : Parallaxis.Clock :=
-          fun n =>
-            (Synora.ClockCatalysis.asymCycleGraph.system Synora.ClockCatalysis.asymPhaseTrueChan).val
-              (Parallaxis.pairClock Parallaxis.fullClock Parallaxis.fullClock) n 0
-        let clkDil : Parallaxis.Clock :=
-          fun n =>
-            (Synora.ClockCatalysis.asymCycleGraph.system Synora.ClockCatalysis.asymPhaseTrueChan).val
-              (Parallaxis.pairClock Parallaxis.fullClock (Parallaxis.skipClock {0})) n 0
-        (∀ n, 1 ≤ n → clkSync n = false) ∧
-        (∀ n, clkDil n = true) ∧
-        (Synora.ClockCatalysis.delayChainSys k).limit (Parallaxis.constClock clkSync) (Fin.last k) = false ∧
-        (Synora.ClockCatalysis.delayChainSys k).limit (Parallaxis.constClock clkDil) (Fin.last k) = true ∧
-        ¬ FaceEquiv (PassiveProtocols (Synora.ClockCatalysis.msysFace (Fin (k + 1))))
-          (Synora.ClockCatalysis.msysFaceSystem (Synora.ClockCatalysis.delayChainSys k)
-            (Parallaxis.constClock clkSync))
-          (Synora.ClockCatalysis.msysFaceSystem (Synora.ClockCatalysis.delayChainSys k)
-            (Parallaxis.constClock clkDil)))) ∧
+      ((∀ b (i : Fin 5),
+          Synora.ClockCatalysis.asymPhaseVal b i = true ↔
+            Parallaxis.Repair.Cycle.phase Synora.ClockCatalysis.asymTwist b i.val) ∧
+        (∀ x : Fin 5 → Bool,
+          (∀ i : Fin 5, Synora.ClockCatalysis.asymCycleGraph.equation x i) ↔
+            ∃! b : Bool, ∀ i : Fin 5, x i = Synora.ClockCatalysis.asymPhaseVal b i) ∧
+        (∀ W2 : Bool → Parallaxis.Clock,
+          Parallaxis.Repair.Fair
+            (Parallaxis.Repair.Graph.ticks Synora.ClockCatalysis.asymPhaseTrueChan W2) →
+          (Synora.ClockCatalysis.asymCycleGraph.system Synora.ClockCatalysis.asymPhaseTrueChan).limit
+              W2 1 = false ∧
+          ¬ (∀ i : Fin 5,
+              (Synora.ClockCatalysis.asymCycleGraph.system
+                Synora.ClockCatalysis.asymPhaseTrueChan).limit W2 i =
+              Synora.ClockCatalysis.asymPhaseVal false i))) ∧
+      (∀ (k D : ℕ) (b : Bool),
+        ((∃ W : Fin 5 → Parallaxis.Clock,
+            Parallaxis.Repair.Fair (Parallaxis.Repair.Graph.ticks id W) ∧
+            Parallaxis.Repair.Cap (Parallaxis.Repair.Graph.ticks id W) D ∧
+            (∀ i : Fin 5,
+              Synora.ClockCatalysis.asymCycleGraph.equation
+                ((Synora.ClockCatalysis.asymCycleGraph.system id).limit W) i) ∧
+            (∀ i : Fin 5,
+              (Synora.ClockCatalysis.asymCycleGraph.system id).limit W i =
+                Synora.ClockCatalysis.asymPhaseVal b i) ∧
+            ∃ (M : Type) (P : Protocol Synora.ClockCatalysis.feedbackLoopFace M),
+              Synora.ClockCatalysis.DrawsFrom (Synora.ClockCatalysis.vertex0Clock id W) P
+                (Synora.ClockCatalysis.delayLoopSys k) ∧
+              Synora.ClockCatalysis.LiftsPermanently P (Synora.ClockCatalysis.delayLoopSys k)) ↔
+          (if b then 1 ≤ D else k + 4 ≤ D)) ∧
+        ((∃ W2 : Bool → Parallaxis.Clock,
+            Parallaxis.Repair.Fair
+              (Parallaxis.Repair.Graph.ticks (Synora.ClockCatalysis.asymPhaseChan b) W2) ∧
+            Parallaxis.Repair.Cap
+              (Parallaxis.Repair.Graph.ticks (Synora.ClockCatalysis.asymPhaseChan b) W2) D ∧
+            (∀ i : Fin 5,
+              Synora.ClockCatalysis.asymCycleGraph.equation
+                ((Synora.ClockCatalysis.asymCycleGraph.system
+                  (Synora.ClockCatalysis.asymPhaseChan b)).limit W2) i) ∧
+            (∀ i : Fin 5,
+              (Synora.ClockCatalysis.asymCycleGraph.system
+                (Synora.ClockCatalysis.asymPhaseChan b)).limit W2 i =
+                Synora.ClockCatalysis.asymPhaseVal b i) ∧
+            Synora.ClockCatalysis.LiftsPermanently
+              (Synora.ClockCatalysis.forwardCappedProto
+                (Synora.ClockCatalysis.vertex0Clock (Synora.ClockCatalysis.asymPhaseChan b) W2)
+                (k + 1))
+              (Synora.ClockCatalysis.delayLoopSys k)) ↔
+          (if b then 1 ≤ D else k + 4 ≤ D))) ∧
+      (let W0 := Synora.ClockCatalysis.asymPhaseFalseClocks 0 5
+        let W1 := Synora.ClockCatalysis.asymPhaseFalseClocks 1 5
+        let S := Synora.ClockCatalysis.asymCycleGraph.system Synora.ClockCatalysis.asymPhaseFalseChan
+        let clk0 := Synora.ClockCatalysis.vertex0Clock Synora.ClockCatalysis.asymPhaseFalseChan W0
+        let clk1 := Synora.ClockCatalysis.vertex0Clock Synora.ClockCatalysis.asymPhaseFalseChan W1
+        (Parallaxis.Repair.Fair
+            (Parallaxis.Repair.Graph.ticks Synora.ClockCatalysis.asymPhaseFalseChan W0) ∧
+          Parallaxis.Repair.Fair
+            (Parallaxis.Repair.Graph.ticks Synora.ClockCatalysis.asymPhaseFalseChan W1) ∧
+          (∀ D, Parallaxis.Repair.Cap
+              (Parallaxis.Repair.Graph.ticks Synora.ClockCatalysis.asymPhaseFalseChan W0) D ↔
+            5 ≤ D) ∧
+          (∀ D, Parallaxis.Repair.Cap
+              (Parallaxis.Repair.Graph.ticks Synora.ClockCatalysis.asymPhaseFalseChan W1) D ↔
+            5 ≤ D) ∧
+          (∀ i : Fin 5, S.limit W0 i = Synora.ClockCatalysis.asymPhaseVal false i) ∧
+          (∀ i : Fin 5, S.limit W1 i = Synora.ClockCatalysis.asymPhaseVal false i) ∧
+          (∀ i : Fin 5, Synora.ClockCatalysis.asymCycleGraph.equation (S.limit W0) i) ∧
+          (∀ i : Fin 5, Synora.ClockCatalysis.asymCycleGraph.equation (S.limit W1) i) ∧
+          (∀ n, 5 ≤ n → ∀ i : Fin 5, S.val W0 n i = S.val W1 n i)) ∧
+        ((∀ n, clk0 n = decide (n = 0)) ∧ (∀ n, clk1 n = decide (n ≤ 1))) ∧
+        ((∀ (M : Type) (P : Protocol Synora.ClockCatalysis.feedbackLoopFace M),
+            Synora.ClockCatalysis.DrawsFrom clk0 P (Synora.ClockCatalysis.delayLoopSys 1) →
+            (∀ n, shadow P (Synora.ClockCatalysis.delayLoopSys 1) n = (false, false)) ∧
+            ¬ Synora.ClockCatalysis.LiftsPermanently P (Synora.ClockCatalysis.delayLoopSys 1)) ∧
+          shadow (Synora.ClockCatalysis.forwardCappedProto clk0 2)
+            (Synora.ClockCatalysis.delayLoopSys 1) 3 = (false, false) ∧
+          (∀ N, 2 ≤ N →
+            Synora.ClockCatalysis.ticksSupplied (Synora.ClockCatalysis.forwardCappedProto clk1 2)
+              (Synora.ClockCatalysis.delayLoopSys 1) N = 2) ∧
+          (∀ n, 2 ≤ n →
+            (transcript (Synora.ClockCatalysis.forwardCappedProto clk1 2)
+              (Synora.ClockCatalysis.delayLoopSys 1) n).1 = false) ∧
+          (∀ n, 3 ≤ n →
+            shadow (Synora.ClockCatalysis.forwardCappedProto clk1 2)
+              (Synora.ClockCatalysis.delayLoopSys 1) n = (true, true)) ∧
+          Synora.ClockCatalysis.LiftsPermanently (Synora.ClockCatalysis.forwardCappedProto clk1 2)
+            (Synora.ClockCatalysis.delayLoopSys 1)))) ∧
     -- 6. Disturbance-bound test on Parallaxis.recipSys & 1-clock contrast
     (((Parallaxis.pairClock Parallaxis.fullClock Parallaxis.fullClock false =
           Parallaxis.pairClock Parallaxis.fullClock (Parallaxis.skipClock {0}) false) ∧

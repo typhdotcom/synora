@@ -25,16 +25,31 @@ through `Synora`'s interactive face `R₀(M) ⇌ F ⇌ U`:
      **is** permanently lifted by `pulseSupplyProto (k + 1)` (cost `k + 1`), reaching
      `shadow = (true, true)` for all `n ≥ k + 2` with zero external ticks after tick `k`.
    - At `k = 0` and on `(goedel1Sys, goedel1Sys)` itself, the exact sharp tick price is `1`.
-3. **Periodic cycle clock-dilation thresholds (`Parallaxis.RepairPrice`,
-   `asymTwist_dilation_thresholds`, `asymCycle_sync_vs_dilated`):**
+3. **Periodic cycle clock-dilation thresholds (`Parallaxis.RepairPrice`), exact joint
+   repair-and-lift price law (`asymCycle_joint_repair_and_lift_iff`), and equal-cap control
+   (`asymCycle_equal_cap_control`):**
    - On `asymTwist` (`k = 5`, twists at `0, 1`), `price asymTwist 5 true = 1` and
      `price asymTwist 5 false = 4`: `D = 0` admits no perfect repair, `D = 1` repairs
-     phase `true` while failing phase `false`, and `D = 4` repairs both phases.
-   - Realized on `msysFace (Fin 5)` by `asymCycleGraph`: synchronous `fullClock` breaks
-     both twisted equations, whereas `D = 1` dilation `(fullClock, skipClock {0})` solves
-     every equation and separates the two faces passively.
-   - Connects directly to `Parallaxis.Repair.Cycle.period_floor` (`2 ^ n.factorization 2`,
-     evaluating to `4` at `n = 12`).
+     phase `true` while failing phase `false`, and `D = 4` repairs both phases;
+     `period_floor` yields exact minimum odd-block period `4` at `n = 12`.
+   - Routing `vertex0Clock` through `feedbackLoopFace` via `forwardCappedProto · (k + 1)`
+     permanently lifts `delayLoopSys k` iff some prefix offers at least `k + 1` ticks
+     (`delayLoop_forwardCapped_lifts_iff`), preserving the starvation obstruction for every
+     adaptive protocol drawing from the source (`delayLoop_drawsFrom_below_starved`), with
+     synchronous `k = 0` boundary case (`asymCycle_sync_boundary_k0`).
+   - Exact joint price law (`asymCycle_joint_repair_and_lift_iff`): for every `k, D : ℕ` and
+     phase `b : Bool`, repairing `asymCycleGraph` in phase `b` (`asymPhaseVal b`, equivalent
+     to `Repair.Cycle.phase asymTwist b`) AND permanently lifting `delayLoopSys k` from
+     `vertex0Clock` is possible—both over arbitrary fair 5-edge schedules with `Cap D` and
+     arbitrary adaptive protocols drawing from `vertex0Clock`, and over 2-clock schedules on
+     the explicit channel assignment `asymPhaseChan b` (`asymPhaseTrueChan` vs.
+     `asymPhaseFalseChan`)—if and only if `D ≥ 1` (`b = true`) or `D ≥ k + 4` (`b = false`),
+     recovering bare repair prices `1` and `4` at `k = 0`. `asymPhaseTrueChan` cannot realize
+     phase `false` at any fair 2-clock schedule (`asymPhaseTrueChan_cannot_realize_false`).
+   - Equal-cap control (`asymCycle_equal_cap_control`): `asymPhaseFalseClocks 0 5` and
+     `asymPhaseFalseClocks 1 5` share identical least cap `5`, phase `false`, all five
+     equations, and equal values for `n ≥ 5`, yet yield opposite permanent outcomes on
+     `delayLoopSys 1` (`(false, false)` forever vs. `(true, true)` from tick `3` onward).
 4. **Disturbance-bound test on `Parallaxis.recipSys` (`recipSys_disturbance_test`):**
    - `(fullClock, fullClock)` and `(fullClock, skipClock {0})` differ at a single tick
      (`n = 0` on clock `true`), are `FaceEquiv` on `VertexSubsetProtocols {0}` (identical
@@ -1015,5 +1030,1076 @@ theorem recipSys_disturbance_test :
   · intro V E _ _ S v
     exact ⟨S.limit_eq_of_isInfinite skipClock0_isInfinite v,
       S.isHole_iff_of_isInfinite skipClock0_isInfinite v⟩
+
+/-! ### Section 5: Capped Stream Forwarding on `feedbackLoopFace` -/
+
+theorem forwardCapped_run_mem (clk : Clock) (m : ℕ)
+    (U : FaceSystem feedbackLoopFace) (n : ℕ) :
+    (run (forwardCappedProto clk m) U n).1 = (n, min m (MSys.ticks clk n)) := by
+  induction n with
+  | zero =>
+    simp [run, forwardCappedProto, ticks_zero]
+  | succ n ih =>
+    change ((run (forwardCappedProto clk m) U n).1.1 + 1,
+        if clk (run (forwardCappedProto clk m) U n).1.1 &&
+            decide ((run (forwardCappedProto clk m) U n).1.2 < m) then
+          (run (forwardCappedProto clk m) U n).1.2 + 1
+        else (run (forwardCappedProto clk m) U n).1.2) =
+      (n + 1, min m (MSys.ticks clk (n + 1)))
+    rw [ih, ticks_succ]
+    dsimp only
+    refine Prod.ext rfl ?_
+    cases hclk : clk n <;> simp only [Bool.false_and, Bool.true_and, Bool.false_eq_true, ite_false,
+      add_zero]
+    by_cases hlt : MSys.ticks clk n < m
+    · have hmin : min m (MSys.ticks clk n) = MSys.ticks clk n := Nat.min_eq_right (Nat.le_of_lt hlt)
+      rw [hmin]
+      simp [hlt]
+    · have hmin : min m (MSys.ticks clk n) = m := Nat.min_eq_left (Nat.le_of_not_lt hlt)
+      rw [hmin]
+      simp
+      omega
+
+theorem forwardCapped_query (clk : Clock) (m : ℕ)
+    (U : FaceSystem feedbackLoopFace) (n : ℕ) :
+    (transcript (forwardCappedProto clk m) U n).1 =
+      (clk n && decide (MSys.ticks clk n < m)) := by
+  change (clk (run (forwardCappedProto clk m) U n).1.1 &&
+      decide ((run (forwardCappedProto clk m) U n).1.2 < m)) = _
+  rw [forwardCapped_run_mem]
+  by_cases hlt : MSys.ticks clk n < m
+  · have hmin : min m (MSys.ticks clk n) = MSys.ticks clk n := Nat.min_eq_right (Nat.le_of_lt hlt)
+    simp [hmin, hlt]
+  · have hmin : min m (MSys.ticks clk n) = m := Nat.min_eq_left (Nat.le_of_not_lt hlt)
+    simp [hmin, hlt]
+
+theorem forwardCapped_drawsFrom (clk : Clock) (m : ℕ)
+    (U : FaceSystem feedbackLoopFace) :
+    DrawsFrom clk (forwardCappedProto clk m) U := by
+  intro n hq
+  rw [forwardCapped_query] at hq
+  exact (Bool.and_eq_true _ _).mp hq |>.1
+
+theorem forwardCapped_ticksSupplied (clk : Clock) (m : ℕ)
+    (U : FaceSystem feedbackLoopFace) (N : ℕ) :
+    ticksSupplied (forwardCappedProto clk m) U N = min m (MSys.ticks clk N) := by
+  induction N with
+  | zero => simp [ticksSupplied_zero, ticks_zero]
+  | succ N ih =>
+    rw [ticksSupplied_succ, ih, forwardCapped_query, ticks_succ]
+    cases hclk : clk N
+    · simp
+    · by_cases hlt : MSys.ticks clk N < m
+      · simp [hlt]; omega
+      · simp [hlt]; omega
+
+theorem ticksSupplied_le_ticks_of_drawsFrom {clk : Clock} {M : Type}
+    {P : Protocol feedbackLoopFace M} {U : FaceSystem feedbackLoopFace}
+    (hdraw : DrawsFrom clk P U) (N : ℕ) :
+    ticksSupplied P U N ≤ MSys.ticks clk N := by
+  unfold ticksSupplied MSys.ticks
+  apply Finset.card_le_card
+  intro n hn
+  simp only [Finset.mem_filter, Finset.mem_range] at hn ⊢
+  exact ⟨hn.1, hdraw n hn.2⟩
+
+/-- **Source-constrained adaptive lower bound:** if no prefix of `clk` offers `k + 1`
+ticks, then NO adaptive protocol `P` with ANY memory `M` drawing from `clk` can ever
+move `delayLoopSys k` off `(false, false)`. -/
+theorem delayLoop_drawsFrom_below_starved (k : ℕ) {clk : Clock}
+    (hlow : ∀ N, MSys.ticks clk N < k + 1)
+    {M : Type} (P : Protocol feedbackLoopFace M) (hdraw : DrawsFrom clk P (delayLoopSys k)) :
+    (∀ n, shadow P (delayLoopSys k) n = (false, false)) ∧
+    ¬ LiftsPermanently P (delayLoopSys k) := by
+  have hbud : ∀ N, ticksSupplied P (delayLoopSys k) N < k + 1 :=
+    fun N => lt_of_le_of_lt (ticksSupplied_le_ticks_of_drawsFrom hdraw N) (hlow N)
+  have hall : ∀ n, shadow P (delayLoopSys k) n = (false, false) :=
+    delayLoop_below_budget_starved k P hbud
+  refine ⟨hall, ?_⟩
+  rintro ⟨N₀, hN₀⟩
+  have h1 := hall N₀
+  have h2 := hN₀ N₀ le_rfl
+  rw [h1] at h2
+  exact Bool.noConfusion (congrArg Prod.fst h2)
+
+private theorem delayLoop_forwardCapped_prefix (k : ℕ) (clk : Clock)
+    (T₀ : ℕ) (hT : ∀ n, n < T₀ → MSys.ticks clk n < k + 1) :
+    ∀ n, n ≤ T₀ →
+      (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) n).2.1 =
+        (delayChainSys k).boxesAt (constClock fullClock) (MSys.ticks clk n) ∧
+      (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) n).2.2 () = true := by
+  intro n hn
+  induction n with
+  | zero =>
+    rw [ticks_zero]
+    exact ⟨rfl, rfl⟩
+  | succ n ih =>
+    obtain ⟨hA, hB⟩ := ih (by omega)
+    have hlt : MSys.ticks clk n < k + 1 := hT n (by omega)
+    have hq : (forwardCappedProto clk (k + 1)).query
+        (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) n).1 = clk n := by
+      have hqt := forwardCapped_query clk (k + 1) (delayLoopSys k) n
+      change (forwardCappedProto clk (k + 1)).query
+          (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) n).1 =
+        (clk n && decide (MSys.ticks clk n < k + 1)) at hqt
+      simpa [hlt] using hqt
+    have hvA : (delayChainSys k).evalAt
+        (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) n).2.1 (Fin.last k) = false := by
+      rw [hA]
+      change (delayChainSys k).valBase (MSys.ticks clk n) (Fin.last k) = false
+      rw [delayChainSys_valBase]
+      simp [Fin.last]
+      omega
+    have hvB : goedel1Sys.evalAt
+        (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) n).2.2 () = false := by
+      rw [goedel1Sys_evalAt, hB]
+      rfl
+    constructor
+    · change (fun e =>
+          (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) n).2.1 e &&
+            (!(goedel1Sys.evalAt
+                (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) n).2.2 () ||
+                (forwardCappedProto clk (k + 1)).query
+                  (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) n).1) ||
+              ((delayChainSys k).evalAt
+                (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) n).2.1
+                ((delayChainSys k).tgt e) ^^ (delayChainSys k).b e))) = _
+      rw [hvB, Bool.false_or, hq, ticks_succ]
+      cases hclk : clk n
+      · simp only [Bool.not_false, Bool.true_or, Bool.and_true, Bool.false_eq_true, ite_false,
+          add_zero]
+        exact hA
+      · simp only [Bool.not_true, Bool.false_or, ite_true]
+        rw [hA]
+        rfl
+    · change ((run (forwardCappedProto clk (k + 1)) (delayLoopSys k) n).2.2 () &&
+          (!(delayChainSys k).evalAt
+              (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) n).2.1 (Fin.last k) ||
+            (goedel1Sys.evalAt
+              (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) n).2.2 () ^^
+              goedel1Sys.b ()))) = true
+      rw [hB, hvA]
+      rfl
+
+/-- **Exact stream-forwarding characterization on `feedbackLoopFace`:**
+forwarding available ticks of `clk` up to the first `k + 1` via
+`forwardCappedProto clk (k + 1)` permanently lifts `delayLoopSys k` if and only if
+some prefix of `clk` offers at least `k + 1` ticks. When it does, at the earliest
+prefix `T₀` reaching `k + 1` ticks the protocol charges exact `ticksSupplied = k + 1`,
+emits `false` from `T₀` onward, and holds `shadow = (true, true)` for all `n ≥ T₀ + 1`. -/
+theorem delayLoop_forwardCapped_lifts_iff (k : ℕ) (clk : Clock) :
+    (LiftsPermanently (forwardCappedProto clk (k + 1)) (delayLoopSys k) ↔
+      ∃ N, k + 1 ≤ MSys.ticks clk N) ∧
+    ((∃ N, k + 1 ≤ MSys.ticks clk N) →
+      ∃ T₀, MSys.ticks clk T₀ = k + 1 ∧
+        (∀ N, T₀ ≤ N →
+          ticksSupplied (forwardCappedProto clk (k + 1)) (delayLoopSys k) N = k + 1) ∧
+        (∀ n, T₀ ≤ n →
+          (transcript (forwardCappedProto clk (k + 1)) (delayLoopSys k) n).1 = false) ∧
+        (∀ n, T₀ + 1 ≤ n →
+          shadow (forwardCappedProto clk (k + 1)) (delayLoopSys k) n = (true, true))) := by
+  have hsuff : (∃ N, k + 1 ≤ MSys.ticks clk N) →
+      ∃ T₀, MSys.ticks clk T₀ = k + 1 ∧
+        (∀ N, T₀ ≤ N →
+          ticksSupplied (forwardCappedProto clk (k + 1)) (delayLoopSys k) N = k + 1) ∧
+        (∀ n, T₀ ≤ n →
+          (transcript (forwardCappedProto clk (k + 1)) (delayLoopSys k) n).1 = false) ∧
+        (∀ n, T₀ + 1 ≤ n →
+          shadow (forwardCappedProto clk (k + 1)) (delayLoopSys k) n = (true, true)) := by
+    intro hex
+    classical
+    let T₀ := Nat.find hex
+    have hT₀_ge : k + 1 ≤ MSys.ticks clk T₀ := Nat.find_spec hex
+    have hT₀_min : ∀ n, n < T₀ → MSys.ticks clk n < k + 1 :=
+      fun n hn => Nat.lt_of_not_ge (Nat.find_min hex hn)
+    have hT₀_pos : 0 < T₀ := by
+      by_contra h0
+      have hz : T₀ = 0 := by omega
+      rw [hz, ticks_zero] at hT₀_ge
+      omega
+    have hT₀_eq : MSys.ticks clk T₀ = k + 1 := by
+      have hprev := hT₀_min (T₀ - 1) (by omega)
+      have hstep : MSys.ticks clk T₀ = MSys.ticks clk (T₀ - 1 + 1) := by
+        congr 1; omega
+      rw [hstep, ticks_succ] at hT₀_ge ⊢
+      split_ifs at hT₀_ge ⊢ <;> omega
+    have hpref := delayLoop_forwardCapped_prefix k clk T₀ hT₀_min T₀ le_rfl
+    have hA_T₀ : (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) T₀).2.1 =
+        fun _ => false := by
+      rw [hpref.1, hT₀_eq]
+      funext e
+      rw [delayChainSys_boxesAt_base]
+      simp [show ¬ k + 1 ≤ e.val by omega]
+    have hstate_after : ∀ m : ℕ,
+        (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) (T₀ + 1 + m)).2 =
+          (fun _ => false, fun _ => false) := by
+      intro m
+      induction m with
+      | zero =>
+        change (fun e =>
+            (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) T₀).2.1 e && _,
+          fun e =>
+            (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) T₀).2.2 e &&
+              (!(delayChainSys k).evalAt
+                  (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) T₀).2.1 (Fin.last k) ||
+                (goedel1Sys.evalAt
+                  (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) T₀).2.2 () ^^
+                  goedel1Sys.b e))) = (fun _ => false, fun _ => false)
+        rw [hA_T₀]
+        apply Prod.ext
+        · funext e; rfl
+        · funext ⟨⟩
+          dsimp only
+          rw [delayChainSys_evalAt, goedel1Sys_evalAt, hpref.2]
+          rfl
+      | succ m ih =>
+        change (fun e =>
+            (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) (T₀ + 1 + m)).2.1 e && _,
+          fun e =>
+            (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) (T₀ + 1 + m)).2.2 e && _) =
+          (fun _ => false, fun _ => false)
+        rw [ih]
+        apply Prod.ext <;> (funext _; rfl)
+    refine ⟨T₀, hT₀_eq, ?_, ?_, ?_⟩
+    · intro N hN
+      rw [forwardCapped_ticksSupplied]
+      have hge : k + 1 ≤ MSys.ticks clk N := hT₀_ge.trans (ticks_mono clk hN)
+      exact Nat.min_eq_left hge
+    · intro n hn
+      rw [forwardCapped_query]
+      have hge : k + 1 ≤ MSys.ticks clk n := hT₀_ge.trans (ticks_mono clk hn)
+      simp [show ¬ MSys.ticks clk n < k + 1 by omega]
+    · intro n hn
+      obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
+      change ((delayChainSys k).evalAt
+            (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) (T₀ + 1 + m)).2.1 (Fin.last k),
+          goedel1Sys.evalAt
+            (run (forwardCappedProto clk (k + 1)) (delayLoopSys k) (T₀ + 1 + m)).2.2 ()) =
+        (true, true)
+      rw [hstate_after m, delayChainSys_evalAt, goedel1Sys_evalAt]
+      rfl
+  refine ⟨⟨?_, fun hex => ?_⟩, hsuff⟩
+  · intro hlift
+    by_contra hno
+    push Not at hno
+    exact (delayLoop_drawsFrom_below_starved k hno (forwardCappedProto clk (k + 1))
+      (forwardCapped_drawsFrom clk (k + 1) (delayLoopSys k))).2 hlift
+  · obtain ⟨T₀, _, _, _, hsh⟩ := hsuff hex
+    exact ⟨T₀ + 1, hsh⟩
+
+/-- **Boundary case `k = 0` vs. `k ≥ 1` for the synchronous `asymCycleGraph`:**
+under synchronous clocking `(fullClock, fullClock)`, repair fails at edges `0` and `1`
+and `vertex0Clock` emits only a single tick at `t = 0`. That single tick already lifts
+`delayLoopSys 0` permanently via `forwardCappedProto · 1` (charge `1`), whereas for
+every `k ≥ 1` no adaptive protocol drawing from `vertex0Clock` can lift `delayLoopSys k`. -/
+theorem asymCycle_sync_boundary_k0 :
+    let Wsync := pairClock fullClock fullClock
+    let clkSync := vertex0Clock asymPhaseTrueChan Wsync
+    (¬ asymCycleGraph.equation ((asymCycleGraph.system asymPhaseTrueChan).limit Wsync) 0 ∧
+      ¬ asymCycleGraph.equation ((asymCycleGraph.system asymPhaseTrueChan).limit Wsync) 1) ∧
+    (∀ n, clkSync n = decide (n = 0)) ∧
+    ((∀ N, 1 ≤ N → ticksSupplied (forwardCappedProto clkSync 1) (delayLoopSys 0) N = 1) ∧
+      (∀ n, 1 ≤ n → (transcript (forwardCappedProto clkSync 1) (delayLoopSys 0) n).1 = false) ∧
+      (∀ n, 2 ≤ n → shadow (forwardCappedProto clkSync 1) (delayLoopSys 0) n = (true, true)) ∧
+      LiftsPermanently (forwardCappedProto clkSync 1) (delayLoopSys 0)) ∧
+    (∀ k : ℕ, 1 ≤ k → ∀ (M : Type) (P : Protocol feedbackLoopFace M),
+      DrawsFrom clkSync P (delayLoopSys k) →
+      (∀ n, shadow P (delayLoopSys k) n = (false, false)) ∧
+      ¬ LiftsPermanently P (delayLoopSys k)) := by
+  let Wsync := pairClock fullClock fullClock
+  let clkSync := vertex0Clock asymPhaseTrueChan Wsync
+  have hsync_box0 : ∀ n, 1 ≤ n →
+      (asymCycleGraph.system asymPhaseTrueChan).boxesAt Wsync n 0 = false := by
+    intro n hn
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    induction m with
+    | zero => decide
+    | succ m ih =>
+      have ih' := ih (by omega)
+      change ((asymCycleGraph.system asymPhaseTrueChan).boxesAt Wsync (m + 1) 0 && _) = false
+      rw [ih']; rfl
+  have hclk : ∀ n, clkSync n = decide (n = 0) := by
+    intro n
+    cases n with
+    | zero => decide
+    | succ m =>
+      change (asymCycleGraph.system asymPhaseTrueChan).val Wsync (m + 1) 0 = false
+      rw [MSys.val, asymCycleGraph.eval, hsync_box0 (m + 1) (by omega)]
+      rfl
+  have hticks : ∀ N, MSys.ticks clkSync N = if N = 0 then 0 else 1 := by
+    intro N
+    cases N with
+    | zero => simp [ticks_zero]
+    | succ m =>
+      have hfilt : (Finset.range (m + 1)).filter (fun n => clkSync n = true) = {0} := by
+        ext n
+        simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton, hclk]
+        constructor
+        · rintro ⟨_, h⟩; simpa using h
+        · rintro rfl; exact ⟨by omega, rfl⟩
+      unfold MSys.ticks
+      rw [hfilt]
+      simp
+  -- Prove directly using `T₀ = 1` via `delayLoop_forwardCapped_prefix`
+  have hpref1 := delayLoop_forwardCapped_prefix 0 clkSync 1
+    (fun n hn => by
+      have hn0 : n = 0 := by omega
+      rw [hn0, ticks_zero]
+      omega) 1 le_rfl
+  have hA1 : (run (forwardCappedProto clkSync 1) (delayLoopSys 0) 1).2.1 = fun _ => false := by
+    rw [hpref1.1, hticks]
+    funext e
+    rw [delayChainSys_boxesAt_base]
+    simp
+  have hB1 : (run (forwardCappedProto clkSync 1) (delayLoopSys 0) 1).2.2 () = true := hpref1.2
+  have hstate2 : ∀ n, 2 ≤ n →
+      (run (forwardCappedProto clkSync 1) (delayLoopSys 0) n).2 =
+        (fun _ => false, fun _ => false) := by
+    intro n hn
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    induction m with
+    | zero =>
+      change (fun e =>
+          (run (forwardCappedProto clkSync 1) (delayLoopSys 0) 1).2.1 e && _,
+        fun e =>
+          (run (forwardCappedProto clkSync 1) (delayLoopSys 0) 1).2.2 e &&
+            (!(delayChainSys 0).evalAt
+                (run (forwardCappedProto clkSync 1) (delayLoopSys 0) 1).2.1 (Fin.last 0) ||
+              (goedel1Sys.evalAt
+                (run (forwardCappedProto clkSync 1) (delayLoopSys 0) 1).2.2 () ^^
+                goedel1Sys.b e))) = (fun _ => false, fun _ => false)
+      rw [hA1]
+      apply Prod.ext
+      · funext e; rfl
+      · funext ⟨⟩
+        dsimp only
+        rw [delayChainSys_evalAt, goedel1Sys_evalAt, hB1]
+        rfl
+    | succ m ih =>
+      have ih' := ih (by omega)
+      change (fun e =>
+          (run (forwardCappedProto clkSync 1) (delayLoopSys 0) (m + 2)).2.1 e && _,
+        fun e =>
+          (run (forwardCappedProto clkSync 1) (delayLoopSys 0) (m + 2)).2.2 e && _) =
+        (fun _ => false, fun _ => false)
+      rw [ih']
+      apply Prod.ext <;> (funext _; rfl)
+  refine ⟨asymCycle_sync_vs_dilated.1, hclk, ⟨?_, ?_, ?_, ⟨2, ?_⟩⟩, ?_⟩
+  · intro N hN
+    rw [forwardCapped_ticksSupplied, hticks]
+    simp [show N ≠ 0 by omega]
+  · intro n hn
+    rw [forwardCapped_query, hticks]
+    simp [show n ≠ 0 by omega]
+  · intro n hn
+    change ((delayChainSys 0).evalAt
+          (run (forwardCappedProto clkSync 1) (delayLoopSys 0) n).2.1 (Fin.last 0),
+        goedel1Sys.evalAt
+          (run (forwardCappedProto clkSync 1) (delayLoopSys 0) n).2.2 ()) = (true, true)
+    rw [hstate2 n hn, delayChainSys_evalAt, goedel1Sys_evalAt]
+    rfl
+  · intro n hn
+    change ((delayChainSys 0).evalAt
+          (run (forwardCappedProto clkSync 1) (delayLoopSys 0) n).2.1 (Fin.last 0),
+        goedel1Sys.evalAt
+          (run (forwardCappedProto clkSync 1) (delayLoopSys 0) n).2.2 ()) = (true, true)
+    rw [hstate2 n hn, delayChainSys_evalAt, goedel1Sys_evalAt]
+    rfl
+  · intro k hk M P hdraw
+    refine delayLoop_drawsFrom_below_starved k ?_ P hdraw
+    intro N
+    rw [hticks]
+    split_ifs <;> omega
+
+/-! ### Section 6: Exact Joint Repair-and-Lift Price Law on `asymCycleGraph` -/
+
+/-- Exact correspondence between `asymPhaseVal b` on `Fin 5` and
+`Parallaxis.Repair.Cycle.phase asymTwist b` on `ℕ`. -/
+theorem asymPhaseVal_iff_phase (b : Bool) (i : Fin 5) :
+    asymPhaseVal b i = true ↔ phase asymTwist b i.val := by
+  have hc0 : count asymTwist 0 = 0 := rfl
+  have hc1 : count asymTwist 1 = 1 := by unfold count; simp [asymTwist]
+  have hc2 : count asymTwist 2 = 2 := by
+    rw [show (2 : ℕ) = 1 + 1 by rfl, count_succ, hc1]
+    simp [asymTwist]
+  have hc3 : count asymTwist 3 = 2 := by
+    rw [show (3 : ℕ) = 2 + 1 by rfl, count_succ, hc2]
+    simp [asymTwist]
+  have hc4 : count asymTwist 4 = 2 := by
+    rw [show (4 : ℕ) = 3 + 1 by rfl, count_succ, hc3]
+    simp [asymTwist]
+  cases b <;> fin_cases i <;> simp [asymPhaseVal, phase, hc0, hc1, hc2, hc3, hc4]
+
+/-- **Relating `asymCycleGraph` equations to the two `RepairPrice` phases:**
+every vertex assignment solving all five erased equations of `asymCycleGraph` is
+uniquely one of the two phases `asymPhaseVal true` or `asymPhaseVal false`. -/
+theorem asymCycle_equation_iff_phase (x : Fin 5 → Bool) :
+    (∀ i : Fin 5, asymCycleGraph.equation x i) ↔
+      ∃! b : Bool, ∀ i : Fin 5, x i = asymPhaseVal b i := by
+  constructor
+  · intro heq
+    have h0 := heq 0; have h1 := heq 1; have h2 := heq 2; have h3 := heq 3; have h4 := heq 4
+    dsimp [Graph.equation, Graph.sign, asymCycleGraph] at h0 h1 h2 h3 h4
+    refine ⟨x 0, ?_, ?_⟩
+    · intro i
+      fin_cases i <;> cases hx0 : x 0 <;> simp_all [asymPhaseVal]
+    · intro c hc
+      have hc0 := hc 0
+      cases c <;> simp [asymPhaseVal] at hc0 <;> exact hc0.symm
+  · rintro ⟨b, hb, _⟩ i
+    unfold Graph.equation Graph.sign
+    rw [hb i, hb (asymCycleGraph.next i)]
+    cases b <;> fin_cases i <;> decide
+
+/-- **`asymPhaseTrueChan` cannot realize phase `false` at any fair schedule:**
+edges `1` and `2` share channel `false`, so at their common first tick edge `2` has
+not yet flipped and edge `1` dies irreversibly. -/
+theorem asymPhaseTrueChan_cannot_realize_false (W2 : Bool → Clock)
+    (hfair : Fair (Graph.ticks asymPhaseTrueChan W2)) :
+    (asymCycleGraph.system asymPhaseTrueChan).limit W2 1 = false ∧
+    ¬ (∀ i : Fin 5, (asymCycleGraph.system asymPhaseTrueChan).limit W2 i = asymPhaseVal false i) := by
+  have hex : ∃ n, W2 false n = true := by
+    obtain ⟨n, _, hn⟩ := hfair 1 0
+    exact ⟨n, hn⟩
+  classical
+  let t := Nat.find hex
+  have ht_true : W2 false t = true := Nat.find_spec hex
+  have ht_min : ∀ m, m < t → W2 false m = false := by
+    intro m hm
+    have hne := Nat.find_min hex hm
+    cases h : W2 false m
+    · rfl
+    · exact absurd h hne
+  have hbox2_t : (asymCycleGraph.system asymPhaseTrueChan).boxesAt W2 t 2 = true := by
+    suffices ∀ m, m ≤ t → (asymCycleGraph.system asymPhaseTrueChan).boxesAt W2 m 2 = true from
+      this t le_rfl
+    intro m hm
+    induction m with
+    | zero => rfl
+    | succ m ih =>
+      have ih' := ih (by omega)
+      have hm_f : W2 false m = false := ht_min m (by omega)
+      change ((asymCycleGraph.system asymPhaseTrueChan).boxesAt W2 m 2 &&
+          (!W2 false m || _)) = true
+      rw [ih', hm_f]
+      rfl
+  have hbox1_dead : (asymCycleGraph.system asymPhaseTrueChan).boxesAt W2 (t + 1) 1 = false := by
+    change ((asymCycleGraph.system asymPhaseTrueChan).boxesAt W2 t 1 &&
+        (!W2 false t ||
+          ((asymCycleGraph.system asymPhaseTrueChan).evalAt
+            ((asymCycleGraph.system asymPhaseTrueChan).boxesAt W2 t) 2 ^^ true))) = false
+    rw [ht_true, asymCycleGraph.eval, hbox2_t]
+    simp [asymCycleGraph]
+  have hdies1 : dies asymCycleGraph.next asymCycleGraph.twist
+      (Graph.ticks asymPhaseTrueChan W2) 1 :=
+    ⟨t + 1, (asymCycleGraph.bridge asymPhaseTrueChan W2 (t + 1) 1).mpr hbox1_dead⟩
+  have hlim1 : (asymCycleGraph.system asymPhaseTrueChan).limit W2 1 = false := by
+    rw [asymCycleGraph.final_value, decide_eq_true hdies1]
+    rfl
+  refine ⟨hlim1, ?_⟩
+  intro hph
+  have h1 := hph 1
+  rw [hlim1] at h1
+  exact Bool.noConfusion h1
+
+/-- Complete exact behavior of `asymCycleGraph.system asymPhaseFalseChan` under
+`asymPhaseFalseClocks a d` whenever `a + 4 ≤ d`. -/
+theorem asymPhaseFalseClocks_behavior (a d : ℕ) (had : a + 4 ≤ d) :
+    let W2 := asymPhaseFalseClocks a d
+    let S := asymCycleGraph.system asymPhaseFalseChan
+    Fair (Graph.ticks asymPhaseFalseChan W2) ∧
+    (∀ D, Cap (Graph.ticks asymPhaseFalseChan W2) D ↔ d ≤ D) ∧
+    (∀ n, S.val W2 n 0 = decide (n ≤ a)) ∧
+    (∀ n, a + 4 ≤ n → ∀ i : Fin 5, S.val W2 n i = asymPhaseVal false i) ∧
+    (∀ i : Fin 5, S.limit W2 i = asymPhaseVal false i) ∧
+    (∀ i : Fin 5, asymCycleGraph.equation (S.limit W2) i) := by
+  let W2 := asymPhaseFalseClocks a d
+  let S := asymCycleGraph.system asymPhaseFalseChan
+  have hfair : Fair (Graph.ticks asymPhaseFalseChan W2) := by
+    intro i m
+    refine ⟨max m d, le_max_left _ _, ?_⟩
+    unfold Graph.ticks asymPhaseFalseChan W2 asymPhaseFalseClocks pairClock delayFromClock
+    by_cases hi : i.val = 1
+    · simp [hi]
+    · simp [hi]; omega
+  have hcap : ∀ D, Cap (Graph.ticks asymPhaseFalseChan W2) D ↔ d ≤ D := by
+    intro D
+    constructor
+    · intro hc
+      obtain ⟨n, hnD, hnt⟩ := hc 1
+      change decide (d ≤ n) = true at hnt
+      have hdn : d ≤ n := of_decide_eq_true hnt
+      omega
+    · intro hdD i
+      refine ⟨d, hdD, ?_⟩
+      unfold Graph.ticks asymPhaseFalseChan W2 asymPhaseFalseClocks pairClock delayFromClock
+      by_cases hi : i.val = 1
+      · simp [hi]
+      · simp [hi]; omega
+  have hboxes : ∀ n,
+      S.boxesAt W2 n 0 = decide (n ≤ a) ∧
+      S.boxesAt W2 n 1 = true ∧
+      S.boxesAt W2 n 2 = decide (n ≤ a + 3) ∧
+      S.boxesAt W2 n 3 = decide (n ≤ a + 2) ∧
+      S.boxesAt W2 n 4 = decide (n ≤ a + 1) := by
+    intro n
+    induction n with
+    | zero => simp [MSys.boxesAt]
+    | succ n ih =>
+      obtain ⟨h0, h1, h2, h3, h4⟩ := ih
+      have heval : ∀ i : Fin 5, S.evalAt (S.boxesAt W2 n) i = S.boxesAt W2 n i := by
+        intro i
+        rw [asymCycleGraph.eval]
+        simp [asymCycleGraph]
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
+      · change (S.boxesAt W2 n 0 &&
+            (!delayFromClock a n || (S.evalAt (S.boxesAt W2 n) 1 ^^ true))) =
+          decide (n + 1 ≤ a)
+        rw [h0, heval 1, h1]
+        unfold delayFromClock
+        by_cases hna : n + 1 ≤ a
+        · have h1' : n ≤ a := by omega
+          have h2' : ¬ a ≤ n := by omega
+          simp [hna, h1', h2']
+        · by_cases h1' : n ≤ a
+          · have h2' : a ≤ n := by omega
+            simp [hna, h1', h2']
+          · simp [hna, h1']
+      · change (S.boxesAt W2 n 1 &&
+            (!delayFromClock d n || (S.evalAt (S.boxesAt W2 n) 2 ^^ true))) = true
+        rw [h1, heval 2, h2]
+        unfold delayFromClock
+        by_cases hdn : d ≤ n
+        · have hne : ¬ n ≤ a + 3 := by omega
+          simp [hdn, hne]
+        · simp [hdn]
+      · change (S.boxesAt W2 n 2 &&
+            (!delayFromClock a n || (S.evalAt (S.boxesAt W2 n) 3 ^^ false))) =
+          decide (n + 1 ≤ a + 3)
+        rw [h2, heval 3, h3]
+        unfold delayFromClock
+        by_cases h1' : n + 1 ≤ a + 3
+        · have h2' : n ≤ a + 3 := by omega
+          have h3' : n ≤ a + 2 := by omega
+          simp [h1', h2', h3']
+        · by_cases h2' : n ≤ a + 3
+          · have ha' : a ≤ n := by omega
+            have h3' : ¬ n ≤ a + 2 := by omega
+            simp [h1', h2', ha', h3']
+          · simp [h1', h2']
+      · change (S.boxesAt W2 n 3 &&
+            (!delayFromClock a n || (S.evalAt (S.boxesAt W2 n) 4 ^^ false))) =
+          decide (n + 1 ≤ a + 2)
+        rw [h3, heval 4, h4]
+        unfold delayFromClock
+        by_cases h1' : n + 1 ≤ a + 2
+        · have h2' : n ≤ a + 2 := by omega
+          have h3' : n ≤ a + 1 := by omega
+          simp [h1', h2', h3']
+        · by_cases h2' : n ≤ a + 2
+          · have ha' : a ≤ n := by omega
+            have h3' : ¬ n ≤ a + 1 := by omega
+            simp [h1', h2', ha', h3']
+          · simp [h1', h2']
+      · change (S.boxesAt W2 n 4 &&
+            (!delayFromClock a n || (S.evalAt (S.boxesAt W2 n) 0 ^^ false))) =
+          decide (n + 1 ≤ a + 1)
+        rw [h4, heval 0, h0]
+        unfold delayFromClock
+        by_cases h1' : n + 1 ≤ a + 1
+        · have h2' : n ≤ a + 1 := by omega
+          have h3' : n ≤ a := by omega
+          simp [h1', h2', h3']
+        · by_cases h2' : n ≤ a + 1
+          · have ha' : a ≤ n := by omega
+            have h3' : ¬ n ≤ a := by omega
+            simp [h1', h2', ha', h3']
+          · simp [h1', h2']
+  have hval_eq_box : ∀ n (i : Fin 5), S.val W2 n i = S.boxesAt W2 n i := by
+    intro n i
+    rw [MSys.val, asymCycleGraph.eval]
+    simp [asymCycleGraph]
+  have hval0 : ∀ n, S.val W2 n 0 = decide (n ≤ a) := fun n => by
+    rw [hval_eq_box, (hboxes n).1]
+  have hstab : ∀ n, a + 4 ≤ n → ∀ i : Fin 5, S.val W2 n i = asymPhaseVal false i := by
+    intro n hn i
+    rw [hval_eq_box]
+    obtain ⟨h0, h1, h2, h3, h4⟩ := hboxes n
+    fin_cases i
+    · change S.boxesAt W2 n 0 = false
+      rw [h0]; simp [show ¬ n ≤ a by omega]
+    · exact h1
+    · change S.boxesAt W2 n 2 = false
+      rw [h2]; simp [show ¬ n ≤ a + 3 by omega]
+    · change S.boxesAt W2 n 3 = false
+      rw [h3]; simp [show ¬ n ≤ a + 2 by omega]
+    · change S.boxesAt W2 n 4 = false
+      rw [h4]; simp [show ¬ n ≤ a + 1 by omega]
+  have hlim : ∀ i : Fin 5, S.limit W2 i = asymPhaseVal false i := by
+    intro i
+    obtain ⟨N, hN⟩ := S.eventually_eq_limit_vertex W2 i
+    rw [← hN (max N (a + 4)) (le_max_left _ _)]
+    exact hstab (max N (a + 4)) (le_max_right _ _) i
+  have heq : ∀ i : Fin 5, asymCycleGraph.equation (S.limit W2) i :=
+    (asymCycle_equation_iff_phase (S.limit W2)).mpr
+      ⟨false, hlim, fun c hc => by
+        have h0 := (hc 0).symm.trans (hlim 0)
+        cases c <;> simp [asymPhaseVal] at h0 ⊢⟩
+  exact ⟨hfair, hcap, hval0, hstab, hlim, heq⟩
+
+/-- **Exact Joint Repair-and-Lift Price Law on `asymCycleGraph`:**
+for every `k D : ℕ` and phase `b : Bool`, the following three conditions are equivalent:
+1. Some arbitrary fair 5-edge schedule `W : Fin 5 → Clock` with `Cap D` repairs
+   `asymCycleGraph.system id` in phase `b` AND some adaptive protocol `P` (with any
+   memory `M`) drawing from `vertex0Clock id W` permanently lifts `delayLoopSys k`.
+2. The explicit 2-clock assignment `asymPhaseChan b` admits a fair 2-clock schedule
+   `W2 : Bool → Clock` with `Cap D` repairing `asymCycleGraph.system (asymPhaseChan b)`
+   in phase `b` AND permanently lifting `delayLoopSys k` via
+   `forwardCappedProto (vertex0Clock (asymPhaseChan b) W2) (k + 1)`.
+3. `if b then 1 ≤ D else k + 4 ≤ D` (exact joint price `1` for phase `true` and
+   `k + 4` for phase `false`, recovering the bare repair prices `1` and `4` at `k = 0`). -/
+theorem asymCycle_joint_repair_and_lift_iff (k D : ℕ) (b : Bool) :
+    ((∃ W : Fin 5 → Clock,
+        Fair (Graph.ticks id W) ∧
+        Cap (Graph.ticks id W) D ∧
+        (∀ i : Fin 5, asymCycleGraph.equation ((asymCycleGraph.system id).limit W) i) ∧
+        (∀ i : Fin 5, (asymCycleGraph.system id).limit W i = asymPhaseVal b i) ∧
+        ∃ (M : Type) (P : Protocol feedbackLoopFace M),
+          DrawsFrom (vertex0Clock id W) P (delayLoopSys k) ∧
+          LiftsPermanently P (delayLoopSys k)) ↔
+      (if b then 1 ≤ D else k + 4 ≤ D)) ∧
+    ((∃ W2 : Bool → Clock,
+        Fair (Graph.ticks (asymPhaseChan b) W2) ∧
+        Cap (Graph.ticks (asymPhaseChan b) W2) D ∧
+        (∀ i : Fin 5,
+          asymCycleGraph.equation ((asymCycleGraph.system (asymPhaseChan b)).limit W2) i) ∧
+        (∀ i : Fin 5,
+          (asymCycleGraph.system (asymPhaseChan b)).limit W2 i = asymPhaseVal b i) ∧
+        LiftsPermanently
+          (forwardCappedProto (vertex0Clock (asymPhaseChan b) W2) (k + 1)) (delayLoopSys k)) ↔
+      (if b then 1 ≤ D else k + 4 ≤ D)) := by
+  -- Step 1: Lower bound `(1) → (3)` for arbitrary 5-edge fair schedules `W` and adaptive `P`
+  have hlower :
+      (∃ W : Fin 5 → Clock,
+        Fair (Graph.ticks id W) ∧
+        Cap (Graph.ticks id W) D ∧
+        (∀ i : Fin 5, asymCycleGraph.equation ((asymCycleGraph.system id).limit W) i) ∧
+        (∀ i : Fin 5, (asymCycleGraph.system id).limit W i = asymPhaseVal b i) ∧
+        ∃ (M : Type) (P : Protocol feedbackLoopFace M),
+          DrawsFrom (vertex0Clock id W) P (delayLoopSys k) ∧
+          LiftsPermanently P (delayLoopSys k)) →
+      (if b then 1 ≤ D else k + 4 ≤ D) := by
+    rintro ⟨W, hfair, hcap, _, hlim, M, P, hdraw, hlift⟩
+    classical
+    cases b with
+    | true =>
+      simp only [ite_true]
+      by_contra hD0
+      have hDz : D = 0 := by omega
+      obtain ⟨n, hn0, hnt⟩ := hcap 0
+      have hnz : n = 0 := by omega
+      subst hnz
+      have hbox0_dead : (asymCycleGraph.system id).boxesAt W 1 0 = false := by
+        change (true && (!W 0 0 ||
+            ((asymCycleGraph.system id).evalAt (fun _ => true) 1 ^^ true))) = false
+        have hw0 : W 0 0 = true := hnt
+        rw [hw0, asymCycleGraph.eval]
+        simp [asymCycleGraph]
+      have hdies0 : dies asymCycleGraph.next asymCycleGraph.twist
+          (Graph.ticks id W) 0 :=
+        ⟨1, (asymCycleGraph.bridge id W 1 0).mpr hbox0_dead⟩
+      have hlim0 : (asymCycleGraph.system id).limit W 0 = false := by
+        rw [asymCycleGraph.final_value, decide_eq_true hdies0]; rfl
+      have htrue0 := hlim 0
+      rw [hlim0] at htrue0
+      exact Bool.noConfusion htrue0
+    | false =>
+      simp only [Bool.false_eq_true, ite_false]
+      -- Extract `∃ N, k + 1 ≤ MSys.ticks (vertex0Clock id W) N` from `hdraw` + `hlift`
+      have hex_ticks : ∃ N, k + 1 ≤ MSys.ticks (vertex0Clock id W) N := by
+        by_contra hno
+        push Not at hno
+        exact (delayLoop_drawsFrom_below_starved k hno P hdraw).2 hlift
+      -- Edge 1 survives forever in phase `false`
+      have hnot_dies1 : ¬ dies asymCycleGraph.next asymCycleGraph.twist
+          (Graph.ticks id W) 1 := by
+        intro hd1
+        have h1 := hlim 1
+        rw [asymCycleGraph.final_value, decide_eq_true hd1] at h1
+        exact Bool.noConfusion h1
+      have hbox1_true : ∀ n, (asymCycleGraph.system id).boxesAt W n 1 = true := by
+        intro n
+        by_contra hne
+        have hf : (asymCycleGraph.system id).boxesAt W n 1 = false := by
+          cases h : (asymCycleGraph.system id).boxesAt W n 1
+          · rfl
+          · exact absurd h hne
+        exact hnot_dies1 ⟨n, (asymCycleGraph.bridge id W n 1).mpr hf⟩
+      -- Earliest tick `t₀` of edge `0`
+      have h0_ex : ∃ n, W 0 n = true := by
+        obtain ⟨n, _, hn⟩ := hfair 0 0
+        exact ⟨n, hn⟩
+      classical
+      let t₀ := Nat.find h0_ex
+      have ht₀_true : W 0 t₀ = true := Nat.find_spec h0_ex
+      have ht₀_min : ∀ m, m < t₀ → W 0 m = false := by
+        intro m hm
+        have hne := Nat.find_min h0_ex hm
+        cases h : W 0 m
+        · rfl
+        · exact absurd h hne
+      -- Edge `0` has NOT flipped for any `n ≤ t₀`
+      have hno_flip0 : ∀ n, n ≤ t₀ →
+          ¬ Parallaxis.Repair.flip asymCycleGraph.next asymCycleGraph.twist
+              (Graph.ticks id W) n 0 := by
+        intro n hn
+        induction n with
+        | zero => exact id
+        | succ n ih =>
+          rintro (hprev | ⟨htick, _⟩)
+          · exact ih (by omega) hprev
+          · have hm := ht₀_min n (by omega)
+            change W 0 n = true at htick
+            rw [hm] at htick
+            exact Bool.noConfusion htick
+      -- Edge `0` dies at `t₀ + 1`, so `vertex0Clock id W n = false` for all `n ≥ t₀ + 1`
+      have hbox0_dead : (asymCycleGraph.system id).boxesAt W (t₀ + 1) 0 = false := by
+        change ((asymCycleGraph.system id).boxesAt W t₀ 0 &&
+            (!W 0 t₀ || ((asymCycleGraph.system id).evalAt
+              ((asymCycleGraph.system id).boxesAt W t₀) 1 ^^ true))) = false
+        rw [ht₀_true, asymCycleGraph.eval, hbox1_true t₀]
+        simp [asymCycleGraph]
+      have hval0_false : ∀ n, t₀ + 1 ≤ n → vertex0Clock id W n = false := by
+        intro n hn
+        have hfl : Parallaxis.Repair.flip asymCycleGraph.next asymCycleGraph.twist
+            (Graph.ticks id W) n 0 :=
+          Parallaxis.Repair.stays _ _ _
+            ((asymCycleGraph.bridge id W (t₀ + 1) 0).mpr hbox0_dead) hn
+        have hbx : (asymCycleGraph.system id).boxesAt W n 0 = false :=
+          (asymCycleGraph.bridge id W n 0).mp hfl
+        unfold vertex0Clock
+        rw [MSys.val, asymCycleGraph.eval, hbx]
+        rfl
+      -- Hence total ticks of `vertex0Clock id W` are at most `t₀ + 1`, forcing `k ≤ t₀`
+      have hticks_le : ∀ N, MSys.ticks (vertex0Clock id W) N ≤ t₀ + 1 := by
+        intro N
+        have hsub : (Finset.range N).filter (fun m => vertex0Clock id W m = true) ⊆
+            Finset.range (t₀ + 1) := by
+          intro m hm
+          have hmt := (Finset.mem_filter.mp hm).2
+          rw [Finset.mem_range]
+          by_contra hge
+          have hf := hval0_false m (by omega)
+          rw [hmt] at hf
+          exact Bool.noConfusion hf
+        exact (Finset.card_le_card hsub).trans (by simp)
+      obtain ⟨N, hN⟩ := hex_ticks
+      have hk_le_t₀ : k ≤ t₀ := by
+        have := hticks_le N
+        omega
+      -- Propagation lower bounds through untwisted edges `4 → 3 → 2`
+      have hno_flip_step : ∀ (i : Fin 5) (r : ℕ),
+          ¬ asymCycleGraph.twist i →
+          (∀ n, n ≤ r → ¬ Parallaxis.Repair.flip asymCycleGraph.next asymCycleGraph.twist
+              (Graph.ticks id W) n (asymCycleGraph.next i)) →
+          ∀ n, n ≤ r + 1 → ¬ Parallaxis.Repair.flip asymCycleGraph.next asymCycleGraph.twist
+              (Graph.ticks id W) n i := by
+        intro i r hntw hnext n hn
+        induction n with
+        | zero => exact id
+        | succ n ih =>
+          rintro (hprev | ⟨_, ⟨htw, _⟩ | ⟨_, hfn⟩⟩)
+          · exact ih (by omega) hprev
+          · exact hntw htw
+          · exact hnext n (by omega) hfn
+      have hno_flip4 : ∀ n, n ≤ t₀ + 1 →
+          ¬ Parallaxis.Repair.flip asymCycleGraph.next asymCycleGraph.twist
+              (Graph.ticks id W) n 4 :=
+        hno_flip_step 4 t₀ (by unfold Graph.twist Graph.initial asymCycleGraph; decide) hno_flip0
+      have hno_flip3 : ∀ n, n ≤ t₀ + 2 →
+          ¬ Parallaxis.Repair.flip asymCycleGraph.next asymCycleGraph.twist
+              (Graph.ticks id W) n 3 :=
+        hno_flip_step 3 (t₀ + 1) (by unfold Graph.twist Graph.initial asymCycleGraph; decide)
+          hno_flip4
+      have hno_flip2 : ∀ n, n ≤ t₀ + 3 →
+          ¬ Parallaxis.Repair.flip asymCycleGraph.next asymCycleGraph.twist
+              (Graph.ticks id W) n 2 :=
+        hno_flip_step 2 (t₀ + 2) (by unfold Graph.twist Graph.initial asymCycleGraph; decide)
+          hno_flip3
+      -- Edge `1` ticks by `D`; by `Parallaxis.Repair.required`, `flip n₁ 2` holds, so `t₀ + 4 ≤ n₁ ≤ D`
+      obtain ⟨n₁, hn₁D, hn₁t⟩ := hcap 1
+      have hflip2 : Parallaxis.Repair.flip asymCycleGraph.next asymCycleGraph.twist
+          (Graph.ticks id W) n₁ 2 :=
+        Parallaxis.Repair.required asymCycleGraph.next asymCycleGraph.twist
+          (Graph.ticks id W) 1
+          (by unfold Graph.twist Graph.initial asymCycleGraph; decide)
+          hnot_dies1 n₁ hn₁t
+      have ht₀4_le : t₀ + 4 ≤ n₁ := by
+        by_contra hlt
+        exact hno_flip2 n₁ (by omega) hflip2
+      omega
+  -- Step 2: Upper bound `(3) → (2)` via explicit 2-clock schedules
+  have hupper :
+      (if b then 1 ≤ D else k + 4 ≤ D) →
+      ∃ W2 : Bool → Clock,
+        Fair (Graph.ticks (asymPhaseChan b) W2) ∧
+        Cap (Graph.ticks (asymPhaseChan b) W2) D ∧
+        (∀ i : Fin 5,
+          asymCycleGraph.equation ((asymCycleGraph.system (asymPhaseChan b)).limit W2) i) ∧
+        (∀ i : Fin 5,
+          (asymCycleGraph.system (asymPhaseChan b)).limit W2 i = asymPhaseVal b i) ∧
+        LiftsPermanently
+          (forwardCappedProto (vertex0Clock (asymPhaseChan b) W2) (k + 1)) (delayLoopSys k) := by
+    intro hD
+    cases b with
+    | true =>
+      simp only [ite_true] at hD
+      refine ⟨pairClock fullClock (skipClock {0}), ?_, ?_, ?_, ?_, ?_⟩
+      · intro i m
+        refine ⟨m + 1, Nat.le_succ m, ?_⟩
+        unfold Graph.ticks asymPhaseChan asymPhaseTrueChan pairClock fullClock skipClock
+        by_cases hi : i.val = 0 <;> simp [hi]
+      · intro i
+        refine ⟨1, hD, ?_⟩
+        unfold Graph.ticks asymPhaseChan asymPhaseTrueChan pairClock fullClock skipClock
+        by_cases hi : i.val = 0 <;> simp [hi]
+      · exact asymCycle_sync_vs_dilated.2.1
+      · have hdil_cert : ∀ e,
+            ¬ (asymCycleGraph.system asymPhaseTrueChan).boxAt
+                (pairClock fullClock (skipClock {0})) e 2 ∨
+              (asymCycleGraph.system asymPhaseTrueChan).lit
+                (pairClock fullClock (skipClock {0})) e 2 := by
+          decide
+        intro i
+        change (asymCycleGraph.system asymPhaseTrueChan).limit
+            (pairClock fullClock (skipClock {0})) i = asymPhaseVal true i
+        rw [MSys.limit_eq_of_cert _ _ hdil_cert i]
+        fin_cases i <;> decide
+      · rw [(delayLoop_forwardCapped_lifts_iff k _).1]
+        have hclk_all : ∀ n,
+            vertex0Clock (asymPhaseChan true) (pairClock fullClock (skipClock {0})) n = true :=
+          (asymCycle_dilation_lifts_downstream_starvation 1 le_rfl).2.1
+        refine ⟨k + 1, ?_⟩
+        have hfull : vertex0Clock (asymPhaseChan true) (pairClock fullClock (skipClock {0})) =
+            fullClock := funext hclk_all
+        rw [hfull, ticks_fullClock]
+    | false =>
+      simp only [Bool.false_eq_true, ite_false] at hD
+      have hbeh := asymPhaseFalseClocks_behavior k (k + 4) le_rfl
+      refine ⟨asymPhaseFalseClocks k (k + 4), hbeh.1, (hbeh.2.1 D).mpr hD, hbeh.2.2.2.2.2,
+        hbeh.2.2.2.2.1, ?_⟩
+      rw [(delayLoop_forwardCapped_lifts_iff k _).1]
+      refine ⟨k + 1, ?_⟩
+      have hfilt : (Finset.range (k + 1)).filter
+          (fun n => vertex0Clock (asymPhaseChan false) (asymPhaseFalseClocks k (k + 4)) n = true) =
+          Finset.range (k + 1) := by
+        ext n
+        simp only [Finset.mem_filter, Finset.mem_range, and_iff_left_iff_imp]
+        intro hn
+        have hv : vertex0Clock asymPhaseFalseChan (asymPhaseFalseClocks k (k + 4)) n =
+            decide (n ≤ k) := hbeh.2.2.1 n
+        change vertex0Clock asymPhaseFalseChan (asymPhaseFalseClocks k (k + 4)) n = true
+        rw [hv]
+        simp [show n ≤ k by omega]
+      unfold MSys.ticks
+      rw [hfilt, Finset.card_range]
+  -- Step 3: Embedding `(2) → (1)` via `W i := W2 (asymPhaseChan b i)`
+  have hembed :
+      (∃ W2 : Bool → Clock,
+        Fair (Graph.ticks (asymPhaseChan b) W2) ∧
+        Cap (Graph.ticks (asymPhaseChan b) W2) D ∧
+        (∀ i : Fin 5,
+          asymCycleGraph.equation ((asymCycleGraph.system (asymPhaseChan b)).limit W2) i) ∧
+        (∀ i : Fin 5,
+          (asymCycleGraph.system (asymPhaseChan b)).limit W2 i = asymPhaseVal b i) ∧
+        LiftsPermanently
+          (forwardCappedProto (vertex0Clock (asymPhaseChan b) W2) (k + 1)) (delayLoopSys k)) →
+      (∃ W : Fin 5 → Clock,
+        Fair (Graph.ticks id W) ∧
+        Cap (Graph.ticks id W) D ∧
+        (∀ i : Fin 5, asymCycleGraph.equation ((asymCycleGraph.system id).limit W) i) ∧
+        (∀ i : Fin 5, (asymCycleGraph.system id).limit W i = asymPhaseVal b i) ∧
+        ∃ (M : Type) (P : Protocol feedbackLoopFace M),
+          DrawsFrom (vertex0Clock id W) P (delayLoopSys k) ∧
+          LiftsPermanently P (delayLoopSys k)) := by
+    rintro ⟨W2, hfair, hcap, heq, hlim, hlift⟩
+    let W : Fin 5 → Clock := fun i => W2 (asymPhaseChan b i)
+    have hboxes_eq : ∀ n,
+        (asymCycleGraph.system id).boxesAt W n =
+        (asymCycleGraph.system (asymPhaseChan b)).boxesAt W2 n := by
+      intro n
+      induction n with
+      | zero => rfl
+      | succ n ih =>
+        funext e
+        change ((asymCycleGraph.system id).boxesAt W n e &&
+            (!W e n || ((asymCycleGraph.system id).evalAt
+              ((asymCycleGraph.system id).boxesAt W n) (asymCycleGraph.next e) ^^
+              asymCycleGraph.b e))) =
+          ((asymCycleGraph.system (asymPhaseChan b)).boxesAt W2 n e &&
+            (!W2 (asymPhaseChan b e) n || ((asymCycleGraph.system (asymPhaseChan b)).evalAt
+              ((asymCycleGraph.system (asymPhaseChan b)).boxesAt W2 n) (asymCycleGraph.next e) ^^
+              asymCycleGraph.b e)))
+        rw [ih, asymCycleGraph.eval, asymCycleGraph.eval]
+    have hval_eq : ∀ n i,
+        (asymCycleGraph.system id).val W n i =
+        (asymCycleGraph.system (asymPhaseChan b)).val W2 n i := by
+      intro n i
+      unfold MSys.val
+      rw [hboxes_eq n, asymCycleGraph.eval, asymCycleGraph.eval]
+    have hlim_eq : ∀ i,
+        (asymCycleGraph.system id).limit W i =
+        (asymCycleGraph.system (asymPhaseChan b)).limit W2 i := by
+      intro i
+      obtain ⟨N₁, hN₁⟩ := (asymCycleGraph.system id).eventually_eq_limit_vertex W i
+      obtain ⟨N₂, hN₂⟩ := (asymCycleGraph.system (asymPhaseChan b)).eventually_eq_limit_vertex W2 i
+      rw [← hN₁ (max N₁ N₂) (le_max_left _ _), ← hN₂ (max N₁ N₂) (le_max_right _ _), hval_eq]
+    have hclk_eq : vertex0Clock id W = vertex0Clock (asymPhaseChan b) W2 :=
+      funext fun n => hval_eq n 0
+    refine ⟨W, hfair, hcap, ?_, ?_, ℕ × ℕ,
+      forwardCappedProto (vertex0Clock id W) (k + 1),
+      forwardCapped_drawsFrom _ _ _, ?_⟩
+    · intro i
+      unfold Graph.equation
+      rw [hlim_eq i, hlim_eq (asymCycleGraph.next i)]
+      exact heq i
+    · intro i
+      rw [hlim_eq i]
+      exact hlim i
+    · rwa [hclk_eq]
+  exact ⟨⟨hlower, fun hD => hembed (hupper hD)⟩, ⟨fun h2 => hlower (hembed h2), hupper⟩⟩
+
+/-- **Discriminating equal-cap control (`a = 0, d = 5` vs. `a = 1, d = 5` on `delayLoopSys 1`):**
+both 2-clock schedules on `asymCycleGraph.system asymPhaseFalseChan` have identical
+least cap `5`, satisfy all five equations, reach the identical perfect phase `false`
+(only vertex `1` true), and stabilize at tick `5` with equal graph values for all `n ≥ 5`.
+Yet `a = 0` emits only tick `0` and leaves `delayLoopSys 1` permanently starved under
+every adaptive protocol drawing from it (shadow `(false, false)` at tick `3` and forever),
+whereas `a = 1` emits ticks `0` and `1`, charges `ticksSupplied = 2`, stops forwarding
+from tick `2` onward, and permanently lifts `delayLoopSys 1` to `(true, true)` at tick `3`
+and for all `n ≥ 3`. -/
+theorem asymCycle_equal_cap_control :
+    let W0 := asymPhaseFalseClocks 0 5
+    let W1 := asymPhaseFalseClocks 1 5
+    let S := asymCycleGraph.system asymPhaseFalseChan
+    let clk0 := vertex0Clock asymPhaseFalseChan W0
+    let clk1 := vertex0Clock asymPhaseFalseChan W1
+    -- 1. Identical fairness, identical least cap 5, identical phase false & equations, equal values for n ≥ 5
+    (Fair (Graph.ticks asymPhaseFalseChan W0) ∧
+      Fair (Graph.ticks asymPhaseFalseChan W1) ∧
+      (∀ D, Cap (Graph.ticks asymPhaseFalseChan W0) D ↔ 5 ≤ D) ∧
+      (∀ D, Cap (Graph.ticks asymPhaseFalseChan W1) D ↔ 5 ≤ D) ∧
+      (∀ i : Fin 5, S.limit W0 i = asymPhaseVal false i) ∧
+      (∀ i : Fin 5, S.limit W1 i = asymPhaseVal false i) ∧
+      (∀ i : Fin 5, asymCycleGraph.equation (S.limit W0) i) ∧
+      (∀ i : Fin 5, asymCycleGraph.equation (S.limit W1) i) ∧
+      (∀ n, 5 ≤ n → ∀ i : Fin 5, S.val W0 n i = S.val W1 n i)) ∧
+    -- 2. Transient emitted vertex-0 tick streams
+    ((∀ n, clk0 n = decide (n = 0)) ∧
+      (∀ n, clk1 n = decide (n ≤ 1))) ∧
+    -- 3. Opposite permanent feedback-loop outcomes on delayLoopSys 1 (including tick 3)
+    ((∀ (M : Type) (P : Protocol feedbackLoopFace M),
+        DrawsFrom clk0 P (delayLoopSys 1) →
+        (∀ n, shadow P (delayLoopSys 1) n = (false, false)) ∧
+        ¬ LiftsPermanently P (delayLoopSys 1)) ∧
+      shadow (forwardCappedProto clk0 2) (delayLoopSys 1) 3 = (false, false) ∧
+      (∀ N, 2 ≤ N → ticksSupplied (forwardCappedProto clk1 2) (delayLoopSys 1) N = 2) ∧
+      (∀ n, 2 ≤ n → (transcript (forwardCappedProto clk1 2) (delayLoopSys 1) n).1 = false) ∧
+      (∀ n, 3 ≤ n → shadow (forwardCappedProto clk1 2) (delayLoopSys 1) n = (true, true)) ∧
+      LiftsPermanently (forwardCappedProto clk1 2) (delayLoopSys 1)) := by
+  have h0 := asymPhaseFalseClocks_behavior 0 5 (by norm_num)
+  have h1 := asymPhaseFalseClocks_behavior 1 5 (by norm_num)
+  let W0 := asymPhaseFalseClocks 0 5
+  let W1 := asymPhaseFalseClocks 1 5
+  let clk0 := vertex0Clock asymPhaseFalseChan W0
+  let clk1 := vertex0Clock asymPhaseFalseChan W1
+  have hclk0 : ∀ n, clk0 n = decide (n = 0) := fun n => by
+    have hv := h0.2.2.1 n
+    change (asymCycleGraph.system asymPhaseFalseChan).val (asymPhaseFalseClocks 0 5) n 0 =
+      decide (n = 0)
+    rw [hv]
+    cases n <;> simp
+  have hclk1 : ∀ n, clk1 n = decide (n ≤ 1) := h1.2.2.1
+  have hticks0 : ∀ N, MSys.ticks clk0 N < 2 := by
+    intro N
+    have hsub : (Finset.range N).filter (fun m => clk0 m = true) ⊆ {0} := by
+      intro m hm
+      have hmt := (Finset.mem_filter.mp hm).2
+      rw [hclk0] at hmt
+      rw [Finset.mem_singleton]
+      exact of_decide_eq_true hmt
+    have hle : MSys.ticks clk0 N ≤ 1 := (Finset.card_le_card hsub).trans (by simp)
+    omega
+  have hticks1 : ∀ N, MSys.ticks clk1 N = min N 2 := by
+    intro N
+    induction N with
+    | zero => simp [ticks_zero]
+    | succ N ih =>
+      rw [ticks_succ, ih, hclk1]
+      by_cases h : N ≤ 1 <;> simp [h] <;> omega
+  have hpref1 := delayLoop_forwardCapped_prefix 1 clk1 2
+    (fun n hn => by rw [hticks1]; omega) 2 le_rfl
+  have hA2 : (run (forwardCappedProto clk1 2) (delayLoopSys 1) 2).2.1 = fun _ => false := by
+    rw [hpref1.1, hticks1]
+    funext e
+    rw [delayChainSys_boxesAt_base]
+    simp [show ¬ 2 ≤ e.val by omega]
+  have hB2 : (run (forwardCappedProto clk1 2) (delayLoopSys 1) 2).2.2 () = true := hpref1.2
+  have hstate3 : ∀ n, 3 ≤ n →
+      (run (forwardCappedProto clk1 2) (delayLoopSys 1) n).2 =
+        (fun _ => false, fun _ => false) := by
+    intro n hn
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    induction m with
+    | zero =>
+      change (fun e =>
+          (run (forwardCappedProto clk1 2) (delayLoopSys 1) 2).2.1 e && _,
+        fun e =>
+          (run (forwardCappedProto clk1 2) (delayLoopSys 1) 2).2.2 e &&
+            (!(delayChainSys 1).evalAt
+                (run (forwardCappedProto clk1 2) (delayLoopSys 1) 2).2.1 (Fin.last 1) ||
+              (goedel1Sys.evalAt
+                (run (forwardCappedProto clk1 2) (delayLoopSys 1) 2).2.2 () ^^
+                goedel1Sys.b e))) = (fun _ => false, fun _ => false)
+      rw [hA2]
+      apply Prod.ext
+      · funext e; rfl
+      · funext ⟨⟩
+        dsimp only
+        rw [delayChainSys_evalAt, goedel1Sys_evalAt, hB2]
+        rfl
+    | succ m ih =>
+      have ih' := ih (by omega)
+      change (fun e =>
+          (run (forwardCappedProto clk1 2) (delayLoopSys 1) (m + 3)).2.1 e && _,
+        fun e =>
+          (run (forwardCappedProto clk1 2) (delayLoopSys 1) (m + 3)).2.2 e && _) =
+        (fun _ => false, fun _ => false)
+      rw [ih']
+      apply Prod.ext <;> (funext _; rfl)
+  have hsh3 : ∀ n, 3 ≤ n →
+      shadow (forwardCappedProto clk1 2) (delayLoopSys 1) n = (true, true) := by
+    intro n hn
+    change ((delayChainSys 1).evalAt
+          (run (forwardCappedProto clk1 2) (delayLoopSys 1) n).2.1 (Fin.last 1),
+        goedel1Sys.evalAt
+          (run (forwardCappedProto clk1 2) (delayLoopSys 1) n).2.2 ()) = (true, true)
+    rw [hstate3 n hn, delayChainSys_evalAt, goedel1Sys_evalAt]
+    rfl
+  refine ⟨⟨h0.1, h1.1, h0.2.1, h1.2.1, h0.2.2.2.2.1, h1.2.2.2.2.1,
+      h0.2.2.2.2.2, h1.2.2.2.2.2, ?_⟩,
+    ⟨hclk0, hclk1⟩,
+    ⟨fun M P hdraw => delayLoop_drawsFrom_below_starved 1 hticks0 P hdraw,
+      (delayLoop_drawsFrom_below_starved 1 hticks0 (forwardCappedProto clk0 2)
+        (forwardCapped_drawsFrom clk0 2 (delayLoopSys 1))).1 3,
+      ?_, ?_, hsh3, ⟨3, hsh3⟩⟩⟩
+  · intro n hn i
+    rw [h0.2.2.2.1 n (by omega) i, h1.2.2.2.1 n (by omega) i]
+  · intro N hN
+    rw [forwardCapped_ticksSupplied, hticks1]
+    omega
+  · intro n hn
+    rw [forwardCapped_query, hticks1]
+    simp [show ¬ min n 2 < 2 by omega]
 
 end Synora.ClockCatalysis

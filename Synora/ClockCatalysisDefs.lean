@@ -129,6 +129,50 @@ def asymCycleGraph : Graph (Fin 5) where
 corresponding to phase `true`) on the delayed channel `true` and all other edges on `false`. -/
 def asymPhaseTrueChan (i : Fin 5) : Bool := decide (i.val = 0)
 
+/-- Channel assignment on `asymCycleGraph` placing edge `1` alone (the single surviving
+twist of phase `false`) on the delayed channel `true` and all other edges on `false`. -/
+def asymPhaseFalseChan (i : Fin 5) : Bool := decide (i.val = 1)
+
+/-- Explicit 2-clock channel assignment on `asymCycleGraph` for phase `b`. -/
+def asymPhaseChan (b : Bool) : Fin 5 → Bool :=
+  if b then asymPhaseTrueChan else asymPhaseFalseChan
+
+/-- Clock that begins ticking at time `a` and ticks at every `n ≥ a`. -/
+def delayFromClock (a : ℕ) : Clock := fun n => decide (a ≤ n)
+
+/-- Two-clock schedule assigning `delayFromClock a` to channel `false` and
+`delayFromClock d` to channel `true`. -/
+def asymPhaseFalseClocks (a d : ℕ) : Bool → Clock :=
+  pairClock (delayFromClock a) (delayFromClock d)
+
+/-- The vertex-0 truth-value stream emitted by `asymCycleGraph.system c` under clock family `W`. -/
+def vertex0Clock {C : Type} (c : Fin 5 → C) (W : C → Clock) : Clock :=
+  fun n => (asymCycleGraph.system c).val W n 0
+
+/-- Target vertex limit assignment of `asymCycleGraph` for `Parallaxis.Repair.Cycle.phase` `b`:
+`true` keeps `{0, 2, 3, 4}` (`i ≠ 1`); `false` keeps `{1}` (`i = 1`). -/
+def asymPhaseVal (b : Bool) (i : Fin 5) : Bool :=
+  if b then decide (i.val ≠ 1) else decide (i.val = 1)
+
+/-- Forwarding protocol on `feedbackLoopFace` that forwards available ticks from source
+clock `clk` up to the first `m` ticks, then stops emitting `true` permanently. -/
+def forwardCappedProto (clk : Clock) (m : ℕ) : Protocol feedbackLoopFace (ℕ × ℕ) where
+  init := (0, 0)
+  query s := clk s.1 && decide (s.2 < m)
+  update s _ := (s.1 + 1, if clk s.1 && decide (s.2 < m) then s.2 + 1 else s.2)
+
+/-- A protocol `P` on `feedbackLoopFace` draws from clock source `clk` if every
+external tick it emits occurs at a time when `clk` ticks. -/
+def DrawsFrom (clk : Clock) {M : Type} (P : Protocol feedbackLoopFace M)
+    (U : FaceSystem feedbackLoopFace) : Prop :=
+  ∀ n, (transcript P U n).1 = true → clk n = true
+
+/-- A protocol permanently lifts a live feedback loop if its face shadow reaches and stays
+at `(true, true)` from some tick `N₀` onward. -/
+def LiftsPermanently {M : Type} (P : Protocol feedbackLoopFace M)
+    (U : FaceSystem feedbackLoopFace) : Prop :=
+  ∃ N₀, ∀ n, N₀ ≤ n → shadow P U n = (true, true)
+
 /-- `asymCycleGraph` under a single shared synchronous clock (`fullClock` on both channels). -/
 def asymCycleSyncSys : FaceSystem (msysFace (Fin 5)) :=
   msysFaceSystem (asymCycleGraph.system asymPhaseTrueChan) (pairClock fullClock fullClock)
