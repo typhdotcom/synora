@@ -36,3 +36,6 @@ public import Synora.ReadMoveClosure
 public import Synora.AbelianCompactionDefs
 public import Synora.AbelianCompaction
 public import Synora.BocksteinCover
+public import Synora.CliffADefs
+public import Synora.CliffA
+public import Synora.CliffACausal

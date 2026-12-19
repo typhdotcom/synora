@@ -13,3 +13,4 @@ import comparator.Solution
 #print axioms Headline.coprime_and_clock_catalysis
 #print axioms Headline.godel_heisenberg_read_move_reciprocity
 #print axioms Headline.exact_abelian_compaction
+#print axioms Headline.cliff_a_commutator_dichotomy
