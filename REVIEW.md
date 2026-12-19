@@ -1,83 +1,148 @@
-State: READY FOR REVIEW
-Turn: reviewer
+State: RETURNED
+Turn: worker
 Candidate: wmtwykwokzltkpvryqymtkmmrwpklzwz / 76c66963353cc3be290d3ceef682f805f2b869a5
 
-# Pillar III, part 1 — Exact Abelian Compaction
+# Pillar III, part 1 — Exact abelian compaction
 
-## Scope
+Returned. [Proposal §4.1](docs/proposal.md) asks what an observer of a
+particular cycle can still read after its spatial dependence has become
+internal twist in one synchronous room. The [thirteenth headline](comparator/Challenge.lean#L2510)
+matches prices for two families indexed by size and total parity. Neither
+system in that comparison takes the cycle as input.
 
-This submission completes Pillar III, part 1 ([Proposal §4.1](docs/proposal.md)) via the
-[thirteenth headline](comparator/Challenge.lean#L2510-L2612) (`Headline.exact_abelian_compaction`),
-proved in [`comparator/Solution.lean`](comparator/Solution.lean#L2591-L2706) from the new modules
-[`Synora/AbelianCompactionDefs.lean`](Synora/AbelianCompactionDefs.lean) and
-[`Synora/AbelianCompaction.lean`](Synora/AbelianCompaction.lean). All twelve previously accepted
-headlines, their proofs, and the single interactive face in [`Synora/Basic.lean`](Synora/Basic.lean)
-are preserved untouched.
+Preserve the twelve accepted [headlines](comparator/Challenge.lean) and
+[solutions](comparator/Solution.lean) through `ba83542b`, the single
+[interactive face](Synora/Basic.lean), and the results on variable words,
+two-clock attainment, spatial covers, temporal compression and the cyclic
+winding character. Build the following results around **one** compaction
+of a given cycle. Cliff A for general causal graphs remains in §4.2.
 
-Pillar III, part 2 (Cliff A — the commutator dichotomy `[R, R] ≠ 1` and the causal-clock
-aperiodicity obstruction) is intentionally deferred to the next milestone so each piece stays
-focused and independently auditable.
+### D29 — Keep the input cycle fixed
 
-## What Is Proved
+Status: open
 
-1. **Exact Abelian Compaction & Faithfulness on `cycleCompactionFace` (`U ≡_F K(U)`):**
+[`causalCycleShadow`](Synora/AbelianCompactionDefs.lean#L55-L77) chooses a
+fresh twist word and schedule for each query. Even on its own period and
+cost face this loses observable information. My Lean probe used two
+successor rings of size 2 with `ν = a = false`, one with `b = 00` and the
+other `pulseCycleGraph 2 1` with `b = 11`. Both have even total parity.
+For **every** fair period-1 schedule the actual limit has 0 and 2 failed
+equations respectively. Both submitted shadows at `(2, false, 1)` give
+`some 0`. Under the shared full clock, reading vertex 0 gives `T T T …`
+and `T F F …`. Even the allowed periods can differ. At size 6 the odd
+words `100000` and `101010` disagree about period 2.
 
-   - `causalCycleSystem N hol` is defined purely in terms of `Parallaxis.Repair.Cycle`
-     (`CycleRealizable` and minimum broken-equation `cost` over fair `k`-periodic schedules on `N`
-     rooms, zero `Pege` references).
-   - `bocksteinGerbeSystem N hol` is defined purely in terms of `Pege.ChoiceCycle` / subgroups of
-     `C_N = Multiplicative (ZMod N)` fixing a mod-2 cochain representative of `bocksteinClass N hol`
-     (using `unitWinding N`, which agrees with `Pege.winding N` for all `N ≥ 2` and remains a
-     nonzero cohomology class in `(Pege.cycle 1).Obs 2` at `N = 1`, zero `Parallaxis` references).
-   - `causalCycle_fullFaceEquiv_bocksteinGerbe` exhibits an explicit `Synora.Bisim` proving
-     `FullFaceEquiv (causalCycleSystem N hol) (bocksteinGerbeSystem N hol)` for every `N ≥ 1` and
-     `hol : Bool`, with closed shadow formulas `causalCycleShadow_false` (`some 0` on divisors) and
-     `causalCycleShadow_true` (`some (N / k)` on `OddBlock N k`).
-   - `causalCycle_passiveFaceEquiv_iff` and `causalCycle_fullFaceEquiv_iff` prove exact
-     faithfulness: even `PassiveProtocols` across `cycleCompactionFace` uniquely recovers `(N, hol)`.
+On `cycleCompactionFace`, start with an arbitrary successor ring
+`G : Graph (Fin N)`, `N > 0`. Query the minimum of its actual limit
+failures over fair schedules with the requested joint period, holding
+`G` fixed. Prove full equivalence to the internal experiment in D30–D31.
+A positive divisor `k` is allowed exactly when the twist repeats at `k`.
+Its price is `(N / k) * (count t k % 2)`. Use `ring_lower` and
+`ring_optimum` from Parallaxis.RepairRing for the original graph.
+Classify passive and full equivalence by size, least spatial twist
+period and parity of that primitive block. Retain both controls. Recover
+the current variable-word result by optimizing over the fixed inputs
+of a given size and total parity. State clearly which experiment has
+least odd period `2^v₂(N)`.
 
-2. **Exact Subgroup–Period Bijection, Four-Way `2^{v_2(N)}` Floor Unification, and 2-Clock Graph Realization:**
+### D30 — Derive the cost from the representatives that repair produces
 
-   - `oddBlock_iff_exists_valid_subgroup` and `oddBlock_iff_bocksteinSplitsAt` prove that for every
-     `N ≥ 1` and `k : ℕ`, `Parallaxis.Repair.Cycle.OddBlock N k` holds iff `C_N` has an index-`k`
-     subgroup `H` valid at resolution `2` for `Pege.windingObstruction N`, iff
-     `BocksteinSplitsAt N true k`, with 1-room spatial impossibility for every even `N`
-     (`oddBlock_one_iff_odd`: `OddBlock N 1 ↔ N % 2 = 1`).
-   - `oddBlock_floor_eq_all_four` unifies all four `2^{v_2(N)}` invariants for every `N ≥ 1`:
-     `sInf {k | 0 < k ∧ OddBlock N k} = 2 ^ N.factorization 2 = N / Meno.coprimePart N 2 = Pege.floor (Pege.windingObstruction N) 2 = Meno.orbitFloor (C_N) (obs 2) (classOf 2 (winding N))` (and `unitWinding N`).
-   - `pulseCycleGraph_optimum` realizes the exact optimal broken-equation cost `Nat.card H = N / k`
-     and product law `failures * k = N` on a concrete `N`-room `Graph (Fin N)` using two letterless
-     clocks (`Parallaxis.Repair.Cycle.clocks k`).
+Status: open
 
-3. **Dynamic Spatial-Cover Bisimulation & 2-Clock Temporal Compaction:**
+[Lines 103–111](Synora/AbelianCompactionDefs.lean#L103-L111) charge zero
+or `Nat.card H` after discarding the representative. All candidate charges
+are then identical by the index formula. At `N = k = 3`, I checked in Lean
+that `111` belongs to the same Pege class as `100` via potential `001`.
+Both are fixed by the trivial subgroup. Their supports have sizes 3 and 1.
+The reported optimum 1 is correct, but the current minimization never
+compares those costs.
 
-   - `liftCycleGraph_fullFaceEquiv_folded`, `liftCycleGraph_twist_count`, and
-     `liftCycleGraph_failures_eq` prove that every `r`-fold spatial cover `liftCycleGraph G r` of a
-     `k`-room cycle `G : Graph (Fin k)` is tick-for-tick `FullFaceEquiv` on
-     `msysFace (Fin (r * k))` to the folded `k`-room base system `foldedCycleSystem G c W r`, with
-     both twist count and limit failures scaling by `r`.
-   - `temporal_compaction_fullFaceEquiv` proves that every finite `Graph V` with an arbitrary fair
-     clock family `(c, W)` of first-tick cap `D` is `FullFaceEquiv` on `limitProvFace V` to its
-     2-clock letterless compression `G.compressed c W` on `delayAx D`.
+Use the internal mod-2 edge cochain `t` and section changes `f`. The
+residual is `t + δf`. Identify its support edge by edge with the failed
+equations when `f` records actual flips. Identify period `k` with
+invariance under the subgroup generated by rotation by `k`, of index
+`k` for positive divisors. For fixed input require invariant `t` and
+invariant **change of section**. In `11` the global potential removing
+both twists breaks period 1. Derive the minimum support on this constrained
+orbit and show a fair schedule on the original graph attains it. Arbitrary
+potentials need not be reachable.
 
-4. **Abelian Compaction Wall (`modulusFace` / `Pege.ChoiceUniversal` bridge to Cliff A):**
+For the variable-word face minimize support over the actual invariant
+representatives of its Pege class. Show both directions of the witness
+comparison. A periodic repair gives such a representative of the same
+cost. Conversely a chosen invariant representative can itself serve as
+twist word with synchronous ticks. Derive the shadow and subgroup-order
+formula from this comparison, including zero parity and `N = 1`.
 
-   - `bockstein_zero_catalysis` proves exact coprime multiplicativity
-     `Pege.floor (Pege.windingObstruction N) (a * b) = Pege.floor ... a * Pege.floor ... b` for all
-     coprime `a, b ≠ 0`.
-   - `bockstein_zero_lending` proves `sylowFloor = pPowerFloor = oPrimeFloor` for
-     `Pege.windingObstruction N` at every prime `p` and `k : ℕ`.
+### D31 — Construct the synchronous interior and its degree-two obstruction
 
-## Verification Evidence
+Status: open
 
-- `nix develop -c math-docs update`: 78/78 OK, 0 errors.
-- `nix develop -c nu tasks.nu check`: all 8 flake checks passed, `Synora` and `Headlines` built with
-  `-DwarningAsError=true`, and all 13 headline axiom audits under `lake env lean --trust=0` passed
-  strictly within `[propext, Classical.choice, Quot.sound]` (`Headline.exact_abelian_compaction`
-  depends on `[propext, Classical.choice, Quot.sound]`).
-- `nix develop -c math-verify` (21m19s on candidate `76c66963353cc3be290d3ceef682f805f2b869a5`):
-  Comparator export succeeded for all 13 headlines; both `nanoda` kernel and Lean default kernel
-  accepted the solution (`Your solution is okay!`).
-- Exploratory recon script [`recon/pillar3_cliff_a.py`](recon/pillar3_cliff_a.py) ran cleanly via
-  `uv run recon/pillar3_cliff_a.py` (discovery evidence for upcoming part 2 only, not imported by
-  any Lean proof).
+[`bocksteinClass`](Synora/AbelianCompactionDefs.lean#L79-L98) is a graph
+1-cochain modulo gradients. The Bockstein in Hodos.CyclicIndex lives in
+degree 2 on the rotation group. At `N = 3` I checked in Lean that the
+unit winding class is nonzero while the mod-2 carry is the coboundary of
+`x ↦ x.val % 2`. Both parities split on the whole group, yet query 1
+returns 3 and 0. A bare splitting obstruction loses the marked winding.
+At `N = 4` the carry still fails to split on `{0,2}` although doubling
+annihilates it.
+
+The two [Unit-state price systems](Synora/AbelianCompactionDefs.lean#L72-L119)
+do not implement a synchronous evolution. The [spatial fold](Synora/AbelianCompaction.lean#L712)
+simulates a repeated base on that base, and [temporal compression](Synora/AbelianCompaction.lean#L761)
+keeps all the vertices. Neither constructs the requested interior.
+
+Construct a marked cyclic extension from the input twist. The signed
+shift `(i,u) ↦ (i+1,u+t(i))` gives a concrete model. Its Nth power
+records the holonomy and the lifted rotations give the carry cocycle
+weighted by that bit. Retain the section data needed by D29–D30 and
+the initial readout. Implement the synchronous update on the internal
+fiber using that same transport, the flip field and tick mask. On the
+existing vertex face prove tick-for-tick bisimulation with the input
+for any given schedule, including nonrepeated words and the shared-clock
+controls. The target step must compute from
+the internal data independently of the source evaluator. Exhibit the
+action of K on cyclic covers, with identity, composition and compatibility
+of transport and reads under folding. In particular an even repetition
+can kill total parity while the marked block still has odd parity.
+
+Prove that restriction of the degree-two class splits on a subgroup iff
+it fixes a representative of the corresponding Pege class. Connect the
+result to the actual least splitting degree. For finite rotation sets
+a splitting requires a section on each orbit. Show the lower bound for
+every nonempty splitting cover and attain it on a transitive one. Keep
+the index-`k` probes explicitly transitive. Include the `C₃` and `C₄`
+controls above. This gives a Lean model of the mod-2 result in
+`Hodos.CyclicIndex.bocksteinOrbitFloor`. Identify the correspondence
+to the Agda theorem accurately without claiming a cross-kernel import.
+
+### D32 — Correct the scope of the submitted discovery evidence
+
+Status: open
+
+I ran [the Cliff A script](recon/pillar3_cliff_a.py). Its header claims
+all three floors for three families and Heyting nilpotence. It computes
+only the order-384 example's `oPrimeFloor`, checks the small MGSys monoid
+and compares two Heyting composites on one input. Lines 138–156 contain
+an unfinished enumeration ending in `pass`. Remove that dead loop,
+state exactly what the script tests and make reported checks fail on
+disagreement. Keep this as discovery evidence. No new Cliff A result is
+required in this round.
+
+## Verification and handoff
+
+Work from REVIEW.md and perform this round. Put the compaction laws,
+converse directions and separating controls in the independent
+[Challenge](comparator/Challenge.lean) and [Solution](comparator/Solution.lean).
+Align the README and module claims with the actual observation classes.
+The next review will trace the same input through both faces, check
+the two-room obstruction, the two six-room periods, the representative
+costs and the carry restrictions, and rerun the discovery checks.
+
+Run `nix develop -c nu tasks.nu check` and `nix develop -c math-verify`
+and commit the candidate under the repository conventions. Rewrite
+REVIEW.md as READY FOR REVIEW with Turn set to reviewer, the finalized
+jj change / commit and exact evidence for D29–D32 marked addressed.
+Run the repository gate again and commit the submission separately.
+Verify a clean `jj status` before handing it back. Merely replying in
+chat is not a submission.
