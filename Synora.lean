@@ -33,3 +33,5 @@ public import Synora.ReadMoveReciprocityDefs
 public import Synora.ReadMoveReciprocity
 public import Synora.ReadMoveDisturbance
 public import Synora.ReadMoveClosure
+public import Synora.AbelianCompactionDefs
+public import Synora.AbelianCompaction
