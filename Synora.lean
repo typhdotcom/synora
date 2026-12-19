@@ -35,3 +35,4 @@ public import Synora.ReadMoveDisturbance
 public import Synora.ReadMoveClosure
 public import Synora.AbelianCompactionDefs
 public import Synora.AbelianCompaction
+public import Synora.BocksteinCover

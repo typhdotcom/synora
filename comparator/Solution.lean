@@ -2588,16 +2588,262 @@ theorem godel_heisenberg_read_move_reciprocity :
         (evolution_invariant_iff.mpr (Synora.ReadMoveReciprocity.ham0_mem_sum 1)) hagree)
 
 theorem exact_abelian_compaction :
-    -- 1. Exact compaction equivalence, shadow formulas, and faithfulness on cycleCompactionFace
-    ((∀ (N : ℕ) [NeZero N] (hol : Bool),
+    -- 1. Marked cyclic extension, synchronous 1-room interior bisimulation, and cover functoriality
+    ((∀ (N : ℕ) [NeZero N] (t : ZMod N → ZMod 2),
+        (∀ p : ZMod N × ZMod 2,
+          (Synora.AbelianCompaction.signedShift t)^[N] p =
+            (p.1, p.2 + Synora.AbelianCompaction.holonomy t)) ∧
+        (∀ (a b : ZMod N) (p : ZMod N × ZMod 2),
+          (Synora.AbelianCompaction.signedShift t)^[a.val]
+              ((Synora.AbelianCompaction.signedShift t)^[b.val] p) =
+            (((Synora.AbelianCompaction.signedShift t)^[(a + b).val] p).1,
+             ((Synora.AbelianCompaction.signedShift t)^[(a + b).val] p).2 +
+               Synora.AbelianCompaction.bocksteinCocycle N
+                 (Synora.AbelianCompaction.holonomy t) a b)) ∧
+        (∀ (h : ZMod 2) (a b c : ZMod N),
+          Synora.AbelianCompaction.bocksteinCocycle N h 0 a = 0 ∧
+          Synora.AbelianCompaction.bocksteinCocycle N h a 0 = 0 ∧
+          Synora.AbelianCompaction.bocksteinCocycle N h a b +
+            Synora.AbelianCompaction.bocksteinCocycle N h (a + b) c =
+            Synora.AbelianCompaction.bocksteinCocycle N h b c +
+              Synora.AbelianCompaction.bocksteinCocycle N h a (b + c) ∧
+          Synora.AbelianCompaction.bocksteinCocycle N h a b +
+            Synora.AbelianCompaction.bocksteinCocycle N h a b = 0)) ∧
+      (∀ (N : ℕ) [NeZero N] {C : Type}
+        (G : Parallaxis.Repair.Graph (Fin N)), (∀ j, G.next j = j + 1) →
+        ∀ (c : Fin N → C) (W : C → Parallaxis.Clock),
+        FullFaceEquiv
+          (Synora.ClockCatalysis.msysFaceSystem (G.system c) W)
+          (Synora.AbelianCompaction.syncInteriorSystem
+            (Synora.AbelianCompaction.compactCycle G)
+            (Synora.AbelianCompaction.tickMask c W))) ∧
+      (∃ (Kmap : ∀ {N₁ N₂ : ℕ} [NeZero N₁] [NeZero N₂]
+            {G₁ : Parallaxis.Repair.Graph (Fin N₁)} {G₂ : Parallaxis.Repair.Graph (Fin N₂)},
+            (∀ j, G₁.next j = j + 1) → (∀ j, G₂.next j = j + 1) →
+            Synora.AbelianCompaction.GraphCoverHom G₁ G₂ →
+            Synora.AbelianCompaction.CoverHom
+              (Synora.AbelianCompaction.compactCycle G₁)
+              (Synora.AbelianCompaction.compactCycle G₂)),
+        (∀ {N₁ N₂ : ℕ} [NeZero N₁] [NeZero N₂]
+            {G₁ : Parallaxis.Repair.Graph (Fin N₁)} {G₂ : Parallaxis.Repair.Graph (Fin N₂)}
+            (r₁ : ∀ j, G₁.next j = j + 1) (r₂ : ∀ j, G₂.next j = j + 1)
+            (φ : Synora.AbelianCompaction.GraphCoverHom G₁ G₂) (x : ZMod N₁),
+          (Kmap r₁ r₂ φ).toFun x =
+            Synora.AbelianCompaction.finToZMod N₂
+              (φ.toFun (Synora.AbelianCompaction.zmodToFin N₁ x))) ∧
+        (∀ {N : ℕ} [NeZero N] (G : Parallaxis.Repair.Graph (Fin N))
+            (r : ∀ j, G.next j = j + 1),
+          Kmap r r (Synora.AbelianCompaction.GraphCoverHom.id G) =
+            Synora.AbelianCompaction.CoverHom.id (Synora.AbelianCompaction.compactCycle G)) ∧
+        (∀ {N₁ N₂ N₃ : ℕ} [NeZero N₁] [NeZero N₂] [NeZero N₃]
+            {G₁ : Parallaxis.Repair.Graph (Fin N₁)}
+            {G₂ : Parallaxis.Repair.Graph (Fin N₂)}
+            {G₃ : Parallaxis.Repair.Graph (Fin N₃)}
+            (r₁ : ∀ j, G₁.next j = j + 1) (r₂ : ∀ j, G₂.next j = j + 1)
+            (r₃ : ∀ j, G₃.next j = j + 1)
+            (g : Synora.AbelianCompaction.GraphCoverHom G₂ G₃)
+            (f : Synora.AbelianCompaction.GraphCoverHom G₁ G₂),
+          Kmap r₁ r₃ (g.comp f) = (Kmap r₂ r₃ g).comp (Kmap r₁ r₂ f))) ∧
+      (∀ (k r : ℕ) [NeZero k] [NeZero r] (G : Parallaxis.Repair.Graph (Fin k)),
+        (∀ j, G.next j = j + 1) →
+        Synora.AbelianCompaction.compactCycle (Synora.AbelianCompaction.liftCycleGraph G r) =
+          Synora.AbelianCompaction.liftInterior (Synora.AbelianCompaction.compactCycle G) r) ∧
+      (∀ {N₁ N₂ : ℕ} [NeZero N₁] [NeZero N₂]
+        {I₁ : Synora.AbelianCompaction.CompactedCycle N₁}
+        {I₂ : Synora.AbelianCompaction.CompactedCycle N₂}
+        (φ : Synora.AbelianCompaction.CoverHom I₁ I₂),
+        (∀ p : ZMod N₁ × ZMod 2,
+          φ.onFiber (Synora.AbelianCompaction.signedShift I₁.twist p) =
+            Synora.AbelianCompaction.signedShift I₂.twist (φ.onFiber p)) ∧
+        (∀ (mask₁ : ZMod N₁ → Bool) (mask₂ : ZMod N₂ → Bool),
+          (∀ i, mask₁ i = mask₂ (φ.toFun i)) →
+          ∀ (f₁ : ZMod N₁ → ZMod 2) (f₂ : ZMod N₂ → ZMod 2),
+          (∀ i, f₁ i = f₂ (φ.toFun i)) →
+          ∀ i, Synora.AbelianCompaction.syncStep I₁ mask₁ f₁ i =
+            Synora.AbelianCompaction.syncStep I₂ mask₂ f₂ (φ.toFun i)) ∧
+        (∀ (f₁ : ZMod N₁ → ZMod 2) (f₂ : ZMod N₂ → ZMod 2),
+          (∀ i, f₁ i = f₂ (φ.toFun i)) →
+          ∀ i, Synora.AbelianCompaction.syncRead I₁ f₁ i =
+            Synora.AbelianCompaction.syncRead I₂ f₂ (φ.toFun i))) ∧
+      (∀ (k r : ℕ) [NeZero k] [NeZero r] (I : Synora.AbelianCompaction.CompactedCycle k),
+        Synora.AbelianCompaction.holonomy (Synora.AbelianCompaction.liftInterior I r).twist =
+          (r : ZMod 2) * Synora.AbelianCompaction.holonomy I.twist)) ∧
+    -- 2. Fixed-cycle compaction, edge-by-edge residual, classification, and separating controls
+    ((∀ (N : ℕ) [NeZero N] (G : Parallaxis.Repair.Graph (Fin N)), (∀ j, G.next j = j + 1) →
+        (∀ (W : Fin N → Parallaxis.Clock),
+          (∀ x : ZMod N,
+            ¬ G.equation ((G.system id).limit W) (Synora.AbelianCompaction.zmodToFin N x) ↔
+              Synora.AbelianCompaction.cochainResidual
+                (Synora.AbelianCompaction.compactCycle G).twist
+                (Synora.AbelianCompaction.limitFlip G W) x = 1) ∧
+          Parallaxis.Repair.Cycle.failures G ((G.system id).limit W) =
+            Synora.AbelianCompaction.supportCard
+              (Synora.AbelianCompaction.cochainResidual
+                (Synora.AbelianCompaction.compactCycle G).twist
+                (Synora.AbelianCompaction.limitFlip G W))) ∧
+        FullFaceEquiv
+          (Synora.AbelianCompaction.fixedCycleSystem G)
+          (Synora.AbelianCompaction.compactedInteriorSystem
+            (Synora.AbelianCompaction.compactCycle G)) ∧
+        (∀ k : ℕ,
+          (Synora.AbelianCompaction.FixedCycleAdmissible G k ↔
+            Synora.AbelianCompaction.InteriorAdmissible
+              (Synora.AbelianCompaction.compactCycle G) k) ∧
+          Synora.AbelianCompaction.fixedCycleShadow G k =
+            (by classical exact
+              (if Synora.AbelianCompaction.FixedCycleAdmissible G k then
+                some ((N / k) * (Parallaxis.Repair.Cycle.count
+                  (Parallaxis.Repair.Cycle.word G.twist) k % 2))
+              else none)) ∧
+          Synora.AbelianCompaction.compactedInteriorShadow
+              (Synora.AbelianCompaction.compactCycle G) k =
+            (by classical exact
+              (if Synora.AbelianCompaction.FixedCycleAdmissible G k then
+                some ((N / k) * (Parallaxis.Repair.Cycle.count
+                  (Parallaxis.Repair.Cycle.word G.twist) k % 2))
+              else none))) ∧
+        (∀ k : ℕ, Synora.AbelianCompaction.FixedCycleAdmissible G k →
+          ∃ ch : Fin N → Bool,
+            let Wopt : Fin N → Parallaxis.Clock := fun i => Parallaxis.Repair.Cycle.clocks k (ch i)
+            Parallaxis.Repair.Cycle.Repeats
+              (Parallaxis.Repair.Cycle.word (Parallaxis.Repair.Graph.ticks id Wopt)) k ∧
+            Parallaxis.Repair.Fair (Parallaxis.Repair.Graph.ticks id Wopt) ∧
+            Parallaxis.Repair.Cap (Parallaxis.Repair.Graph.ticks id Wopt) k ∧
+            (∀ h ∈ Synora.AbelianCompaction.rotSubgroup N k,
+              h • Synora.AbelianCompaction.asStates (Synora.AbelianCompaction.limitFlip G Wopt) =
+                Synora.AbelianCompaction.asStates (Synora.AbelianCompaction.limitFlip G Wopt)) ∧
+            Synora.AbelianCompaction.compactedInteriorShadow
+                (Synora.AbelianCompaction.compactCycle G) k =
+              some (Parallaxis.Repair.Cycle.failures G ((G.system id).limit Wopt)) ∧
+            Synora.AbelianCompaction.supportCard
+                (Synora.AbelianCompaction.cochainResidual
+                  (Synora.AbelianCompaction.compactCycle G).twist
+                  (Synora.AbelianCompaction.limitFlip G Wopt)) =
+              Parallaxis.Repair.Cycle.failures G ((G.system id).limit Wopt))) ∧
+      (∀ (N₁ N₂ : ℕ) [NeZero N₁] [NeZero N₂]
+        (G₁ : Parallaxis.Repair.Graph (Fin N₁)), (∀ j, G₁.next j = j + 1) →
+        ∀ (G₂ : Parallaxis.Repair.Graph (Fin N₂)), (∀ j, G₂.next j = j + 1) →
+        (FaceEquiv (PassiveProtocols Synora.AbelianCompaction.cycleCompactionFace)
+            (Synora.AbelianCompaction.fixedCycleSystem G₁)
+            (Synora.AbelianCompaction.fixedCycleSystem G₂) ↔
+          N₁ = N₂ ∧
+          Synora.AbelianCompaction.leastTwistPeriod G₁ =
+            Synora.AbelianCompaction.leastTwistPeriod G₂ ∧
+          Synora.AbelianCompaction.primitiveBlockParity G₁ =
+            Synora.AbelianCompaction.primitiveBlockParity G₂) ∧
+        (FullFaceEquiv
+            (Synora.AbelianCompaction.fixedCycleSystem G₁)
+            (Synora.AbelianCompaction.fixedCycleSystem G₂) ↔
+          N₁ = N₂ ∧
+          Synora.AbelianCompaction.leastTwistPeriod G₁ =
+            Synora.AbelianCompaction.leastTwistPeriod G₂ ∧
+          Synora.AbelianCompaction.primitiveBlockParity G₁ =
+            Synora.AbelianCompaction.primitiveBlockParity G₂)) ∧
+      (let G00 := Synora.AbelianCompaction.zeroCycleGraph 2
+       let G11 := Synora.AbelianCompaction.pulseCycleGraph 2 1
+       Parallaxis.Repair.Cycle.count (Parallaxis.Repair.Cycle.word G00.twist) 2 % 2 = 0 ∧
+       Parallaxis.Repair.Cycle.count (Parallaxis.Repair.Cycle.word G11.twist) 2 % 2 = 0 ∧
+       Synora.AbelianCompaction.fixedCycleShadow G00 1 = some 0 ∧
+       Synora.AbelianCompaction.fixedCycleShadow G11 1 = some 2 ∧
+       (∀ W : Fin 2 → Parallaxis.Clock,
+         Parallaxis.Repair.Cycle.Repeats
+           (Parallaxis.Repair.Cycle.word (Parallaxis.Repair.Graph.ticks id W)) 1 →
+         Parallaxis.Repair.Fair (Parallaxis.Repair.Graph.ticks id W) →
+         Parallaxis.Repair.Cycle.failures G00 ((G00.system id).limit W) = 0 ∧
+         Parallaxis.Repair.Cycle.failures G11 ((G11.system id).limit W) = 2) ∧
+       ¬ FaceEquiv (PassiveProtocols Synora.AbelianCompaction.cycleCompactionFace)
+           (Synora.AbelianCompaction.fixedCycleSystem G00)
+           (Synora.AbelianCompaction.fixedCycleSystem G11) ∧
+       (∀ n : ℕ, shadow (Synora.ClockCatalysis.readVertex (0 : Fin 2))
+         (Synora.ClockCatalysis.msysFaceSystem (G00.system id)
+           (fun _ => Parallaxis.fullClock)) n = true) ∧
+       shadow (Synora.ClockCatalysis.readVertex (0 : Fin 2))
+         (Synora.ClockCatalysis.msysFaceSystem (G11.system id)
+           (fun _ => Parallaxis.fullClock)) 0 = true ∧
+       (∀ n : ℕ, 1 ≤ n →
+         shadow (Synora.ClockCatalysis.readVertex (0 : Fin 2))
+           (Synora.ClockCatalysis.msysFaceSystem (G11.system id)
+             (fun _ => Parallaxis.fullClock)) n = false) ∧
+       (let f01 : ZMod 2 → ZMod 2 := fun i => if i = 1 then 1 else 0;
+        Synora.AbelianCompaction.supportCard
+          (Synora.AbelianCompaction.cochainResidual
+            (Synora.AbelianCompaction.compactCycle G11).twist f01) = 0 ∧
+        ¬ (∀ h ∈ Synora.AbelianCompaction.rotSubgroup 2 1,
+          h • Synora.AbelianCompaction.asStates f01 =
+            Synora.AbelianCompaction.asStates f01)) ∧
+       (Synora.AbelianCompaction.compactCycle G11 =
+          Synora.AbelianCompaction.liftInterior
+            (Synora.AbelianCompaction.compactCycle (Synora.AbelianCompaction.pulseCycleGraph 1 1)) 2 ∧
+        Synora.AbelianCompaction.holonomy
+          (Synora.AbelianCompaction.compactCycle (Synora.AbelianCompaction.pulseCycleGraph 1 1)).twist = 1 ∧
+        Synora.AbelianCompaction.holonomy
+          (Synora.AbelianCompaction.compactCycle G11).twist = 0)) ∧
+      (let G1 := Synora.AbelianCompaction.pulseCycleGraph 6 6
+       let G2 := Synora.AbelianCompaction.pulseCycleGraph 6 2
+       Parallaxis.Repair.Cycle.count (Parallaxis.Repair.Cycle.word G1.twist) 6 % 2 = 1 ∧
+       Parallaxis.Repair.Cycle.count (Parallaxis.Repair.Cycle.word G2.twist) 6 % 2 = 1 ∧
+       Synora.AbelianCompaction.leastTwistPeriod G1 = 6 ∧
+       Synora.AbelianCompaction.leastTwistPeriod G2 = 2 ∧
+       Synora.AbelianCompaction.fixedCycleShadow G1 2 = none ∧
+       Synora.AbelianCompaction.fixedCycleShadow G2 2 = some 3 ∧
+       ¬ FaceEquiv (PassiveProtocols Synora.AbelianCompaction.cycleCompactionFace)
+           (Synora.AbelianCompaction.fixedCycleSystem G1)
+           (Synora.AbelianCompaction.fixedCycleSystem G2))) ∧
+    -- 3. Variable-word two-way witness comparison, derived shadows, faithfulness, and N = k = 3 control
+    ((∀ (N k : ℕ) [NeZero N] (G : Parallaxis.Repair.Graph (Fin N)), (∀ j, G.next j = j + 1) →
+        ∀ {hol : Bool},
+        Parallaxis.Repair.Cycle.count (Parallaxis.Repair.Cycle.word G.twist) N % 2 = hol.toNat →
+        Synora.AbelianCompaction.FixedCycleAdmissible G k →
+        ∀ (W : Fin N → Parallaxis.Clock),
+        Parallaxis.Repair.Cycle.Repeats
+          (Parallaxis.Repair.Cycle.word (Parallaxis.Repair.Graph.ticks id W)) k →
+        let H := Synora.AbelianCompaction.rotSubgroup N k
+        let s : Pege.States (ZMod N) 2 :=
+          Synora.AbelianCompaction.cochainResidual
+            (Synora.AbelianCompaction.compactCycle G).twist
+            (Synora.AbelianCompaction.limitFlip G W)
+        H.index = k ∧
+        (Pege.cycle N).obs 2 s = Synora.AbelianCompaction.bocksteinClass N hol ∧
+        (∀ h ∈ H, h • s = s) ∧
+        Synora.AbelianCompaction.supportCard s =
+          Parallaxis.Repair.Cycle.failures G ((G.system id).limit W)) ∧
+      (∀ (N k : ℕ) [NeZero N] {hol : Bool}
+        (H : Subgroup (Multiplicative (ZMod N))), H.index = k →
+        ∀ (s : Pege.States (ZMod N) 2),
+        (Pege.cycle N).obs 2 s = Synora.AbelianCompaction.bocksteinClass N hol →
+        (∀ h ∈ H, h • s = s) →
+        let G := Synora.AbelianCompaction.graphOfCochain s
+        (∀ j, G.next j = j + 1) ∧
+        Parallaxis.Repair.Cycle.count (Parallaxis.Repair.Cycle.word G.twist) N % 2 = hol.toNat ∧
+        Synora.AbelianCompaction.FixedCycleAdmissible G k ∧
+        Parallaxis.Repair.Cycle.Repeats
+          (Parallaxis.Repair.Cycle.word
+            (Parallaxis.Repair.Graph.ticks id (fun _ : Fin N => Parallaxis.fullClock))) k ∧
+        Parallaxis.Repair.Fair
+          (Parallaxis.Repair.Graph.ticks id (fun _ : Fin N => Parallaxis.fullClock)) ∧
+        Parallaxis.Repair.Cycle.failures G
+          ((G.system id).limit (fun _ : Fin N => Parallaxis.fullClock)) =
+          Synora.AbelianCompaction.supportCard s) ∧
+      (∀ (N : ℕ) [NeZero N] (hol : Bool),
         FullFaceEquiv
           (Synora.AbelianCompaction.causalCycleSystem N hol)
+          (Synora.AbelianCompaction.bocksteinGerbeSystem N hol) ∧
+        FullFaceEquiv
+          (Synora.AbelianCompaction.varWordFixedSystem N hol)
           (Synora.AbelianCompaction.bocksteinGerbeSystem N hol)) ∧
       (∀ (N k : ℕ) [NeZero N],
-        Synora.AbelianCompaction.causalCycleShadow N false k =
+        Synora.AbelianCompaction.bocksteinGerbeShadow N false k =
           (if 0 < k ∧ k ∣ N then some 0 else none) ∧
+        Synora.AbelianCompaction.bocksteinGerbeShadow N true k =
+          (by classical exact if Parallaxis.Repair.Cycle.OddBlock N k then some (N / k) else none) ∧
+        Synora.AbelianCompaction.causalCycleShadow N false k =
+          Synora.AbelianCompaction.bocksteinGerbeShadow N false k ∧
         Synora.AbelianCompaction.causalCycleShadow N true k =
-          (by classical exact if Parallaxis.Repair.Cycle.OddBlock N k then some (N / k) else none)) ∧
+          Synora.AbelianCompaction.bocksteinGerbeShadow N true k ∧
+        Synora.AbelianCompaction.varWordFixedShadow N false k =
+          Synora.AbelianCompaction.bocksteinGerbeShadow N false k ∧
+        Synora.AbelianCompaction.varWordFixedShadow N true k =
+          Synora.AbelianCompaction.bocksteinGerbeShadow N true k) ∧
       (∀ (N₁ N₂ : ℕ) [NeZero N₁] [NeZero N₂] (hol₁ hol₂ : Bool),
         (FaceEquiv (PassiveProtocols Synora.AbelianCompaction.cycleCompactionFace)
             (Synora.AbelianCompaction.causalCycleSystem N₁ hol₁)
@@ -2606,45 +2852,123 @@ theorem exact_abelian_compaction :
         (FullFaceEquiv
             (Synora.AbelianCompaction.causalCycleSystem N₁ hol₁)
             (Synora.AbelianCompaction.causalCycleSystem N₂ hol₂) ↔
-          N₁ = N₂ ∧ hol₁ = hol₂))) ∧
-    -- 2. Subgroup–period bijection, four-way 2^{v_2(N)} floor unification, and 2-clock realization
-    (∀ (N : ℕ) [NeZero N],
-      (∀ k : ℕ,
-        (Parallaxis.Repair.Cycle.OddBlock N k ↔
-          ∃ H : Subgroup (Multiplicative (ZMod N)),
-            H.index = k ∧ Pege.Valid (Pege.windingObstruction N) 2 H) ∧
-        (Parallaxis.Repair.Cycle.OddBlock N k ↔
-          Synora.AbelianCompaction.BocksteinSplitsAt N true k)) ∧
-      (Parallaxis.Repair.Cycle.OddBlock N 1 ↔ N % 2 = 1) ∧
-      sInf {k | 0 < k ∧ Parallaxis.Repair.Cycle.OddBlock N k} = 2 ^ N.factorization 2 ∧
-      2 ^ N.factorization 2 = N / Meno.coprimePart N 2 ∧
-      N / Meno.coprimePart N 2 = Pege.floor (Pege.windingObstruction N) 2 ∧
-      Pege.floor (Pege.windingObstruction N) 2 =
-        Meno.orbitFloor (Multiplicative (ZMod N))
-          ((Pege.cycle N).obs 2) ((Pege.cycle N).classOf 2 (Pege.winding N)) ∧
-      Pege.floor (Pege.windingObstruction N) 2 =
-        Meno.orbitFloor (Multiplicative (ZMod N))
-          ((Pege.cycle N).obs 2)
-          ((Pege.cycle N).classOf 2 (Synora.AbelianCompaction.unitWinding N)) ∧
-      (∀ k : ℕ, Parallaxis.Repair.Cycle.OddBlock N k →
-        ∃ (H : Subgroup (Multiplicative (ZMod N))) (ch : Fin N → Bool),
-          H.index = k ∧
-          Pege.Valid (Pege.windingObstruction N) 2 H ∧
-          Parallaxis.Repair.Cycle.Repeats
-            (Parallaxis.Repair.Cycle.word
-              (Parallaxis.Repair.Graph.ticks ch (Parallaxis.Repair.Cycle.clocks k))) k ∧
-          Parallaxis.Repair.Fair
-            (Parallaxis.Repair.Graph.ticks ch (Parallaxis.Repair.Cycle.clocks k)) ∧
-          Parallaxis.Repair.Cap
-            (Parallaxis.Repair.Graph.ticks ch (Parallaxis.Repair.Cycle.clocks k)) k ∧
-          Parallaxis.Repair.Cycle.failures (Synora.AbelianCompaction.pulseCycleGraph N k)
-              (((Synora.AbelianCompaction.pulseCycleGraph N k).system ch).limit
-                (Parallaxis.Repair.Cycle.clocks k)) =
-            Nat.card H ∧
-          Parallaxis.Repair.Cycle.failures (Synora.AbelianCompaction.pulseCycleGraph N k)
-              (((Synora.AbelianCompaction.pulseCycleGraph N k).system ch).limit
-                (Parallaxis.Repair.Cycle.clocks k)) * k = N)) ∧
-    -- 3. Dynamic spatial-cover bisimulation and 2-clock temporal compaction
+          N₁ = N₂ ∧ hol₁ = hol₂)) ∧
+      (let s111 : Pege.States (ZMod 3) 2 := fun _ => 1
+       let s100 : Pege.States (ZMod 3) 2 :=
+         Pege.FreeGraph.toStates 2 (Synora.AbelianCompaction.unitWinding 3)
+       let f001 : ZMod 3 → ZMod 2 := fun x => if x = 2 then 1 else 0
+       (∀ e : ZMod 3, s111 e = s100 e + (f001 (e + 1) - f001 e)) ∧
+       (Pege.cycle 3).obs 2 s111 = Synora.AbelianCompaction.bocksteinClass 3 true ∧
+       (Pege.cycle 3).obs 2 s100 = Synora.AbelianCompaction.bocksteinClass 3 true ∧
+       (⊥ : Subgroup (Multiplicative (ZMod 3))).index = 3 ∧
+       (∀ h ∈ (⊥ : Subgroup (Multiplicative (ZMod 3))), h • s111 = s111 ∧ h • s100 = s100) ∧
+       Synora.AbelianCompaction.supportCard s111 = 3 ∧
+       Synora.AbelianCompaction.supportCard s100 = 1 ∧
+       Synora.AbelianCompaction.bocksteinGerbeShadow 3 true 3 = some 1)) ∧
+    -- 4. Degree-2 Bockstein splitting, finite rotation-set covers, 2^{v_2(N)} floor, and C₃/C₄ controls
+    ((∀ (N : ℕ) [NeZero N],
+        (∀ H : Subgroup (Multiplicative (ZMod N)),
+          (Synora.AbelianCompaction.CocycleSplitsOn
+              (Synora.AbelianCompaction.bocksteinCocycle N 1) H ↔
+            (Nat.card H).Coprime 2) ∧
+          (Synora.AbelianCompaction.CocycleSplitsOn
+              (Synora.AbelianCompaction.bocksteinCocycle N 1) H ↔
+            Pege.Valid (Pege.windingObstruction N) 2 H ∧
+            ∃ s : Pege.States (ZMod N) 2,
+              (Pege.cycle N).obs 2 s =
+                (Pege.cycle N).classOf 2 (Synora.AbelianCompaction.unitWinding N) ∧
+              ∀ h ∈ H, h • s = s)) ∧
+        (∀ (E : Type) [MulAction (Multiplicative (ZMod N)) E],
+          Synora.AbelianCompaction.CoverSplits
+            (Synora.AbelianCompaction.bocksteinCocycle N 1) E ↔
+          ∀ e : E, Synora.AbelianCompaction.CocycleSplitsOn
+            (Synora.AbelianCompaction.bocksteinCocycle N 1)
+            (MulAction.stabilizer (Multiplicative (ZMod N)) e)) ∧
+        (∀ (E : Type) [Fintype E] [MulAction (Multiplicative (ZMod N)) E],
+          Nonempty E →
+          Synora.AbelianCompaction.CoverSplits
+            (Synora.AbelianCompaction.bocksteinCocycle N 1) E →
+          2 ^ N.factorization 2 ≤ Fintype.card E) ∧
+        (let H := Synora.AbelianCompaction.rotSubgroup N (2 ^ N.factorization 2)
+         let E := Multiplicative (ZMod N) ⧸ H
+         Nonempty E ∧
+         MulAction.IsPretransitive (Multiplicative (ZMod N)) E ∧
+         Nat.card E = 2 ^ N.factorization 2 ∧
+         Synora.AbelianCompaction.CoverSplits
+           (Synora.AbelianCompaction.bocksteinCocycle N 1) E) ∧
+        (∀ k : ℕ,
+          (Parallaxis.Repair.Cycle.OddBlock N k ↔
+            ∃ H : Subgroup (Multiplicative (ZMod N)),
+              H.index = k ∧ Pege.Valid (Pege.windingObstruction N) 2 H) ∧
+          (Parallaxis.Repair.Cycle.OddBlock N k ↔
+            Synora.AbelianCompaction.BocksteinSplitsAt N true k) ∧
+          (Parallaxis.Repair.Cycle.OddBlock N k ↔
+            ∃ H : Subgroup (Multiplicative (ZMod N)),
+              H.index = k ∧
+              MulAction.IsPretransitive (Multiplicative (ZMod N)) (Multiplicative (ZMod N) ⧸ H) ∧
+              Nat.card (Multiplicative (ZMod N) ⧸ H) = k ∧
+              Synora.AbelianCompaction.CoverSplits
+                (Synora.AbelianCompaction.bocksteinCocycle N 1)
+                (Multiplicative (ZMod N) ⧸ H))) ∧
+        (Parallaxis.Repair.Cycle.OddBlock N 1 ↔ N % 2 = 1) ∧
+        sInf {k | 0 < k ∧ Parallaxis.Repair.Cycle.OddBlock N k} = 2 ^ N.factorization 2 ∧
+        2 ^ N.factorization 2 = N / Meno.coprimePart N 2 ∧
+        N / Meno.coprimePart N 2 = Pege.floor (Pege.windingObstruction N) 2 ∧
+        Pege.floor (Pege.windingObstruction N) 2 =
+          Meno.orbitFloor (Multiplicative (ZMod N))
+            ((Pege.cycle N).obs 2) ((Pege.cycle N).classOf 2 (Pege.winding N)) ∧
+        Pege.floor (Pege.windingObstruction N) 2 =
+          Meno.orbitFloor (Multiplicative (ZMod N))
+            ((Pege.cycle N).obs 2)
+            ((Pege.cycle N).classOf 2 (Synora.AbelianCompaction.unitWinding N)) ∧
+        sInf {d | ∃ (E : Type) (_ : Fintype E) (_ : MulAction (Multiplicative (ZMod N)) E),
+          Nonempty E ∧
+          Synora.AbelianCompaction.CoverSplits
+            (Synora.AbelianCompaction.bocksteinCocycle N 1) E ∧
+          Fintype.card E = d} = 2 ^ N.factorization 2 ∧
+        (∀ k : ℕ, Parallaxis.Repair.Cycle.OddBlock N k →
+          ∃ (H : Subgroup (Multiplicative (ZMod N))) (ch : Fin N → Bool),
+            H.index = k ∧
+            Pege.Valid (Pege.windingObstruction N) 2 H ∧
+            Parallaxis.Repair.Cycle.Repeats
+              (Parallaxis.Repair.Cycle.word
+                (Parallaxis.Repair.Graph.ticks ch (Parallaxis.Repair.Cycle.clocks k))) k ∧
+            Parallaxis.Repair.Fair
+              (Parallaxis.Repair.Graph.ticks ch (Parallaxis.Repair.Cycle.clocks k)) ∧
+            Parallaxis.Repair.Cap
+              (Parallaxis.Repair.Graph.ticks ch (Parallaxis.Repair.Cycle.clocks k)) k ∧
+            Parallaxis.Repair.Cycle.failures (Synora.AbelianCompaction.pulseCycleGraph N k)
+                (((Synora.AbelianCompaction.pulseCycleGraph N k).system ch).limit
+                  (Parallaxis.Repair.Cycle.clocks k)) =
+              Nat.card H ∧
+            Parallaxis.Repair.Cycle.failures (Synora.AbelianCompaction.pulseCycleGraph N k)
+                (((Synora.AbelianCompaction.pulseCycleGraph N k).system ch).limit
+                  (Parallaxis.Repair.Cycle.clocks k)) * k = N)) ∧
+      ((Pege.cycle 3).classOf 2 (Synora.AbelianCompaction.unitWinding 3) ≠
+          (Pege.cycle 3).obs 2 0 ∧
+        (∀ x y : (⊤ : Subgroup (Multiplicative (ZMod 3))),
+          let φ : (⊤ : Subgroup (Multiplicative (ZMod 3))) → ZMod 2 :=
+            fun z => (((Multiplicative.toAdd z.1).val % 2 : ℕ) : ZMod 2)
+          Synora.AbelianCompaction.bocksteinCocycle 3 1
+            (Multiplicative.toAdd x.1) (Multiplicative.toAdd y.1) =
+            φ (x * y) - φ x - φ y) ∧
+        Synora.AbelianCompaction.CocycleSplitsOn
+          (Synora.AbelianCompaction.bocksteinCocycle 3 1)
+          (⊤ : Subgroup (Multiplicative (ZMod 3))) ∧
+        Synora.AbelianCompaction.bocksteinGerbeShadow 3 true 1 = some 3 ∧
+        Synora.AbelianCompaction.bocksteinGerbeShadow 3 false 1 = some 0) ∧
+      ((∀ a b : ZMod 4,
+          Synora.AbelianCompaction.bocksteinCocycle 4 1 a b +
+            Synora.AbelianCompaction.bocksteinCocycle 4 1 a b = 0) ∧
+        ¬ Synora.AbelianCompaction.CocycleSplitsOn
+            (Synora.AbelianCompaction.bocksteinCocycle 4 1)
+            (Synora.AbelianCompaction.rotSubgroup 4 2) ∧
+        (∀ (E : Type) [Fintype E] [MulAction (Multiplicative (ZMod 4)) E],
+          Nonempty E →
+          Synora.AbelianCompaction.CoverSplits
+            (Synora.AbelianCompaction.bocksteinCocycle 4 1) E →
+          4 ≤ Fintype.card E))) ∧
+    -- 5. Dynamic spatial-cover bisimulation and 2-clock temporal compaction
     ((∀ (k r : ℕ) [NeZero k] [NeZero r] {C : Type}
         (G : Parallaxis.Repair.Graph (Fin k)), (∀ j, G.next j = j + 1) →
         ∀ (c : Fin k → C) (W : C → Parallaxis.Clock),
@@ -2669,7 +2993,7 @@ theorem exact_abelian_compaction :
           (Synora.AbelianCompaction.limitProvSystem (G.system c) W)
           (Synora.AbelianCompaction.limitProvSystem (G.compressed c W)
             (fun b => Parallaxis.Arith.clockOfModal (Parallaxis.Repair.delayAx D b))))) ∧
-    -- 4. Abelian compaction wall: zero coprime catalysis and zero hyperfocal lending
+    -- 6. Abelian compaction wall: zero coprime catalysis and zero hyperfocal lending
     (∀ (N : ℕ) [NeZero N],
       (∀ a b : ℕ, a ≠ 0 → b ≠ 0 → a.Coprime b →
         Pege.floor (Pege.windingObstruction N) (a * b) =
@@ -2680,24 +3004,78 @@ theorem exact_abelian_compaction :
           Pege.pPowerFloor (Pege.windingObstruction N) p k ∧
         Pege.pPowerFloor (Pege.windingObstruction N) p k =
           Pege.oPrimeFloor (Pege.windingObstruction N) p k)) := by
-  refine ⟨⟨fun N _ hol => Synora.AbelianCompaction.causalCycle_fullFaceEquiv_bocksteinGerbe N hol,
-      fun N k _ => ⟨Synora.AbelianCompaction.causalCycleShadow_false N k,
-        Synora.AbelianCompaction.causalCycleShadow_true N k⟩,
+  refine ⟨⟨fun N _ t =>
+        ⟨fun p => Synora.AbelianCompaction.signedShift_iterate_N t p.1 p.2,
+         fun a b p => Synora.AbelianCompaction.signedShift_iterate_add t a b p.1 p.2,
+         fun h a b c =>
+           ⟨Synora.AbelianCompaction.bocksteinCocycle_zero_left N h a,
+            Synora.AbelianCompaction.bocksteinCocycle_zero_right N h a,
+            Synora.AbelianCompaction.bocksteinCocycle_cocycle N h a b c,
+            Synora.AbelianCompaction.bocksteinCocycle_two_smul N h a b⟩⟩,
+      fun N _ C G hring c W => Synora.AbelianCompaction.syncInterior_fullFaceEquiv G hring c W,
+      ⟨fun r₁ r₂ φ => Synora.AbelianCompaction.compactCoverHom r₁ r₂ φ,
+        fun _ _ _ _ => rfl,
+        fun G r => Synora.AbelianCompaction.compactCoverHom_id G r,
+        fun r₁ r₂ r₃ g f => Synora.AbelianCompaction.compactCoverHom_comp r₁ r₂ r₃ g f⟩,
+      fun k r _ _ G hring => Synora.AbelianCompaction.compactCycle_liftCycleGraph G hring r,
+      fun φ =>
+        ⟨fun p => φ.signedShift_comm p,
+         fun m₁ m₂ hm f₁ f₂ hf i => φ.syncStep_comm m₁ m₂ hm f₁ f₂ hf i,
+         fun f₁ f₂ hf i => φ.syncRead_comm f₁ f₂ hf i⟩,
+      fun k r _ _ I => Synora.AbelianCompaction.holonomy_liftInterior I r⟩,
+    ⟨fun N _ G hring =>
+        ⟨fun W =>
+          ⟨fun x => Synora.AbelianCompaction.erased_failure_iff_residual G hring W x,
+           Synora.AbelianCompaction.failures_eq_supportCard_residual G hring W⟩,
+         Synora.AbelianCompaction.fixedCycle_fullFaceEquiv_compactedInterior G hring,
+         fun k =>
+           ⟨Synora.AbelianCompaction.fixedCycleAdmissible_iff_interiorAdmissible G k,
+            Synora.AbelianCompaction.fixedCycleShadow_eq G hring k,
+            Synora.AbelianCompaction.compactedInteriorShadow_eq G hring k⟩,
+         fun k hadm => Synora.AbelianCompaction.fixedCycle_attains_interior G hring hadm⟩,
+      fun N₁ N₂ _ _ G₁ hring₁ G₂ hring₂ =>
+        ⟨Synora.AbelianCompaction.fixedCycle_passiveFaceEquiv_iff G₁ hring₁ G₂ hring₂,
+         Synora.AbelianCompaction.fixedCycle_fullFaceEquiv_iff G₁ hring₁ G₂ hring₂⟩,
+      Synora.AbelianCompaction.twoRoom_00_vs_11_control,
+      Synora.AbelianCompaction.sixRoom_100000_vs_101010_control⟩,
+    ⟨fun N k _ G hring _ hpar hadm W hWrep =>
+        Synora.AbelianCompaction.periodic_repair_to_pege_rep G hring hpar hadm W hWrep,
+      fun N k _ _ H hidx s hobs hfix =>
+        Synora.AbelianCompaction.pege_rep_to_sync_repair H hidx s hobs hfix,
+      fun N _ hol => Synora.AbelianCompaction.causalCycle_fullFaceEquiv_bocksteinGerbe N hol,
+      fun N k _ =>
+        ⟨Synora.AbelianCompaction.bocksteinGerbeShadow_false N k,
+         Synora.AbelianCompaction.bocksteinGerbeShadow_true N k,
+         Synora.AbelianCompaction.causalCycleShadow_eq_bocksteinGerbeShadow N false k,
+         Synora.AbelianCompaction.causalCycleShadow_eq_bocksteinGerbeShadow N true k,
+         Synora.AbelianCompaction.varWordFixedShadow_eq_bocksteinGerbeShadow N false k,
+         Synora.AbelianCompaction.varWordFixedShadow_eq_bocksteinGerbeShadow N true k⟩,
       fun N₁ N₂ _ _ hol₁ hol₂ =>
         ⟨Synora.AbelianCompaction.causalCycle_passiveFaceEquiv_iff hol₁ hol₂,
-         Synora.AbelianCompaction.causalCycle_fullFaceEquiv_iff hol₁ hol₂⟩⟩,
-    fun N _ => by
-      have hf := Synora.AbelianCompaction.oddBlock_floor_eq_all_four N
-      exact ⟨fun k => ⟨Synora.AbelianCompaction.oddBlock_iff_exists_valid_subgroup N k,
-          Synora.AbelianCompaction.oddBlock_iff_bocksteinSplitsAt N k⟩,
-        Synora.AbelianCompaction.oddBlock_one_iff_odd N,
-        hf.1, hf.2.1, hf.2.2.1, hf.2.2.2.1, hf.2.2.2.2,
-        fun k hodd => Synora.AbelianCompaction.pulseCycleGraph_optimum hodd⟩,
+         Synora.AbelianCompaction.causalCycle_fullFaceEquiv_iff hol₁ hol₂⟩,
+      Synora.AbelianCompaction.repCost_N3_k3_control⟩,
+    ⟨fun N _ => by
+        have hf := Synora.AbelianCompaction.oddBlock_floor_eq_all_five N
+        exact ⟨fun H =>
+            ⟨Synora.AbelianCompaction.bocksteinCocycle_splits_iff N H,
+             Synora.AbelianCompaction.bocksteinCocycle_splits_iff_pege N H⟩,
+          fun E _ => Synora.AbelianCompaction.coverSplits_iff_stabilizers N E,
+          fun E _ _ hne hsp => Synora.AbelianCompaction.coverSplits_card_ge N E hne hsp,
+          Synora.AbelianCompaction.bockstein_transitive_cover_attains N,
+          fun k =>
+            ⟨Synora.AbelianCompaction.oddBlock_iff_exists_valid_subgroup N k,
+             Synora.AbelianCompaction.oddBlock_iff_bocksteinSplitsAt N k,
+             Synora.AbelianCompaction.oddBlock_iff_transitive_cover N k⟩,
+          Synora.AbelianCompaction.oddBlock_one_iff_odd N,
+          hf.1, hf.2.1, hf.2.2.1, hf.2.2.2.1, hf.2.2.2.2.1, hf.2.2.2.2.2,
+          fun k hodd => Synora.AbelianCompaction.pulseCycleGraph_optimum hodd⟩,
+      Synora.AbelianCompaction.c3_bockstein_control,
+      Synora.AbelianCompaction.c4_bockstein_control⟩,
     ⟨fun k r _ _ C G hring c W =>
         ⟨Synora.AbelianCompaction.liftCycleGraph_fullFaceEquiv_folded G hring c W,
          Synora.AbelianCompaction.liftCycleGraph_twist_count G hring,
          Synora.AbelianCompaction.liftCycleGraph_failures_eq G hring c W⟩,
-     fun G c W D hf hc =>
+      fun G c W D hf hc =>
         Synora.AbelianCompaction.temporal_compaction_fullFaceEquiv G c W hf hc⟩,
     fun N _ =>
       ⟨fun a b ha hb hab => Synora.AbelianCompaction.bockstein_zero_catalysis N ha hb hab,
