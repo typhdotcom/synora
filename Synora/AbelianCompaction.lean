@@ -27,7 +27,7 @@ taking an arbitrary `N`-room causal-clock successor ring `G : Graph (Fin N)`
    - `compactCoverHom` maps `GraphCoverHom` to `CoverHom`, preserving `id` and
      `comp`, commuting with `signedShift`, `syncStep`, and `syncRead`, and
      satisfying `compactCycle (liftCycleGraph G r) = liftInterior (compactCycle G) r`
-     with `holonomy_liftInterior : (liftInterior I r).holonomy = (r : ZMod 2) * I.holonomy`.
+     with `holonomy (liftInterior I r).twist = (r : ZMod 2) * holonomy I.twist`.
 4. **Edge-by-Edge Residual Identity & Fixed-Cycle Compaction Equivalence:**
    - `erased_failure_iff_residual` and `failures_eq_supportCard_residual`:
      failed equations of `G` under any schedule `W` match the support of

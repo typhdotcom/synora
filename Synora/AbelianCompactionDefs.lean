@@ -24,7 +24,7 @@ interactive Face `R₀(M) ⇌ F ⇌ U`:
    - `compactedInteriorSystem I`: internal experiment on `I : CompactedCycle N`
      minimizing the actual support cardinality `supportCard (cochainResidual I.twist f)`
      over `rotSubgroup N k`-invariant section changes `f : ZMod N → ZMod 2`.
-   - `varWordFixedSystem N hol` & `varWordPegeSystem N hol`: variable-word
+   - `varWordFixedSystem N hol` & `bocksteinGerbeSystem N hol`: variable-word
      optimization over fixed rings of size `N` and total parity `hol`, matched
      against minimizing `supportCard s` over `H`-invariant Pege cochain
      representatives `s` (`H.index = k`, `(cycle N).obs 2 s = bocksteinClass N hol`).
@@ -282,8 +282,8 @@ def unitWinding (N : ℕ) [NeZero N] (e : ZMod N) : ℤ :=
 def bocksteinClass (N : ℕ) [NeZero N] (hol : Bool) : (Pege.cycle N).Obs 2 :=
   if hol then (Pege.cycle N).classOf 2 (unitWinding N) else (Pege.cycle N).obs 2 0
 
-/-- Existence of a transitive index-`k` subgroup `H ≤ C_N` fixing a mod-2 cochain
-representative of `bocksteinClass N hol`. -/
+/-- An index-`k` subgroup `H ≤ C_N` fixes a mod-2 representative of
+`bocksteinClass N hol`. The corresponding transitive cover is `C_N ⧸ H`. -/
 def BocksteinSplitsAt (N : ℕ) [NeZero N] (hol : Bool) (k : ℕ) : Prop :=
   ∃ H : Subgroup (Multiplicative (ZMod N)),
     H.index = k ∧

@@ -2512,8 +2512,8 @@ theorem godel_heisenberg_read_move_reciprocity :
    `bocksteinCocycle N 1` splits on `H ≤ C_N` iff `(Nat.card H).Coprime 2` iff
    `Pege.Valid (windingObstruction N) 2 H` iff `H` fixes a `unitWinding N` Pege
    representative; on any `C_N`-set `E`, `CoverSplits (bocksteinCocycle N 1) E` holds
-   iff it splits on every point stabilizer, yielding universal lower bound
-   `2^{v_2(N)} ≤ Fintype.card E` attained on the transitive cover
+   iff it splits on every point stabilizer. Every nonempty finite splitting
+   cover satisfies `2^{v_2(N)} ≤ Fintype.card E`, with equality on
    `C_N ⧸ rotSubgroup N (2^{v_2(N)})` (a Lean model of the mod-2 result in
    `Hodos.CyclicIndex.bocksteinOrbitFloor`), with transitive index-`k` probes,
    five-way `2^{v_2(N)}` floor unification for the variable-word odd-parity experiment,

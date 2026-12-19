@@ -42,7 +42,7 @@ splitting-cover theory, and the abelian compaction wall on top of
      vs `some 0`) and `C₄` control (`2 • bocksteinCocycle 4 1 = 0`, yet
      `¬ CocycleSplitsOn (bocksteinCocycle 4 1) (rotSubgroup 4 2)` and minimum
      splitting cover degree `= 4`).
-3. **Four-Way `2^{v_2(N)}` Floor Unification, 2-Clock Graph Realization, Dynamic
+3. **Five-Way `2^{v_2(N)}` Floor Unification, 2-Clock Graph Realization, Dynamic
    Spatial-Cover & Temporal Compaction, and Abelian Wall:**
    - Unifies `OddBlock` floor, `2 ^ N.factorization 2`, `N / Meno.coprimePart N 2`,
      `Pege.floor (windingObstruction N) 2`, `Meno.orbitFloor`, and minimum
