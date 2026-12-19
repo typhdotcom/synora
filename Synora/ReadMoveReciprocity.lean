@@ -21,38 +21,40 @@ Formalizes Pillar II, Part 4 (`docs/proposal.md` §3.1) directly through `Synora
    object-algebra departure `‖α_{H₀+λV, t}(X) - α_{H₀, t}(X)‖_{op} ≤ 2|t||λ|‖V‖‖X‖`
    and exterior transcript divergence `|Tr((ρ₁(t) - ρ₂(t)) O)| ≤ 4|t||λ|‖V‖‖O‖`
    for every `D'`-agreeing pair `(ρ₁, ρ₂)`.
-2. **General Theorem 10 & Secular Protection (`interior_unitary_world_blind_at_zero`,
-   `conserved_unitary_all_orders_blind`, `clock_split_internally_resolved`,
-   `secular_commutes_of_scalar_on_eigenspaces`):**
-   at `λ = 0`, every interior unitary `W ∈ D` is invisible to `D'` (`FullFaceEquiv`),
-   while clock splits (`W ∈ D \ Q_R`) are resolved internally by `D` and conserved splits
-   (`W ∈ Q_R`) are invariant under both. Any conserved `X` scalar on each eigenspace of
-   `H₀` commutes with `secularPart P V` for every `V`, and any `[X, V] = 0` gives all-order
-   `FullFaceEquiv`.
+2. **General Theorem 10(b, c, e) & Secular Protection (`interior_unitary_world_blind_at_zero`,
+   `conserved_unitary_all_orders_blind`, `secular_commutes_of_scalar_on_eigenspaces`;
+   internal frame-change converse & `clock_split_internally_resolved` in
+   `Synora.ReadMoveDisturbance`):**
+   at `λ = 0`, every interior unitary `W ∈ D` is invisible to `D'` (`FullFaceEquiv`);
+   conserved unitaries (`W ∈ Q_R`) commute with `H₀` and induce `FullFaceEquiv` whenever
+   `[W, H] = 0`; and any `X` scalar on each eigenspace of `H₀` commutes with `secularPart P V`.
 3. **Concrete 3-Qubit Model (`Qubit3`) Separating Clock Splits vs. Conserved Inner Flux
    `Q_R` under Boundary vs. Resonant Deep Probes (`qubit3_boundary_leak_resolves_clock_preserves_conserved`,
-   `qubit3_deep_leak_off_resonance_vs_resonance`):**
+   `qubit3_deep_leak_off_resonance_vs_resonance`; full detuning formula, spectral certification,
+   and repeated passive-kick control in `Synora.ReadMoveDisturbance`):**
    - `V_bdry = Z_I ⊗ 1_F ⊗ Z_E` reads the interior and resolves clock split `wClk` at
      `t = π / (4λ)`, yet leaves conserved inner flux `wCons` `FullFaceEquiv` at every `ω, λ`.
-   - `V_deep = X_I ⊗ 1_F ⊗ X_E` is secularly protected off-resonance (`ω = 2`), yet at
-     exact resonance (`ω = 1`, interior spacing `2ω = 2` matching the face–exterior Bohr
-     frequency) breaks secularity (`[xCons, V̄] ≠ 0`) and resolves `wCons` on `quantumFace intAlg`
+   - `V_deep = X_I ⊗ 1_F ⊗ X_E` has vanishing secular part at `ω = 2`, yet at exact resonance
+     `ω = 1` breaks secularity (`[xCons, V̄] ≠ 0`) and resolves `wCons` on `quantumFace intAlg`
      at `t = π / (4λ)` (exact shadow `1 ≠ 0`) for every `λ ≠ 0`.
-4. **Clock-Loop Closure Starvation Characterization (`mutual_starvation_iff_and_rigidity`,
-   `goedel_loop_closure_starves`, `true_loop_closure_rigid`):**
-   closing a 1-clock mutual loop `(A, B)` keeps `A` rigid (preserving all limits and holes)
-   iff `B`'s mutual limit at `outB` is `true` (iff `clockFromB` is infinite), and starves
-   `A` to a frozen finite snapshot iff `B`'s mutual limit is `false`.
+4. **Clock-Loop Closure Supply Dichotomy (`mutual_starvation_iff_and_rigidity`,
+   `goedel_loop_closure_starves`, `true_loop_closure_rigid`; predictive solo-trace mark
+   criterion and one-tick converse counterexample in `Synora.ReadMoveClosure`):**
+   in a closed 1-clock mutual loop `(A, B)`, `B`'s mutual limit at `outB` is `true` iff
+   `clockFromB` is infinite (which implies `A` preserves all limits and holes of `fullClock`,
+   though the converse fails for `true1Sys` against `oneTickSys`), and `false` iff `clockFromB`
+   eventually dies (freezing `A` at snapshot `A.valBase (ticks clockFromB N)`).
 5. **Noncanonical Logical Readings & Single-`D` Framing Split (`sound_single_D_framing_split`,
    `canonical_iff_frame_invariant`, `rank_re_noncanonical_splits_every_trace`,
-   `quant_canonical_reading_frame_invariant`):**
+   `quant_canonical_reading_frame_invariant`; `UnframedProtocols` separation in
+   `Synora.ReadMoveClosure`):**
    for any noncanonical sound reading `(P, T)` of a `LevelSemantics L`, a single valid `D`
    makes both frames `D → B` and `D ∧ B` preserve every ordinal trace of `B` while forcing
    opposite truth verdicts for all `B`; canonicity is equivalent to invariance on even a
    single trace class (preserving `L.holds θ`), instantiated on `Holes.ReadingArithmetic`.
 6. **Silent-Observation Taxonomy (`silent_observation_taxonomy`):**
-   distinguishes `PassiveProtocols` (which can couple and separate at tick 0) from zero
-   physical coupling (`λ = 0`), a disconnected/silent clock, and an unframed canonical
+   distinguishes `PassiveProtocols` (which can couple and separate at tick `0`) from zero
+   physical coupling (`λ = 0`), a disconnected/silent clock, and an unframed/canonical
    reading, alongside the preserved one-copy Hopf and depth-`≥ 1` checker controls.
 -/
 
@@ -70,19 +72,19 @@ section DuhamelBounds
 
 variable {n : Type} [Fintype n] [DecidableEq n]
 
-private theorem unitary_conjTranspose_mul (U : Matrix.unitaryGroup n ℂ) :
+theorem unitary_conjTranspose_mul (U : Matrix.unitaryGroup n ℂ) :
     (U : Matrix n n ℂ)ᴴ * (U : Matrix n n ℂ) = 1 :=
   Matrix.mem_unitaryGroup_iff'.mp U.property
 
-private theorem unitary_mul_conjTranspose (U : Matrix.unitaryGroup n ℂ) :
+theorem unitary_mul_conjTranspose (U : Matrix.unitaryGroup n ℂ) :
     (U : Matrix n n ℂ) * (U : Matrix n n ℂ)ᴴ = 1 :=
   Matrix.mem_unitaryGroup_iff.mp U.property
 
-private theorem exp_mul_exp_neg (A : Matrix n n ℂ) : exp A * exp (-A) = 1 := by
+theorem exp_mul_exp_neg (A : Matrix n n ℂ) : exp A * exp (-A) = 1 := by
   have hc : Commute A (-A) := Commute.neg_right (Commute.refl A)
   rw [← Matrix.exp_add_of_commute A (-A) hc, add_neg_cancel, exp_zero]
 
-private theorem exp_involutive (P : Matrix n n ℂ) (hsq : P * P = 1) (θ : ℝ) :
+theorem exp_involutive (P : Matrix n n ℂ) (hsq : P * P = 1) (θ : ℝ) :
     exp (θ • (Complex.I • P)) =
       (Complex.cos θ) • (1 : Matrix n n ℂ) + (Complex.I * Complex.sin θ) • P := by
   have hpow : ∀ k : ℕ, (θ • (Complex.I • P)) ^ k =
@@ -154,7 +156,7 @@ private theorem exp_involutive (P : Matrix n n ℂ) (hsq : P * P = 1) (θ : ℝ)
   open scoped Matrix.Norms.Operator in
   exact hsum.unique hCS
 
-private theorem l2OpNorm_unitary_le_one (U : Matrix.unitaryGroup n ℂ) :
+theorem l2OpNorm_unitary_le_one (U : Matrix.unitaryGroup n ℂ) :
     l2OpNorm (U : Matrix n n ℂ) ≤ 1 := by
   open scoped Matrix.Norms.L2Operator in
   change ‖(U : Matrix n n ℂ)‖ ≤ 1
@@ -176,7 +178,7 @@ private theorem l2OpNorm_unitary_le_one (U : Matrix.unitaryGroup n ℂ) :
     exact h1
   nlinarith [norm_nonneg (U : Matrix n n ℂ)]
 
-private theorem l2OpNorm_unitary_mul (U : Matrix.unitaryGroup n ℂ) (A : Matrix n n ℂ) :
+theorem l2OpNorm_unitary_mul (U : Matrix.unitaryGroup n ℂ) (A : Matrix n n ℂ) :
     l2OpNorm ((U : Matrix n n ℂ) * A) = l2OpNorm A := by
   open scoped Matrix.Norms.L2Operator in
   change ‖(U : Matrix n n ℂ) * A‖ = ‖A‖
@@ -195,7 +197,7 @@ private theorem l2OpNorm_unitary_mul (U : Matrix.unitaryGroup n ℂ) (A : Matrix
       _ ≤ 1 * ‖(U : Matrix n n ℂ) * A‖ := mul_le_mul_of_nonneg_right hUh (norm_nonneg _)
       _ = ‖(U : Matrix n n ℂ) * A‖ := one_mul _
 
-private theorem l2OpNorm_mul_unitary (A : Matrix n n ℂ) (U : Matrix.unitaryGroup n ℂ) :
+theorem l2OpNorm_mul_unitary (A : Matrix n n ℂ) (U : Matrix.unitaryGroup n ℂ) :
     l2OpNorm (A * (U : Matrix n n ℂ)) = l2OpNorm A := by
   open scoped Matrix.Norms.L2Operator in
   change ‖A * (U : Matrix n n ℂ)‖ = ‖A‖
@@ -618,12 +620,12 @@ end Theorem10
 
 section Qubit3Model
 
-private theorem kron3_mul (A₁ B₁ C₁ A₂ B₂ C₂ : Matrix (Fin 2) (Fin 2) ℂ) :
+theorem kron3_mul (A₁ B₁ C₁ A₂ B₂ C₂ : Matrix (Fin 2) (Fin 2) ℂ) :
     kron3 A₁ B₁ C₁ * kron3 A₂ B₂ C₂ = kron3 (A₁ * A₂) (B₁ * B₂) (C₁ * C₂) := by
   unfold kron3
   rw [← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul]
 
-private theorem mem_commutant_intAlg_iff (M : Matrix Qubit3 Qubit3 ℂ) :
+theorem mem_commutant_intAlg_iff (M : Matrix Qubit3 Qubit3 ℂ) :
     M ∈ commutant intAlg ↔
       ∃ B : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ, M = (1 : Matrix (Fin 2) (Fin 2) ℂ) ⊗ₖ B := by
   constructor
@@ -666,7 +668,7 @@ private theorem mem_commutant_intAlg_iff (M : Matrix Qubit3 Qubit3 ℂ) :
     rw [Matrix.one_kronecker_one, ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul,
       Matrix.one_mul, Matrix.mul_one, Matrix.one_mul, Matrix.mul_one]
 
-private theorem kron3_commutant_mem (B C : Matrix (Fin 2) (Fin 2) ℂ) :
+theorem kron3_commutant_mem (B C : Matrix (Fin 2) (Fin 2) ℂ) :
     kron3 1 B C ∈ commutant intAlg :=
   (mem_commutant_intAlg_iff _).mpr ⟨B ⊗ₖ C, rfl⟩
 
@@ -1652,7 +1654,8 @@ theorem mutual_starvation_iff_and_rigidity {VA EA VB EB : Type} [Fintype EA] [De
 /-- **Gödel Loop Closure Starves (`goedel1Sys`):**
 under one-way clocking `goedel1Sys` stays alive (`limit = true`), whereas closing the mutual
 loop starves both sides to permanent `false` and separates `mutualFaceA` passively from
-`msysFaceSystem goedel1Sys (constClock fullClock)` at tick `0`. -/
+`msysFaceSystem goedel1Sys (constClock fullClock)` (agreeing at tick `0`, first separating at
+tick `1`). -/
 theorem goedel_loop_closure_starves :
     goedel1Sys.limit (constClock fullClock) () = true ∧
     goedel1Sys.limit (constClock (fun n => goedel1Sys.valBase n ())) () = true ∧

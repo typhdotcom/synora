@@ -93,6 +93,39 @@ noncomputable def quantumMatrixFaceSystem {n : Type} [Fintype n] [DecidableEq n]
     let M' := U * M * Uᴴ
     (M', (M' * q.2.2.1).trace)
 
+/-- Single-step evolution matrix `e^{-itH} W` for a query `q = (W, t, O)` on `quantumMatrixFace D`. -/
+noncomputable def stepUnitary {n : Type} [Fintype n] [DecidableEq n] {D : Alg n}
+    (H : Matrix n n ℂ) (q : (quantumMatrixFace D).Q) : Matrix n n ℂ :=
+  exp (-(q.2.1 • (Complex.I • H))) * (q.1.1 : Matrix n n ℂ)
+
+/-- Ordered evolution matrix accumulated before tick `k` along the run of `P` on
+`quantumMatrixFaceSystem D H ρ`. -/
+noncomputable def prefixUnitaryAux {n : Type} [Fintype n] [DecidableEq n] {D : Alg n} {M : Type}
+    (P : Protocol (quantumMatrixFace D) M) (H : Matrix n n ℂ) (ρ : Density n) : ℕ → Matrix n n ℂ
+  | 0 => 1
+  | k + 1 =>
+      stepUnitary H (P.query (run P (quantumMatrixFaceSystem D H ρ) k).1) *
+        prefixUnitaryAux P H ρ k
+
+/-- Ordered evolution matrix `U_k · … · U_0` through the read at transcript index `k`
+(including kicks and dwell times `0, …, k`). -/
+noncomputable def prefixUnitary {n : Type} [Fintype n] [DecidableEq n] {D : Alg n} {M : Type}
+    (P : Protocol (quantumMatrixFace D) M) (H : Matrix n n ℂ) (ρ : Density n) (k : ℕ) :
+    Matrix n n ℂ :=
+  prefixUnitaryAux P H ρ (k + 1)
+
+/-- Sum of absolute dwell times accumulated before tick `k`. -/
+noncomputable def prefixDwellAux {n : Type} [Fintype n] [DecidableEq n] {D : Alg n} {M : Type}
+    (P : Protocol (quantumMatrixFace D) M) (H : Matrix n n ℂ) (ρ : Density n) : ℕ → ℝ
+  | 0 => 0
+  | k + 1 =>
+      prefixDwellAux P H ρ k + |(P.query (run P (quantumMatrixFaceSystem D H ρ) k).1).2.1|
+
+/-- Total absolute dwell time `∑_{j=0}^k |t_j|` through the read at transcript index `k`. -/
+noncomputable def prefixDwell {n : Type} [Fintype n] [DecidableEq n] {D : Alg n} {M : Type}
+    (P : Protocol (quantumMatrixFace D) M) (H : Matrix n n ℂ) (ρ : Density n) (k : ℕ) : ℝ :=
+  prefixDwellAux P H ρ (k + 1)
+
 /-! ### Section 2: Concrete 3-Qubit Interior–Face–Exterior Model (`Qubit3`) -/
 
 /-- Three-qubit Hilbert space index: `(Interior, Face, Exterior)`. -/
@@ -332,6 +365,60 @@ noncomputable def resonantState : Density Qubit3 :=
     change ∑ q : Qubit3, star (resonantVec q) * resonantVec q = 1
     simp [resonantVec, Fintype.sum_prod_type, Fin.sum_univ_two, h2])
 
+/-- Interior `|+_I, 0_F, 0_E⟩` state vector on `Qubit3`. -/
+noncomputable def intPlusVec : Qubit3 → ℂ :=
+  fun q => if q.2.1 = 0 ∧ q.2.2 = 0 then (((Real.sqrt 2 : ℝ)⁻¹ : ℝ) : ℂ) else 0
+
+/-- Pure density operator `|+_I, 0_F, 0_E⟩⟨+|` on `Qubit3` (used to distinguish initial-state
+rotation by `wCons` from an internal frame change `H₀ ↦ W† H₀ W`). -/
+noncomputable def intPlusState : Density Qubit3 :=
+  Density.ofVector intPlusVec (by
+    have h2 : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ +
+        ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 := by
+      norm_cast
+      have hs : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+      field_simp; nlinarith
+    change ∑ q : Qubit3, star (intPlusVec q) * intPlusVec q = 1
+    simp [intPlusVec, Fintype.sum_prod_type, Fin.sum_univ_two]
+    linear_combination h2)
+
+/-- Exterior `Z_E = 1_I ⊗ 1_F ⊗ Z_E` observable on `Qubit3`. -/
+def zExtMat : Matrix Qubit3 Qubit3 ℂ := kron3 1 1 pZ
+
+theorem zExtMat_mem_commutant : zExtMat ∈ commutant intAlg := by
+  rw [mem_commutant]
+  rintro _ ⟨A, rfl⟩
+  unfold zExtMat kron3
+  rw [← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul,
+    ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul]
+  simp only [Matrix.mul_one, Matrix.one_mul]
+
+/-- Exterior unitary kick `Z_E = 1_I ⊗ 1_F ⊗ Z_E ∈ U(intAlg')`. -/
+def zExtUnitary : Matrix.unitaryGroup Qubit3 ℂ :=
+  ⟨zExtMat, by
+    rw [Matrix.mem_unitaryGroup_iff']
+    have hH : zExtMatᴴ = zExtMat := by
+      unfold zExtMat kron3
+      rw [Matrix.conjTranspose_kronecker, Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one]
+      congr 1; congr 1
+      ext i j; fin_cases i <;> fin_cases j <;> simp [pZ]
+    change zExtMatᴴ * zExtMat = 1
+    rw [hH]
+    unfold zExtMat kron3
+    rw [← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul, Matrix.one_mul]
+    have hpz : pZ * pZ = 1 := by ext i j; fin_cases i <;> fin_cases j <;> simp [pZ]
+    rw [hpz, Matrix.one_kronecker_one, Matrix.one_kronecker_one]⟩
+
+/-- Constant passive-kick query `(Z_E, π / (2 √((ω - 1)² + λ²)), Z_E)` on `quantumMatrixFace intAlg`. -/
+noncomputable def detunedKickQuery (ω lam : ℝ) : (quantumMatrixFace intAlg).Q :=
+  ⟨⟨zExtUnitary, zExtMat_mem_commutant⟩,
+   Real.pi / (2 * Real.sqrt ((ω - 1) ^ 2 + lam ^ 2)),
+   ⟨zExtMat, zExtMat_mem_commutant⟩⟩
+
+/-- Constant 1-state (`PassiveProtocols`) protocol repeating `detunedKickQuery ω lam`. -/
+noncomputable def detunedKickProto (ω lam : ℝ) : Protocol (quantumMatrixFace intAlg) Unit :=
+  ⟨(), fun _ => detunedKickQuery ω lam, fun _ _ => ()⟩
+
 /-! ### Section 3: Closed-Loop Clock Face Systems (`Parallaxis.Endogenous`) -/
 
 /-- Interactive `msysFace` coalgebra for participant `A` inside a closed mutually clocked
@@ -344,7 +431,7 @@ def mutualFaceA {VA EA VB EB : Type} [Fintype EA] [DecidableEq VA]
   init := 0
   step n v := (n + 1, mutualValA A outA B outB n v)
 
-/-- Trivial non-starving 1-vertex single-clock system (`x ↔ ⊤`, always `true`). -/
+/-- Trivial non-starving 1-vertex single-clock system (`x ↔ □x`, always `true`). -/
 def true1Sys : MSys Unit Unit Unit where
   src _ := ()
   tgt _ := ()
@@ -352,6 +439,32 @@ def true1Sys : MSys Unit Unit Unit where
   a _ := false
   b _ := false
   ν _ := false
+
+/-- One-tick finite-supply control (`x ↔ □(¬x)`): outputs `true` at level `0` and `false` for
+all levels `n ≥ 1`. Paired with `true1Sys`, supplies exactly one tick and dies while leaving
+`true1Sys`'s entire face trajectory unchanged. -/
+def oneTickSys : MSys Unit Unit Unit where
+  src _ := ()
+  tgt _ := ()
+  clk _ := ()
+  a _ := false
+  b _ := true
+  ν _ := false
+
+/-- Solo output clock of a single-clock system `(S, out)` evaluated on `fullClock`. -/
+def soloTrace {V E : Type} [Fintype E] [DecidableEq V] (S : MSys V E Unit) (out : V) : Clock :=
+  fun n => S.valBase n out
+
+/-- False-mark set of a Boolean trace `f`: the counts `m` of `true` entries strictly preceding
+some `false` entry of `f`. -/
+def falseMarks (f : Clock) : Set ℕ :=
+  { m : ℕ | ∃ i : ℕ, f i = false ∧ MSys.ticks f i = m }
+
+/-- True-mark set of a Boolean trace `f`: the counts `m` of `true` entries strictly preceding
+some `true` entry of `f` (equals `{0, …, K - 1}` for finite total `K`, or `Set.univ` for
+infinite `f`). -/
+def trueMarks (f : Clock) : Set ℕ :=
+  { m : ℕ | ∃ i : ℕ, f i = true ∧ MSys.ticks f i = m }
 
 /-! ### Section 4: Logical Reading & Framing Faces (`Holes.LevelRigidity`) -/
 
@@ -387,5 +500,13 @@ def TracePreservingFrames {F : Type} (L : LevelSemantics F) : ProtocolClass (fra
 /-- Protocol class restricting `R₀` on `frameFace F` to the unframed identity query `id`. -/
 def UnframedProtocols (F : Type) : ProtocolClass (frameFace F) :=
   fun _ P => ∀ m, P.query m = id
+
+/-- Fixed 1-state passive framed protocol applying `B ↦ (D → B)` on `frameFace F`. -/
+def passiveImpProto {F : Type} (L : LevelSemantics F) (D : F) : Protocol (frameFace F) Unit :=
+  ⟨(), fun _ => L.imp D, fun _ _ => ()⟩
+
+/-- Fixed 1-state passive framed protocol applying `B ↦ (D ∧ B)` on `frameFace F`. -/
+def passiveConjProto {F : Type} (L : LevelSemantics F) (D : F) : Protocol (frameFace F) Unit :=
+  ⟨(), fun _ => levelConj L D, fun _ _ => ()⟩
 
 end Synora.ReadMoveReciprocity
