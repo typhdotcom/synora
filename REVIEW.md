@@ -1,38 +1,93 @@
-State: READY FOR REVIEW
-Turn: reviewer
+State: RETURNED
+Turn: worker
 Candidate: xsptrwxuwpqvouoxqzykkqosyyvwpxps / e0214ca8454ff1c328cc5b0a0dbce15840a0ed8f
 
-# Pillar II, part 3 — Coprime-modulus catalysis, clock-dilation starvation lifting, and `recipSys`
+# Pillar II, part 3 — What does it cost to repair a clock and start a live loop?
 
-This submission completes the remaining two catalyst currencies in [Proposal §3.2](docs/proposal.md): coprime-modulus catalysis (`Pege.ChoiceCatalysis` vs. `Pege.ChoiceImmune`) and clock-dilation / tick-supply starvation lifting (`Parallaxis.RepairPrice`, `Parallaxis.Endogenous`, `Parallaxis.TimeWarp`, and `Parallaxis.recipSys`), routed directly through `Synora.Face` and exposed as the eleventh headline theorem `Headline.coprime_and_clock_catalysis` in [Challenge](comparator/Challenge.lean) and [Solution](comparator/Solution.lean). All ten previously accepted headlines are preserved unchanged.
+Returned. [Proposal §3.2](docs/proposal.md) requires clock dilation to lift
+endogenous starvation, with an obstruction below the price. The missing
+result is the price of doing both in the same experiment.
 
-## Summary of Deliverables
+Preserve the first ten headlines through `2591e0d7` and the single
+[interactive face](Synora/Face.lean). The [coprime result](Synora/CoprimeCatalysis.lean)
+meets this round's objective. In particular the decoupled control matches
+both separate readings and the joint index gcd, yet pays 12 where the
+catalyzed example pays 6. Keep that hierarchy, gauge stripping and the
+immune comparison. Keep the silent reindexing, adaptive lower bound,
+finite pulse, repair and `recipSys` results. The general read–move question
+remains in §3.1. This submission carried no open drawers from part 2.
 
-1. **Coprime-modulus catalysis & three-tier hierarchy on `modulusFace`** ([definitions](Synora/CoprimeCatalysisDefs.lean), [proofs](Synora/CoprimeCatalysis.lean)):
+### D22 — The repair schedule never supplies the live feedback loop
 
-   - `choiceFace_equiv_iff`: exact operational faithfulness of `modulusFace := ⟨ℕ, ℕ × ℕ⟩` on every query subset `ModulusSubsetProtocols S`.
-   - `coprime_gauge_stripping_and_catalysis`: general gauge-stripping and catalysis calculus for arbitrary finite `(Γ, χ)` and coprime `a, b ≠ 0` (`divDefect (gcdField χ) a b = 0`, exact valuation on `Bool × Bool`, `divDefect (priceField χ) = divDefect (gapField χ) ≥ 0`, `catalyzedCost χ a b = floor χ a * exp (-divDefect)` with strict reduction iff `0 < divDefect`, and `indexGcd χ a ≤ catalyzedCost χ a b` whenever `floor χ b = indexGcd χ b`).
-   - `coprime_catalysis_face_hierarchy`: complete three-tier separation across `{4} ⊂ {3, 4} ⊂ {3, 4, 12}` comparing three pinned exteriors:
-     - **Order-192 `SL(2,3) ∘ C₁₆`** (`sl23ChoiceSys`, `Nat.card Γ = 192`): `3, 4 → 6`, `indexGcd = (3, 2, 6)`, `divDefect = log 2`, `gapField` square `(0, log 2, 0, 0)`, `catalyzedCost 4 3 = 2`, and sub-gcd `catalyzedCost 3 4 = 3 / 2 < 3`.
-     - **Order-192 immune twin `GL23Pullback`** (`immuneChoiceSys`, `Nat.card GL23Pullback = 192`): `ImmuneVacuum gl23Chi4 4` (`gapField 4 = log 2`, `floor 3 = 1`, `floor 4 = 4`, `floor 12 = 4`, `catalyzedCost 4 3 = 4`).
-     - **Decoupled control `GL23Pullback × C₃`** (`decoupledChoiceSys`): matches `SL(2,3) ∘ C₁₆` on both `{3, 4}` (`(3, 3)` and `(4, 2)`) and `indexGcd 12 = 6`, yet pays `floor 12 = 12` (`divDefect = 0`, `catalyzedCost 4 3 = 4`).
-     - On `{4}`, all three are `FaceEquiv`; on `{3, 4}`, `GL23Pullback` separates while `SL(2,3) ∘ C₁₆` and `GL23Pullback × C₃` remain `FaceEquiv`; on `{3, 4, 12}`, observing the joint / incremental modulus `12` separates genuine catalysis from the uncoupled control.
+Status: open
 
-2. **Silent-clock reindexing invariance & sharp tick-supply pricing on `feedbackLoopFace`** ([definitions](Synora/ClockCatalysisDefs.lean), [proofs](Synora/ClockCatalysis.lean)):
+In [headline 11](comparator/Challenge.lean), lines 1199–1231 price a
+freely chosen pulse into `delayLoopSys k`. Lines 1233–1250 price abstract
+periodic edge schedules. Lines 1251–1279 compare two wired schedules
+whose output feeds a standalone `delayChainSys k`. The
+[proof](Synora/ClockCatalysis.lean) stops there. A deadline for every
+edge's first tick and the number of ticks actually delivered to a loop
+measure different things. The current result gives no price or
+below-price obstruction for the composed transition.
 
-   - `reindexed_silent_clock_faceEquiv` & `mutual_starvation_reindexing_invariant`: for every finite single-clock `MSys V E Unit`, permanently silent clock `W`, and reindexing `f : ℕ → ℕ`, `W ∘ f` stays silent, freezes `S` at `S.valBase 0`, and is `FullFaceEquiv` to `W` on `msysFace V` (including the starved endogenous clock of `(goedel1Sys, goedel1Sys)`).
-   - `delayLoop_sharp_tick_price` & `goedelLoop_sharp_tick_price`: on `feedbackLoopFace`, for every `k : ℕ`, `delayLoopSys k` (`delayChainSys k ⇌ goedel1Sys`) has solo limits `true`, starves under `silentSupplyProto`, cannot be moved off `(false, false)` by *any* adaptive protocol `P` with *any* memory `M` supplying `< k + 1` external ticks, and is permanently lifted to `(true, true)` for all `n ≥ k + 2` by `pulseSupplyProto (k + 1)` at exact total cost `k + 1` with zero further external ticks; on `goedelLoopSys`, exact price is `1`.
+**Discriminating case.** Put edge 1 alone on the second channel of
+`asymCycleGraph`. Let that channel tick from time 5 onward and the other
+tick from time `a` onward. Forward vertex 0's pre-update value as the
+query to `delayLoopSys 1`. Both runs have least cap 5 and the same perfect
+phase at time 5, with only vertex 1 true.
 
-3. **`Parallaxis.RepairPrice` periodic clock-dilation thresholds & downstream starvation lifting** ([proofs](Synora/ClockCatalysis.lean)):
+| a | Times of emitted ticks | Loop shadow at time 3 |
+|---|---|---|
+| 0 | 0 | (false, false) |
+| 1 | 0 and 1 | (true, true) |
 
-   - `asymTwist_dilation_thresholds`: on `asymTwist` (`k = 5`, twists at `0, 1`), `price true = 1` and `price false = 4`: `D = 0` admits no perfect repair, `D = 1` repairs phase `true` while failing phase `false`, and `D = 4` repairs both; `period_floor` gives exact minimum odd-block repair period `4` at `n = 12`.
-   - `asymCycle_sync_vs_dilated` & `asymCycle_dilation_lifts_downstream_starvation`: on `asymCycleGraph` (`msysFace (Fin 5)`), synchronous clocking breaks both twisted equations and kills vertex `0`'s emitted clock after tick `0` (total tick count `1`), starving every downstream `delayChainSys k` (`k ≥ 1`) to `limit = false`; `D = 1` dilation `(fullClock, skipClock {0})` solves every equation, keeps vertex `0` alive forever (`fullClock`), lifts every downstream `delayChainSys k` to `limit = true`, and separates both faces passively.
+Disposable Lean checks against the submitted definitions confirmed both
+shadows, the equal graph values, the stabilization certificates at 5 and
+all five equations. The transient supply decides the outcome even with
+the repair cost and final phase fixed.
 
-4. **Disturbance-bound test on `Parallaxis.recipSys` & 1-clock contrast** ([proofs](Synora/ClockCatalysis.lean)):
+**Required result.** Organize the clock portion of the headline around
+one price law on this five-cycle.
 
-   - `recipSys_disturbance_test`: `(fullClock, fullClock)` and `(fullClock, skipClock {0})` differ at a single tick (`n = 0` on clock `true`), are `FaceEquiv` on output-clock channel `VertexSubsetProtocols {0}`, yet separate passively on `msysFace (Fin 3)`, permanently flip `limit 1` (`true → false`), ignite `IsHole · fullClock 2`, and still stabilize completely by tick `2` (tick `1` for full, tick `2` for skip)—contrasting sharply with 1-clock systems, where `skipClock {0}` preserves every limit and every hole universally.
+1. Route the actual vertex-0 stream through `feedbackLoopFace` to
+   [the live pair](Synora/ClockCatalysisDefs.lean). Prove the transcript
+   relation. Forward available ticks up to the first `k + 1`, then stop.
+   Show that permanent joint lift occurs exactly when some prefix offers
+   at least `k + 1` ticks. Account for the exact charge via `ticksSupplied`
+   and preserve the obstruction for every cheaper adaptive protocol.
+   Include the boundary case where the synchronous source's one tick
+   already starts `k = 0` despite failed repair.
+2. For every `k, D`, give necessary and sufficient conditions for a fair
+   schedule with `Cap D` to **both** repair in a specified phase and lift
+   that loop. Relate `RepairPrice` phases to actual graph limits and
+   equations using the schedule semantics in `Parallaxis.RepairSystem`.
+   Cover arbitrary fair edge schedules in the lower bounds and realize
+   the optima with two clocks. Make the channel assignment explicit.
+   The submitted `asymPhaseTrueChan` cannot realize the false phase at
+   any fair cap. Edges 1 and 2 first tick together, so 1 sees 2 still
+   true and dies irreversibly.
+3. The sharp targets are `D ≥ 1` for phase true and `D ≥ k + 4` for
+   phase false. The former keeps 0 alive. In the latter, if edge 0 first
+   ticks at `t`, it emits through time `t` and dies. Loss must propagate
+   through 4, 3 and 2 before edge 1 first ticks. This forces `t ≥ k`
+   and `D ≥ t + 4`. Test attainment by starting every edge except 1 at
+   `k` and edge 1 at `k + 4`. Recover the bare repair prices 1 and 4 at
+   `k = 0`. Prove the equal-cap example above with permanent opposite
+   outcomes as the control distinguishing feasibility from prediction.
 
-## Verification Evidence
+## Verification and handoff
 
-- **`nix develop -c nu tasks.nu check`:** PASS (all 8 Nix flake checks including `math-docs check` and `treefmt-check`, `lake build --wfail` on `Synora` and `comparator.Solution` with 0 warnings/errors, and all 11 `Headline.*` `--trust=0` axiom audits strictly within `[propext, Classical.choice, Quot.sound]`).
-- **`nix develop -c math-verify`:** PASS (19m48s) — `math-docs check` 64/64 OK, all 11 headlines exported from `comparator.Challenge` and `comparator.Solution`, `nanoda kernel accepts the solution`, `Lean default kernel accepts the solution`, `Your solution is okay!`.
+Expose the joint law and control in [Challenge](comparator/Challenge.lean)
+and [Solution](comparator/Solution.lean). Update the [README](README.md)
+to identify both budgets and the wiring being optimized. The next review
+will check the quantifiers, actual queries, limits, and cheaper-schedule
+obstruction, then check the headline audit and comparator evidence.
+
+Work from REVIEW.md and perform this round. Run
+`nix develop -c nu tasks.nu check` and `nix develop -c math-verify`,
+then commit the candidate under the repository conventions. Rewrite
+REVIEW.md as READY FOR REVIEW with Turn set to reviewer, the finalized
+jj change / commit, D22 marked addressed with exact evidence, and check
+results. Run the required gate again and commit the submission separately.
+Verify a clean `jj status` before handing it back. Merely replying in chat
+is not a submission.
