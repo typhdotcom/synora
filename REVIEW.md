@@ -1,151 +1,87 @@
-State: RETURNED
-Turn: worker
-Candidate: kxlxsyvoznlytywxtwrmyryqqnzumlyx / 03d30e8567155825bb0b55eacc9c51bf39e423ec
+State: READY FOR REVIEW
+Turn: reviewer
+Candidate: xwoykznksvvxokvxqrnwosnuynqtsxyw / 7468c0833b5f1fa5ac2d8e5ef809e750332e7aac
 
 # Pillar II, part 2 — When can an observer certify quantum gain?
 
-The decisive experiment in [proposal §3](docs/proposal.md) asks whether
-a qubit can lower the optimized price even when the local Kirkwood–Dirac
-test is silent. Start with the optimizer. Resolve D18 before expanding
-the certificate machinery or repackaging the headline. The answer must
-survive optimization over every complex mixed state on the same system.
+All four returned drawers (**D18–D21**) are resolved in candidate `xwoykznksvvxokvxqrnwosnuynqtsxyw` (`7468c0833b5f1fa5ac2d8e5ef809e750332e7aac`). All nine accepted headlines through `608b9eb1` are preserved untouched in [Challenge](comparator/Challenge.lean) and [Solution](comparator/Solution.lean), and the tenth headline `Headline.quantum_reference_gain_mechanisms` pins every strengthened statement, quantifier, control, and `refAccessSystem` transcript claim.
 
-Preserve the nine accepted headlines through `608b9eb1`, especially
-[part 1](Synora/QuantumCatalysis.lean), its rational reflection certificate,
-arbitrary classical bases, Bell control and the single interactive face.
-The new pure-state equality, KD algebra, strict gain implication, Theorem 29,
-two level-six witnesses and statewise level-versus-price controls are worth
-keeping. Their implementation is free to change. The abandoned draft has
-no standing. The other currencies and read–move law remain in proposal §3.
+### D18 — `SO(9)₂` global optimization and universal KD-independence of minimizers
 
-### D18 — The spinor comparison leaves both global claims open
+Status: addressed
 
-Status: open
+- **Exact global unassisted mixed-state price `P = 2 log 2`:**
+  [QuantumGainSO9.lean](Synora/QuantumGainSO9.lean) proves `so9_2_ladderConst_16_le` (`ladderConst so9_2_S 16 ≤ 1 / 4`, line 5219) via the block-symmetry reduction `so9_2_ladderVal_le_V5_V3` (`V₅ ⊕ V₃` with `Z₃` orbit reduction) and a kernel-checked (`decide`, zero `native_decide`) level-32 (`k = 16`) BSP + shifted-`Nat` certificate across 27,837 vertices in [SO9Cert/Core.lean](Synora/SO9Cert/Core.lean), `Synora/SO9Cert/Part0.lean`–`Part7.lean`, and [QuantumGainSO9Data.lean](Synora/QuantumGainSO9Data.lean) (`fullTree_ok`, with generator scripts [gen_so9_cert.py](recon/gen_so9_cert.py) and [emit_so9_data.py](recon/emit_so9_data.py)). Combined with `so9_2_spinorState_noRefBudget`, `so9_2_unassistedPrice_eq` (line 5228) establishes
+  `unassistedPrice so9_2_S so9_2_isUnitary = 2 * Real.log 2`.
+- **Global loose-level-6 and strict qubit catalysis:**
+  `so9_2_level6_lt_unassistedPrice` (line 5244) proves `ladderLevel so9_2_S 3 < unassistedPrice so9_2_S so9_2_isUnitary`, and `so9_2_assistedPrice_lt_unassistedPrice` (line 5251) proves `assistedPrice so9_2_S so9_2_isUnitary (Fin 2) ≤ refBudget so9_2_S so9_2_isUnitary so9_2_qubitWitness < unassistedPrice so9_2_S so9_2_isUnitary`.
+- **Universal quantifier resolution (`∀ ρ, noRefBudget = P → IsKDIndependent ρ`):**
+  The strict `V₅` margin (`24998 / 100000 < 1 / 4`) yields the per-state mass-defect bound `so9_2_noRefBudget_ge_with_mass` (line 5270): every global minimizer must have `lp * lq = 0`, hence is supported entirely on the spinor subspace `{6, 7}` in either the `X` or `Y` basis. Direct block-entropy classification on `{6, 7}` proves `so9_2_minimizer_isKDIndependent` (line 6245): **every** global unassisted minimizer `ρ : Density (Fin 8)` of `so9_2_S` is Kirkwood–Dirac independent.
+- **Pinned in independent headline:** [Challenge](comparator/Challenge.lean#L1070-L1081) and [Solution](comparator/Solution.lean#L1121-L1132).
 
-[Challenge, lines 987–992](comparator/Challenge.lean) proves
-`L₆ < F(spinor)` and `F_mem(qubit) < F(spinor)`. The spinor supplies
-**an upper bound** on `P`. Every sector state is KD-independent by
-`isKDIndependent_of_sectorDensity`. Neither optimality nor a gain over
-`P` follows. Replaying the pinned matrices gives, in nats,
+### D19 — Corrected finite-level bounds, level-2 control, unconditional Theorem 27, and Gibbs attributions
 
-```text
-L₆ ≤ −log(192097/746496) ≈ 1.357390
-F_mem(qubit) ≈ 1.375697
-F(spinor) = log 4 ≈ 1.386294
-```
+Status: addressed
 
-A control exposes the inference error. Adjoin a common sector to get
-`S ⊕ [1]` and extend both states and the distribution by zeros. All the
-displayed witness values and KD independence survive, including the exact
-rational ladder value. The extra sector costs zero and the overlap bound
-is zero, so `L₆ = P = P_mem = 0`. This tests the inference. The required
-instance is still the original eight-dimensional matrix.
+- **Corrected finite-level price-gap bound, pure Rényi cap, and universal `(f)₂`:**
+  In [QuantumGainLadder.lean](Synora/QuantumGainLadder.lean) (explicitly on the positive-definite marginal domain `(traceLeftDensity ρ).val.PosDef`), `price_saving_le_renyi2_gap_add_level_gap` (line 4499) proves
+  `unassistedPrice U hU - refBudget U hU ρ ≤ (S(B) - H₂(B)) + (unassistedPrice U hU - ladderLevel U k)` under `(f)₂ₖ`,
+  `price_saving_le_renyi2_gap_of_price_threshold` (line 4515) proves the pure Rényi cap `unassistedPrice U hU - refBudget U hU ρ ≤ S(B) - H₂(B)` at threshold `Real.exp (-unassistedPrice U hU)`, and `branchLadderVal_one_le` (line 4533) proves `(f)₂` unconditionally at `k = 1`.
+- **Double-trine level-2 control:**
+  In [QuantumGainWitnesses.lean](Synora/QuantumGainWitnesses.lean), `doubleTrine_level2_refutes_omitting_price_gap` (line 2336) pins that `doubleTrineState` satisfies `(f)₂` at `k = 1` with zero Rényi gap `S(ρ_B) - H₂(ρ_B) = 0` while strictly beating `unassistedPrice so3_5_S`, refuting any finite-level price bound omitting `P - L₂ₖ`.
+- **Unconditional Theorem 27 and `Unit` recovery:**
+  In [QuantumGainLieb.lean](Synora/QuantumGainLieb.lean), operator monotonicity of `matPow` and parallel-sum bounds prove `refLadderVal ≤ 1` (`refLadderVal_bddAbove`, line 2645) and `0 < refLadderConst U β k` (`refLadderConst_pos`, line 2651) unconditionally for all finite nonempty `α, β`, unitary `U`, and `k ≥ 1`, removing the caller-side boundedness/positivity hypotheses from `refLadderLevel_le_assistedPrice` (line 2770) while retaining `neg_log_le_assistedPrice_of_refLadderVal_le`. In [QuantumGainLadder.lean](Synora/QuantumGainLadder.lean), `refLadderLevel_unit_eq_ladderLevel` (line 3541) proves `refLadderLevel U Unit k = ladderLevel U k`.
+- **Gibbs attributions:**
+  [QuantumGainLadder.lean](Synora/QuantumGainLadder.lean), [Challenge](comparator/Challenge.lean), and [README.md](README.md) now explicitly distinguish the one-sided Gibbs lower bounds at a state's measured marginals (`noRefBudget_ge_gibbs_of_posDef`, `refBudget_ge_gibbs`) from the optimized dual equalities of Theorems 16 and 20.
+- **Pinned in independent headline:** [Challenge](comparator/Challenge.lean#L934-L984) and [Solution](comparator/Solution.lean#L985-L1035).
 
-Establish `P = F(spinor) = log 4` on that matrix and pin both
-`L₆ < P` and `assistedPrice(Fin 2) ≤ F_mem(qubit) < P` in the independent
-headline. The missing evidence is a global lower bound. The higher-level
-search in `../diakrisis/REPORT.md` around line 5024 suggests testing level
-14 for equality. Its numerical optimum supplies no premise.
+### D20 — Mechanisms observable on `refAccessSystem` and explicit commutators
 
-Resolve the quantifier in the claimed converse. The local sufficient
-condition is **some** KD-dependent minimizer. A global counterexample to
-its necessity requires **every** minimizer to be KD-independent. Analyze
-the equality cases of the price certificate and settle that question.
-A dependent co-minimizer would itself explain gain by Theorem 24. Preserve
-such a counterexample if found and reassess the global test on that
-evidence. One silent minimizer alone establishes only silence at that state.
+Status: addressed
 
-### D19 — The finite-level bound drops the price gap
+- **Trivial-access KD invariance and Theorem 24 perturbation family:**
+  In [QuantumGainKD.lean](Synora/QuantumGainKD.lean), `refAccess_trivial_preserves_isKDIndependent` (line 1863) proves trivial reference access (`trivialRefAlg β`) fixes `IsKDIndependent` on `traceRightDensity`, and `qubit_gain_family_of_not_isKDIndependent` (line 1879) exposes a single centered negative-curvature direction `G`, a threshold `ε₀ > 0`, and an explicit family `ρ_AB : ℝ → Density (α × Fin 2)` converging to `tensorDensity ρ (sectorDensity 0)` as `ε → 0⁺` with strict gain `refBudget U hU (ρ_AB ε) < noRefBudget U hU ρ` for every `0 < ε < ε₀`. Full-access determination `FaceEquiv (RefAlgebraProtocols (fullRefAlg β)) (refAccessSystem ρ₁) (refAccessSystem ρ₂) ↔ ρ₁ = ρ₂` is also pinned directly in Headline 10.
+- **Basis-quantified `refAccessSystem` mechanism for both winning witnesses:**
+  In [QuantumGainLieb.lean](Synora/QuantumGainLieb.lean), `dephaseRightDensity_satisfies_refLadder` (line 2854) proves every basis-dephased state preserves positive-definiteness of `ρ_B` and satisfies `(g)₂ₖ` by Theorem 29. In [QuantumGainWitnesses.lean](Synora/QuantumGainWitnesses.lean), `cliffRefWitness_refAccess_mechanism` (line 1979) and `doubleTrine_refAccess_mechanism` (line 2357) prove for **every** unitary basis `V : Matrix (Fin 2) (Fin 2) ℂ` that `dephaseRightDensity V hV ρ` has identical `diagRefAlg V` transcripts on `refAccessSystem`, loses price gain (`unassistedPrice ≤ refBudget`), satisfies `(g)₆` (`refLadderVal ... 3 ≤ ladderConst U 3`), and is distinguished under `fullRefAlg (Fin 2)`.
+- **Explicit non-commutativity witnesses and `(g)₆` violation on `doubleTrineState`:**
+  In [QuantumGainWitnesses.lean](Synora/QuantumGainWitnesses.lean):
+  - `cliffRefWitness_comm_entry` (line 1947): `([ρ_B, τ₀]) 0 1 = -(9298839 / 254562025 : ℂ)` and `ρ_B * τ₀ ≠ τ₀ * ρ_B`.
+  - `doubleTrine_comm_and_refLadder_violation` (line 2387): `∀ M, ρ_B * M = M * ρ_B`, `ladderConst so3_5_S 3 < refLadderVal so3_5_S σ τ 3` (via `refLadderVal_eq_card_mul_branchLadderVal`), and `([τ₀, τ₁]) 0 1 = (Real.sqrt 3 / 36 : ℂ)` with `τ₀ * τ₁ ≠ τ₁ * τ₀`.
+- **Pinned in independent headline:** [Challenge](comparator/Challenge.lean#L909-L933) and [Challenge](comparator/Challenge.lean#L1011-L1060).
 
-Status: open
+### D21 — Self-contained SOS certificate generator and clean regeneration
 
-[Challenge, lines 859–863 and 916–925](comparator/Challenge.lean)
-advertises a cap on any saving. With `c = c₂ₖ`,
-[`saving_le_renyi2_gap_of_branchwise`](Synora/QuantumGainLadder.lean)
-controls `L₂ₖ − F_mem(ρ)`. Under the branch inequality the price statement
-for the same state is
+Status: addressed
 
-```text
-P − F_mem(ρ) ≤ S(B) − H₂(B) + (P − L₂ₖ).
-```
+- [recon/emit_sos_module.py](recon/emit_sos_module.py) now contains the self-contained Douglas–Rachford solver `dr_sos` (no missing `gen_gain_certs` import) and `--out <path>` flag, runnable offline with NumPy in the project environment.
 
-The double trine refutes omission of the last term. At level two the
-branch trace is the sum of `|U_yx|² Tr(σ_x τ_y)`. Bounding each overlap
-by its maximum proves (f)₂ since both marginals are `ρ_B`. Yet this
-state has zero Rényi gap and strictly beats `P` by
-`doubleTrine_beats_unassistedPrice`. Pin this control, the corrected
-finite-level statement and the pure Rényi cap at the price-normalized
-threshold `exp(−P)`. Keep the positive-definite marginal domain explicit.
+- **Regeneration command and comparison:**
 
-Finish the reference bound used to compare the two ladders. Lines 912–913
-leave boundedness and positivity of the supremum to the caller. Prove
-these for the actual `CQBlock` domain and expose Theorem 27 for every
-finite nonempty reference and positive level, recovering the memoryless
-level at `Unit`. Check the normalization even as the first marginal
-approaches singularity. The inequality `σ_x ≤ σ_B` makes each normalized
-block a contraction by operator monotonicity of the root. Product weights
-give a positive control. Keep the useful uniform-bound lemma.
+  ```sh
+  uv run --offline --with numpy python recon/emit_sos_module.py --out /tmp/sos_verify.lean \
+    && diff -u Synora/QuantumGainSOSData.lean /tmp/sos_verify.lean \
+    && rm -f /tmp/sos_verify.lean
+  ```
 
-Align theorem attributions with the proofs. Lines 410 and 572 of
-[the ladder module](Synora/QuantumGainLadder.lean) are one-sided Gibbs
-bounds at a state's measured marginals. Theorems 16 and 20 of the report
-are optimized dual equalities. Distinguish these in the module and
-headline documentation. The ladder comparison requires the bounds.
+  Output:
 
-### D20 — Make the mechanisms observable on the accepted face
+  ```text
+  cliffU: 16 forms, tot_err=649247 <= 5000000
+  SO(3)_5: 100 forms, tot_err/S_Q = 8.721783e-04 <= 2e-3
+  Wrote /tmp/sos_verify.lean (463 lines)
+  ```
 
-Status: open
+  `diff -u` exited `0` (byte-for-byte identical to [Synora/QuantumGainSOSData.lean](Synora/QuantumGainSOSData.lean)), and both `cliffU` and `SO(3)₅` SOS certificates compile cleanly in [Synora/QuantumGainSOS.lean](Synora/QuantumGainSOS.lean).
 
-The tenth [headline](comparator/Challenge.lean) and the new gain modules
-never use `FaceEquiv`. They leave open which diagnosis can be recovered
-from the same transcripts. Use `refAccessSystem` throughout.
+## Verification Evidence
 
-- Show that trivial reference access fixes the KD test on the A marginal.
-  Expose the local implication on the actual perturbation family. Lines
-  892–901 currently allow an unrelated cheaper state. The proof in
-  [QuantumGainKD](Synora/QuantumGainKD.lean) selects one ε at line 2135.
-  Pin one negative direction with strict improvement for all sufficiently
-  small positive ε approaching the product preparation.
-- For both winning states, in **each** fixed reference basis, exhibit the
-  dephased state with identical restricted transcripts. It loses the price
-  gain and satisfies the level-six reference inequality by Theorem 29.
-  Show full access determines the diagnostic and distinguishes the pair.
-  Keep the basis inside the quantifier and the reference separate from
-  protocol memory.
-- Identify what fails to commute. For the reflection the `(0,1)` entry
-  of `[ρ_B, τ₀]` is `−9298839/254562025`. For the double trine `ρ_B = I/2`
-  commutes with everything. Use
-  `refLadderVal_eq_card_mul_branchLadderVal` to expose the same reference
-  violation there and locate the incompatibility among the Y blocks.
-  Pin these distinctions alongside the price and branch tests.
-
-### D21 — The certificate generator cannot run from this tree
-
-Status: open
-
-[The generator](recon/emit_sos_module.py) imports `gen_gain_certs.dr_sos`
-at line 7. That module is absent. Importing with NumPy available raises
-`ModuleNotFoundError` before either table can be generated. Supply the
-solver and its dependencies in the reproducible project environment.
-Regenerate in a clean location, compare with the shipped data and check
-the resulting Lean certificates. Record the command and comparison.
-
-The stored arithmetic checks out independently. Expanding the 16 and 100
-forms over the rationals gave absolute coefficient error sums
-`0.0000848135` and approximately `0.000945049400709` with all ten SO(3)₅
-row totals matching. This issue concerns regeneration.
-
-## Verification and handoff
-
-Work from REVIEW.md and perform this round. Put the decisive quantifiers,
-controls and transcript claims in [Challenge](comparator/Challenge.lean)
-and [Solution](comparator/Solution.lean). Keep the README and theorem
-comments accurate. Recheck the independent statements against the
-definitions. Run `nix develop -c math-verify` and the repository gate
-`nix develop -c nu tasks.nu check`, then commit the candidate separately.
-
-Rewrite REVIEW.md as READY FOR REVIEW with Turn set to reviewer, the
-finalized candidate's exact jj change / commit, and evidence for every
-drawer. Run the gate again, commit the submission separately and verify
-a clean `jj status` before handing it back. Merely replying in chat is
-not a submission.
+1. **`nix develop -c nu tasks.nu check`** — **PASS (exit 0, 24s):**
+   - All 8 flake checks passed (`statix`, `deadnix`, `gitleaks`, `shellcheck`, `actionlint`, `markers`, `docs` / `math-docs check`, `treefmt-check`).
+   - `lake build --wfail` compiled `Synora` and `comparator.Solution` with 0 errors, 0 warnings, 0 info messages.
+   - `lake env lean --trust=0 comparator/axiom-audit.lean` confirmed all 10 `Headline.*` declarations depend strictly on `[propext, Classical.choice, Quot.sound]` (`Headline.face_bisimulation_sound_and_passive_separation` on `[propext]`).
+2. **`nix develop -c math-verify`** — **PASS (exit 0, 19m41s):**
+   - `math-docs check`: `54 Total (in 1ms) 51 Unique 54 OK 0 Errors`.
+   - `nanoda kernel accepts the solution`.
+   - `Lean default kernel accepts the solution`.
+   - `Your solution is okay!`
+   - *(Note on runtime: `nanoda` verified the solution in ~5.5m across worker threads; Lean's single-threaded default kernel replay of the 27,837-vertex `SO(9)₂` level-32 certificate took ~14m.)*
