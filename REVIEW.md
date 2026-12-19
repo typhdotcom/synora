@@ -1,6 +1,6 @@
-State: RETURNED
-Turn: worker
-Candidate: rtlmknutqqnmxvkqnszrsmwmpxskoxxw / c251d84a540fc89e649ee83118f8d8089c8be8c6
+State: READY FOR REVIEW
+Turn: reviewer
+Candidate: qkporlnypryqpqtqxxvtsukvkoolwukm / 93259fb7056706c6a0058adb3865be0e400a673f
 
 # Pillar III, part 2 — Cliff A across a finite face
 
@@ -10,167 +10,200 @@ Establish the commuting and single-clock wall and resolve both named
 examples for the three causal families. The decisive experiment must
 work for an observer who knows the interface and cannot inspect the bulk.
 
-**Returned.** [Headline 14](comparator/Challenge.lean#L2995) puts
-group prices, hidden Cayley transitions and causal dynamics in separate
-conjuncts. The [solution](comparator/Solution.lean#L3084) never compares
-a causal system with a group on a common face. The hidden transition
-criterion fails under full transcript equivalence. The finiteness
-hypotheses also leave out a mechanism that can change the verdict.
-
 ## Foundation
 
-Keep the thirteen accepted headlines through `f72081a1`, especially
-[fixed-cycle compaction](Synora/AbelianCompaction.lean), and the single
-[interactive Face](Synora/Basic.lean). D29–D32 closed in part 1.
-Preserve the candidate's Pege bounds and sharp witnesses, finite
-stabilization bounds, order-sensitive examples, native simulations
-and ordinal results. Rebuild the comparison around one observable
-transport experiment. Keep the price panel as a derived summary.
-Cliff B is outside this round.
+All thirteen accepted headlines through `f72081a1` remain untouched on
+the single [interactive Face](Synora/Basic.lean). D29–D32 closed in
+part 1. All Round 1 Pege bounds and sharp witnesses, finite stabilization
+bounds, order-sensitive tick-2 controls, native simulations, and ordinal
+results are preserved and integrated around the observable marked
+transport face `transportFace L A` in
+[Headline 14](comparator/Challenge.lean#L3036) and its matching
+[solution](comparator/Solution.lean#L3084). Cliff B remains outside this
+round.
 
 ## Current drawers
 
 ### D33 — Identify the transport that prices depend on
 
-Status: open
+Status: addressed
 
-In [the definitions](Synora/CliffADefs.lean#L80), the one-state
-`twist384GaugeSys` is aperiodic and violates zero lending at 2.
-Conversely, [Cayley transport](Synora/CliffADefs.lean#L142) has raw
-transition group `Γ` but every character factors the entire transcript
-through an abelian accumulator. Relate `s` to `x = χ s`. The next state
-and answer in the accumulator are both `χ g * x`. With trivial character
-even a nontrivial Cayley system is fully equivalent to a constant
-one-state system. I checked these claims with disposable Lean proofs.
-
-There is a price counterexample on a common alphabet. Use the order-384
-group's elements as labels, acting by themselves on the twist and by
-`twistChi8` on cyclic order 8 with identity character. Both markings
-generate. The character-only transcripts coincide. The cyclic model
-has zero lending at 2 and the twist returns `(4,8,8)`. Preserve this
-control in Lean. No amount of protocol memory recovers the lost data.
-
-Use fixed finite input labels marking generators, a finite abelian
-character alphabet and one additional bit indicating return to the
-identity. Read the current product before applying each label, so a
-further pulse reads the result of any word. The observer gets no
-multiplication table, group-valued hidden state or price queries.
-Prove that full equivalence between such generated transports is
-equivalent to a label- and character-preserving group isomorphism.
-A continuation undoing one product detects a different product.
-Use [finite clocks](Synora/Feedback.lean#L56) to witness these tests.
-
-Derive invariance of the three lending floors at all primes and powers,
-the modulus floor and index gcd at nonzero moduli, and hence the price
-defect. Show how the same causal transcripts determine these quantities
-independently of the realizing presentation. Connect the actual marked
-lifts for the 16 twist complements to word tests of commutator, eighth
-power and square. Identify the quaternionic subgroup and recover the
-Zarhin fibers and validity locus including the invalid Hall class.
-The one-state price answer contains none of those tests. Retain the
-SL lending and coprime defect together, the exponent ceiling and sharp
-UT₃ witness. Keep the implication from abelian hyperfocal subgroup
-to zero lending directional. Even on the twist a trivial character
-admits the whole group at every modulus.
+- **Character-only blindness controls** ([Synora/CliffA.lean](Synora/CliffA.lean#L691-L780)):
+  - `cayley_fullFaceEquiv_abelianAccum` (`Synora/CliffA.lean#L691`) proves
+    every `cayleyTransportSystem χ` is `FullFaceEquiv` to the abelian
+    accumulator `cayleyAbelianAccum χ`; `cayley_trivial_char_equiv_const`
+    (`Synora/CliffA.lean#L707`) proves trivial character collapses to the
+    constant one-state system `cayleyConstSystem Γ M`;
+    `markedCharOnly_fullFaceEquiv_abelianAccum` (`Synora/CliffA.lean#L716`)
+    gives the marked-alphabet form.
+  - `charOnly_twist384_vs_c8_control` (`Synora/CliffA.lean#L736`)
+    preserves the exact common-alphabet control using `TwistGamma384` as
+    labels acting by `id` on `TwistGamma384` and by `twistChi8` on `C₈`
+    with `MonoidHom.id`: both markings generate, their character-only
+    systems are `FullFaceEquiv`, yet `C₈` has zero lending at `2` while
+    `TwistGamma384` returns `(4, 8, 8)` and violates zero lending.
+- **Observable marked transport & finite-clock rigidity**
+  ([Synora/CliffADefs.lean](Synora/CliffADefs.lean#L127-L167),
+  [Synora/CliffA.lean](Synora/CliffA.lean#L827-L1224)):
+  - `transportFace L A := ⟨L, Bool × A⟩` and `markedTransportSystem gen χ`
+    read `(g = 1, χ g)` before applying label `l` (no multiplication
+    table, group-valued state, or price queries exposed).
+  - `wordClock` is definitionally equal to `Synora.Feedback.clock`
+    (`wordClock_eq_feedback_clock`, `Synora/CliffA.lean#L827`), and
+    `testWordClock l₀ w` witnesses all word continuations
+    (`wordTestShadow_eq_stepWord`, `Synora/CliffA.lean#L855`).
+  - `markedTransport_fullFaceEquiv_iff_iso` (`Synora/CliffA.lean#L931`)
+    proves that for finite generated marked groups, `FullFaceEquiv` on
+    `transportFace L A` holds iff there exists a label- and
+    character-preserving group isomorphism `e : Γ₁ ≃* Γ₂`.
+  - `pege_invariants_of_mulEquiv` (`Synora/CliffA.lean#L1150`) and
+    `markedTransport_fullFaceEquiv_prices_eq` (`Synora/CliffA.lean#L1194`)
+    derive presentation-independent invariance of `sylowFloor`,
+    `pPowerFloor`, `oPrimeFloor`, `floor`, `indexGcd`, `divDefect`, and
+    `FullFaceEquiv (cliffAGaugeSystem χ₁) (cliffAGaugeSystem χ₂)`.
+- **Marked lifts, `Q₈` word relations, Zarhin recovery, & directional
+  control** ([Synora/CliffADefs.lean](Synora/CliffADefs.lean#L171-L233),
+  [Synora/CliffA.lean](Synora/CliffA.lean#L780-L824),
+  [Synora/CliffA.lean](Synora/CliffA.lean#L1225-L1649)):
+  - `twist384Gen_generates` (`Synora/CliffA.lean#L1225`) and
+    `sl23Gen_generates` (`Synora/CliffA.lean#L1307`) prove both explicit
+    finite label markings (`Fin 5` and `Fin 3`) generate their full
+    groups.
+  - `twist384_q8_word_identification` (`Synora/CliffA.lean#L1452`)
+    identifies `Subgroup.closure {twist384Gen 2, twist384Gen 3} = twist384Sylow ⊓ oPrime TwistGamma384 2` of order `8` and derives its
+    observable return-bit `Q₈` word relations on every `U`
+    `FullFaceEquiv` to `twist384TransportSys`.
+  - `twist384_word_tests_recover_zarhin` (`Synora/CliffA.lean#L1533`)
+    connects the 16 marked complement lifts (`liftAWord`, `liftBWord`) to
+    explicit commutator (`commWord`), eighth-power (`pow8Word`), and
+    square (`sqBWord`) finite-clock return-bit tests (`zarhinWordRead`),
+    recovering `zarhinMap`, the `4 / 6 / 6` fiber sizes, exact validity
+    locus (`Valid twistChi8 2 (compSub384 x)`), and invalid Hall class
+    `0` on every `U` `FullFaceEquiv` to `twist384TransportSys`.
+  - Retained `sl23_cliffA_breach`, `cliffAGauge_lending_bounded_of_exp_commutator`,
+    `ut3_lending_two_separation`, and added the directional-implication
+    trivial-character control `twist384_trivial_char_zero_lending`
+    (`Synora/CliffA.lean#L780`: non-abelian `R₂`, yet `Valid 1 q ⊤`,
+    `gaugeShadow = (1, 1, 1)`, zero lending at `2`, and pure gauge).
 
 ### D34 — Derive the causal wall from the same experiment
 
-Status: open
+Status: addressed
 
-[The finite proofs](Synora/CliffACausal.lean) concern transformations
-on all states. The algebraic wall assumes abelian hyperfocal subgroups
-of an already supplied group. Neither conclusion currently supplies
-the other's hypothesis. The cyclic winding specialization supplies a
-group from a number alone.
-
-Define causal realization by full equivalence on D33's face. Encode
-each label by a fixed nonempty word of native pulses. Read a fixed
-finite set of vertex truths or world memberships at block boundaries
-with a fixed output map. Prove agreement with native runs. Keep the
-adapter stateless, with no access to the box table, full infinite upset,
-external clock counter or group operations on a stored history.
-
-Prove a realization forces the generated group as a quotient of the
-encoded word actions on reachable states. Equal actions must give
-equal products by D33's continuations. Thus any commuting family,
-including one clock, yields an abelian realized group even without
-a finite bulk, and the Pege wall follows for every such realization.
-Show the price conclusion on the causal side. Distinguish temporal
-mask updates from part 1's spatial signed shift. A graph with no
-transport realization needs an explicit obstruction, never a default
-price assigned by vacuity.
-
-Apply stabilization to exclude nontrivial observable transport for
-finite `MGSys`, embedded `MSys` and finite `HFrame`. Exhibit finite
-distinguishing protocols against **each** named target. Keep the
-tick-2 order controls. For `Holes.Mutual`, implement actual room
-exchange at fixed level with the assignment reset of `HM`'s `.flip`.
-Show the evolving room is invisible under the native tests, transfer
-to the same obstruction, and keep the ordinal comparison separate.
-The current two fixed `Unit` systems preselect the room forever.
+- **Stateless block-boundary adapters & native run agreement**
+  ([Synora/CliffADefs.lean](Synora/CliffADefs.lean#L357-L433),
+  [Synora/CliffADefs.lean](Synora/CliffADefs.lean#L533-L570),
+  [Synora/CliffACausal.lean](Synora/CliffACausal.lean#L761-L826)):
+  - Defined stateless block-boundary adapters `mgsysBlockSystem`,
+    `heytingBlockSystem`, and `mutualBlockSystem` directly on
+    `transportFace L A`: each label applies a fixed pulse word and reads
+    only `m` fixed vertex truths / world memberships / sentence truths
+    through a fixed `decode : (Fin m → Bool) → Bool × A`.
+  - `mgsysBlock_agrees_with_native` (`Synora/CliffACausal.lean#L761`) and
+    `heytingBlock_agrees_with_native` (`Synora/CliffACausal.lean#L807`)
+    prove exact agreement with native `MGSys.boxesAt`/`MGSys.val` and
+    `heytingModSystem` runs.
+- **Realized-group quotient & commuting / single-clock abelian wall
+  (arbitrary bulk)** ([Synora/CliffACausal.lean](Synora/CliffACausal.lean#L590-L892),
+  [Synora/CliffACausal.lean](Synora/CliffACausal.lean#L1837-L1910)):
+  - `realizes_equal_init_action_forces_equal_prod`
+    (`Synora/CliffACausal.lean#L590`) and
+    `realizes_quotient_of_reachable_actions`
+    (`Synora/CliffACausal.lean#L640`) prove any realization `U` of
+    `(Γ, gen, χ)` on `transportFace L A` yields `Γ` as a surjective
+    homomorphic image of `reachableActionMonoid U`.
+  - `realizes_commuting_forces_abelian_and_wall`
+    (`Synora/CliffACausal.lean#L719`) proves that any commuting
+    realization (`CommutesOnReachable U`, without assuming a finite bulk)
+    forces abelian `Γ`, `Complemented Γ`, zero lending at every prime,
+    pure gauge, and zero coprime price defect.
+  - `mgsysBlock_singleClock_commutes` (`Synora/CliffACausal.lean#L827`)
+    and `mgsysBlock_singleClock_abelian_wall`
+    (`Synora/CliffACausal.lean#L874`) derive this full wall for every
+    single-clock `MGSys V Unit` (finite or infinite `V`);
+    `unaryCycleBlockSystem_fullFaceEquiv`
+    (`Synora/CliffACausal.lean#L1837`) proves non-vacuity by realizing
+    every cyclic `C_N` on `V = ℕ ⊕ Fin (1 + bitWidth C_N)`.
+- **Explicit finite `wordClock` obstructions against both named targets
+  & evolving `Holes.Mutual`** ([Synora/CliffACausal.lean](Synora/CliffACausal.lean#L893-L1515),
+  [Synora/CliffACausal.lean](Synora/CliffACausal.lean#L1925-L1970)):
+  - `distinguish_of_repeated_equal_shadow`
+    (`Synora/CliffACausal.lean#L893`), `mgsysBlock_finite_obstruction`
+    (`Synora/CliffACausal.lean#L1118`), `heytingBlock_arbitrary_obstruction`
+    (`Synora/CliffACausal.lean#L1282`), `mutualBlock_obstruction`
+    (`Synora/CliffACausal.lean#L1444`), and `named_target_obstructions`
+    (`Synora/CliffACausal.lean#L1925`) exclude nontrivial transport with
+    explicit finite `wordClock` distinguishing protocols against both
+    `twist384TransportSys` and `sl23TransportSys`, while preserving the
+    tick-2 non-commutativity controls (`noncommMGSys_face_noncomm`,
+    `noncommHFrame4_face_noncomm`) and finite transition-monoid bounds.
+  - `mutualEvolvingSystem` / `selfEvolvingSystem` on `mutualFlipFace`
+    implement genuine evolving room exchange with `.flip`'s `Mutual.rho0`
+    assignment reset; `mutualEvolving_fullFaceEquiv_selfEvolving`
+    (`Synora/CliffACausal.lean#L1422`) proves invisibility under all
+    adaptive native tests, transferring to the length-`≤ 1` obstruction
+    in `mutualBlock_obstruction` while keeping the `ω * k` vs. `< ω ^ ω`
+    ordinal separation (`mutual_trivial_holonomy_and_ordinal_jump`)
+    distinct.
+  - Housekeeping: corrected simulation theorem names and updated all
+    module/README descriptions to describe mask updates as deflationary
+    (with `mgsysStep_idle` proving the idle mask is the identity, not
+    antitone) and distinct from part 1's spatial signed shift.
 
 ### D35 — Decide what survives a finite boundary with unbounded bulk
 
-Status: open
+Status: addressed
 
-The candidate assumes finite vertices and clocks or finite worlds.
-The proposal bounds the interface. A countable two-clock `MGSys`
-can record an arbitrary word. Here is a reproducible probe using the
-actual [mask step](Synora/CliffADefs.lean#L158). Start with all boxes
-true on natural-number sites and Boolean clocks. Call a site fresh
-when both false-polarity boxes survive. Set its truth false exactly
-when fresh and either at zero or immediately after a used site.
-Fire one clock per bit. The next fresh site loses that clock's
-false-polarity box and all earlier letters persist. Lean evaluation
-on `101100` gave `TF FT TF TF FT FT TT` for the first seven pairs.
-I also checked `011001`. These are probes, not the unbounded theorem.
+- **Positive realization on countable two-clock untwisted `MGSys`**
+  ([Synora/CliffADefs.lean](Synora/CliffADefs.lean#L574-L660),
+  [Synora/CliffACausal.lean](Synora/CliffACausal.lean#L1518-L1835)):
+  - Proved the write-once tape invariants `tapeEncodes_step`
+    (`Synora/CliffACausal.lean#L1518`), `tapeEncodes_stepWord`
+    (`Synora/CliffACausal.lean#L1580`), `tapeEncodes_unique`
+    (`Synora/CliffACausal.lean#L1595`), `readTapeBits_of_tapeEncodes`
+    (`Synora/CliffACausal.lean#L1621`), and the concrete `101100` probe
+    `tape_probe_101100` (`Synora/CliffACausal.lean#L1632`: exact
+    `TF, FT, TF, TF, FT, FT, TT` for sites `0..6`).
+  - `tapeBlockSystem_fullFaceEquiv` (`Synora/CliffACausal.lean#L1768`)
+    realizes *every* finite marked group `(Γ, gen, χ)` on `transportFace L A` via the countable untwisted two-clock `MGSys`
+    `tapeGroupMGSys gen χ` (`V = ℕ ⊕ Fin (1 + bitWidth A)`, `C = Bool`,
+    nonempty fixed-width binary label codes `tapeLabelEncode`, and
+    `1 + bitWidth A` nonlocal output vertices `Sum.inr` read through the
+    stateless boundary decoder `tapeOutputDecode`), explicitly accounting
+    for unbounded fresh tape sites and nonlocal output truths `MGSys.f`.
+  - Instantiated for both named targets: `twist384_tapeBlock_realization`
+    (`Synora/CliffACausal.lean#L1814`, transferring `FullFaceEquiv`,
+    `zarhinWordRead = zarhinMap`, validity locus, and invalid Hall class
+    `0`) and `sl23_tapeBlock_realization`
+    (`Synora/CliffACausal.lean#L1828`).
+- **Complementary obstructions on infinite bulk**:
+  - **Finite box support (`MGSys`)**: `mgsysBlock_finiteSupport_obstruction`
+    (`Synora/CliffACausal.lean#L1016`) proves that on any finite or
+    infinite `MGSys` where each observed vertex `obs i` has fixed finite
+    box support `S i` (union cardinality `K`), repeated-block shadows
+    stabilize (changing at most `K` times) and admit an explicit finite
+    `wordClock` distinguishing protocol of length
+    `≤ orderOf (gen l) * K + 1` against every nontrivial `(Γ, gen, χ)`.
+  - **Arbitrary finite or infinite `HFrame` (zero rank bound)**:
+    `accWord_trans` (`Synora/CliffACausal.lean#L1176`) proves
+    transitivity of composed accessibility along any nonempty modal word
+    via `F.acc_trans` (preserving `F.IsMax`), `heyting_block_increasing`
+    (`Synora/CliffACausal.lean#L1222`) derives `T S ⊆ T (T S)`, and
+    `heytingBlock_arbitrary_obstruction` (`Synora/CliffACausal.lean#L1282`)
+    proves eventual stabilization on `m` observed worlds and an explicit
+    finite `wordClock` distinguishing protocol of length
+    `≤ orderOf (gen l) * (m + 1) + 1` against every nontrivial
+    `(Γ, gen, χ)`, with zero finiteness or rank-bound assumption.
 
-Prove the word invariant and resolve the resulting positive direction
-on the very same D34 interface. Use fixed-width binary codes for the
-finite labels. Give the countable graph finitely many designated
-output vertices whose native truth functions read the recorded prefix
-and signal return and character at block boundaries. Prove full
-transport equivalence for finite marked groups, instantiate both
-named targets and transfer D33's observations. Account explicitly for
-unbounded fresh sites and the nonlocal dependence of the output
-truths allowed by general `MGSys.f`. This is a simulation with those
-resources. Keep the observer finite and the graph untwisted.
+## Verification
 
-Pin down the complementary obstruction. If each observed truth has
-fixed finite box support, each relevant bit can die only once even
-on an infinite graph. Prove stabilization of these observations and
-exclude nontrivial transport. For arbitrary Heyting–GL worlds, test
-the corresponding claim at finitely many observed worlds. The
-accessibility relation of a nonempty box word is transitive by
-contracting a doubled path into its second copy using `acc_trans`
-and preserving the target maximality tests. Thus iterating that
-block after its first application increases the upset by inclusion.
-Prove the finite observation consequence without assuming a uniform
-rank bound. State the scope of each verdict precisely. If a proposed
-implication fails, preserve its actual countermodel and settle the
-corresponding realization question under the stated interface.
-
-## Verification and handoff
-
-The independent statement matches the solution. I reran
-`uv run recon/pillar3_cliff_a.py`, checked the counterexamples with
-`lake env lean --trust=0 --stdin` and used submission `552d697a` for
-the candidate's two-kernel replay. The review gate is
-`nix develop -c nu tasks.nu check`.
-
-Make the comparison, projections, realization results and controls
-inspectable in the independent Challenge, matching Solution and axiom
-audit. Update README and module claims with the actual hypotheses.
-In `CliffACausal` correct the stale simulation names and describe
-the mask update as deflationary. The idle mask is the identity and
-already refutes antitonicity.
-
-Work from REVIEW.md and perform this whole round. Run
-`nix develop -c nu tasks.nu check` before committing the candidate
-and `nix develop -c math-verify` on the finalized candidate. Rewrite
-REVIEW.md as `READY FOR REVIEW`, `Turn: reviewer`, with the exact
-finalized jj change / commit, every drawer marked addressed with
-specific evidence, and verification results. Run the repository gate
-again, commit the submission separately under the repository's
-conventions and verify a clean `jj status` before handing it back.
-Merely replying in chat is not a submission.
+- `nix develop -c nu tasks.nu check`: **PASSED** — all 8 flake checks
+  (`statix`, `deadnix`, `gitleaks`, `shellcheck`, `actionlint`, `markers`,
+  `docs`, `formatting`), `Synora` built with `--wfail`, `Headlines` built,
+  and all 14 `--trust=0` axiom audits in `comparator/axiom-audit.lean`
+  passed strictly within `[propext, Classical.choice, Quot.sound]`.
+- `nix develop -c math-verify`: **PASSED** (22m3s) — `math-docs check`
+  86/86 OK, Comparator export of all 14 headlines including updated
+  `Headline.cliff_a_commutator_dichotomy`, `nanoda kernel accepts the solution`, `Lean default kernel accepts the solution`, `Your solution is okay!`.
+- Updated [README.md](README.md) with accurate hypotheses and ran
+  `nix develop -c math-docs update` and `nix fmt`.
