@@ -3127,6 +3127,20 @@ theorem cliff_a_commutator_dichotomy :
           [IsMulCommutative ((Pege.oPrime Γ 2).subgroupOf (P : Subgroup Γ))],
           ¬ FaceEquiv (PassiveProtocols Synora.CliffA.cliffAGaugeFace)
               (Synora.CliffA.cliffAGaugeSystem χ) Synora.CliffA.twist384GaugeSys)) ∧
+      (¬ IsMulCommutative ((Pege.oPrime Pege.Twist.TwistGamma384 2).subgroupOf
+          (Pege.Twist.twist384Sylow : Subgroup Pege.Twist.TwistGamma384)) ∧
+        (∀ q : ℕ, Pege.Valid (1 : Pege.Twist.TwistGamma384 →* Multiplicative (ZMod 8)) q ⊤) ∧
+        (∀ p k : ℕ, p.Prime →
+          Synora.CliffA.gaugeShadow
+            (Synora.CliffA.cliffAGaugeSystem
+              (1 : Pege.Twist.TwistGamma384 →* Multiplicative (ZMod 8)))
+            (.inl (p, k)) = .inl (1, 1, 1)) ∧
+        Synora.CliffA.GaugeZeroLendingAt
+          (Synora.CliffA.cliffAGaugeSystem
+            (1 : Pege.Twist.TwistGamma384 →* Multiplicative (ZMod 8))) 2 ∧
+        Synora.CliffA.GaugePureAt
+          (Synora.CliffA.cliffAGaugeSystem
+            (1 : Pege.Twist.TwistGamma384 →* Multiplicative (ZMod 8)))) ∧
       (Synora.CliffA.gaugeShadow Synora.CliffA.sl23GaugeSys (.inl (2, 2)) = .inl (2, 4, 4) ∧
         Synora.CliffA.gaugeShadow Synora.CliffA.sl23GaugeSys (.inr 3) = .inr (3, 3) ∧
         Synora.CliffA.gaugeShadow Synora.CliffA.sl23GaugeSys (.inr 4) = .inr (4, 2) ∧
@@ -3152,6 +3166,78 @@ theorem cliff_a_commutator_dichotomy :
             (Pege.oPrime Γ 3).subgroupOf (P : Subgroup Γ)⁆, x ^ 3 = 1) →
           ¬ FaceEquiv (PassiveProtocols Synora.CliffA.cliffAGaugeFace)
               (Synora.CliffA.cliffAGaugeSystem χ) Synora.CliffA.ut3GaugeSys))) ∧
+    (((∀ (Γ M : Type) [Group Γ] [CommGroup M] (χ : Γ →* M),
+          FullFaceEquiv (Synora.CliffA.cayleyTransportSystem χ)
+            (Synora.CliffA.cayleyAbelianAccum χ)) ∧
+        (∀ (Γ M : Type) [Group Γ] [CommGroup M],
+          FullFaceEquiv (Synora.CliffA.cayleyTransportSystem (1 : Γ →* M))
+            (Synora.CliffA.cayleyConstSystem Γ M)) ∧
+        (Subgroup.closure
+            (Set.range (id : Pege.Twist.TwistGamma384 → Pege.Twist.TwistGamma384)) = ⊤ ∧
+          Subgroup.closure (Set.range (Pege.Twist.twistChi8 : Pege.Twist.TwistGamma384 →
+            Multiplicative (ZMod 8))) = ⊤ ∧
+          FullFaceEquiv
+            (Synora.CliffA.markedCharOnlySystem id Pege.Twist.twistChi8)
+            (Synora.CliffA.markedCharOnlySystem (fun g => Pege.Twist.twistChi8 g)
+              (MonoidHom.id (Multiplicative (ZMod 8)))) ∧
+          Synora.CliffA.GaugeZeroLendingAt
+            (Synora.CliffA.cliffAGaugeSystem (MonoidHom.id (Multiplicative (ZMod 8)))) 2 ∧
+          Synora.CliffA.gaugeShadow Synora.CliffA.twist384GaugeSys (.inl (2, 1)) = .inl (4, 8, 8) ∧
+          ¬ Synora.CliffA.GaugeZeroLendingAt Synora.CliffA.twist384GaugeSys 2)) ∧
+      ((∀ {L A Γ₁ Γ₂ : Type} [Nonempty L] [Group Γ₁] [Group Γ₂] [Finite Γ₁] [Finite Γ₂]
+          [CommGroup A] (gen₁ : L → Γ₁) (χ₁ : Γ₁ →* A) (gen₂ : L → Γ₂) (χ₂ : Γ₂ →* A),
+          Subgroup.closure (Set.range gen₁) = ⊤ →
+          Subgroup.closure (Set.range gen₂) = ⊤ →
+          (FullFaceEquiv (Synora.CliffA.markedTransportSystem gen₁ χ₁)
+              (Synora.CliffA.markedTransportSystem gen₂ χ₂) ↔
+            ∃ e : Γ₁ ≃* Γ₂, (∀ l, e (gen₁ l) = gen₂ l) ∧ (∀ g, χ₂ (e g) = χ₁ g))) ∧
+        (∀ {L A Γ₁ Γ₂ : Type} [Nonempty L] [Group Γ₁] [Group Γ₂] [Finite Γ₁] [Finite Γ₂]
+          [CommGroup A] (gen₁ : L → Γ₁) (χ₁ : Γ₁ →* A) (gen₂ : L → Γ₂) (χ₂ : Γ₂ →* A),
+          Subgroup.closure (Set.range gen₁) = ⊤ →
+          Subgroup.closure (Set.range gen₂) = ⊤ →
+          FullFaceEquiv (Synora.CliffA.markedTransportSystem gen₁ χ₁)
+            (Synora.CliffA.markedTransportSystem gen₂ χ₂) →
+          (∀ p k, Pege.sylowFloor χ₁ p k = Pege.sylowFloor χ₂ p k) ∧
+          (∀ p k, Pege.pPowerFloor χ₁ p k = Pege.pPowerFloor χ₂ p k) ∧
+          (∀ p k, Pege.oPrimeFloor χ₁ p k = Pege.oPrimeFloor χ₂ p k) ∧
+          (∀ d, Pege.floor χ₁ d = Pege.floor χ₂ d) ∧
+          (∀ d, Pege.indexGcd χ₁ d = Pege.indexGcd χ₂ d) ∧
+          (∀ a b, Pege.divDefect (Pege.priceField χ₁) a b =
+            Pege.divDefect (Pege.priceField χ₂) a b) ∧
+          FullFaceEquiv (Synora.CliffA.cliffAGaugeSystem χ₁)
+            (Synora.CliffA.cliffAGaugeSystem χ₂)) ∧
+        (Subgroup.closure (Set.range Synora.CliffA.twist384Gen) = ⊤ ∧
+          Subgroup.closure (Set.range Synora.CliffA.sl23Gen) = ⊤) ∧
+        (let Q8 := Subgroup.closure
+            ({Synora.CliffA.twist384Gen 2, Synora.CliffA.twist384Gen 3} :
+              Set Pege.Twist.TwistGamma384);
+          Q8 = (Pege.Twist.twist384Sylow : Subgroup Pege.Twist.TwistGamma384) ⊓
+            Pege.oPrime Pege.Twist.TwistGamma384 2 ∧
+          Nat.card Q8 = 8 ∧
+          (∀ U : FaceSystem (Synora.CliffA.transportFace (Fin 5) (Multiplicative (ZMod 8))),
+            FullFaceEquiv U Synora.CliffA.twist384TransportSys →
+            Synora.CliffA.returnBit U 0 [2, 2] = false ∧
+            Synora.CliffA.returnBit U 0 [3, 3] = false ∧
+            Synora.CliffA.returnBit U 0 [2, 3, 2, 3] = false ∧
+            Synora.CliffA.returnBit U 0 [2, 2, 2, 2] = true ∧
+            Synora.CliffA.returnBit U 0 [2, 3, 2, 2, 2, 3, 3, 3] = false ∧
+            Synora.CliffA.returnBit U 0 [2, 2, 3, 3] = true)) ∧
+        (∀ U : FaceSystem (Synora.CliffA.transportFace (Fin 5) (Multiplicative (ZMod 8))),
+          FullFaceEquiv U Synora.CliffA.twist384TransportSys →
+          (∀ x : Pege.Twist.V2 × Pege.Twist.V2,
+            Synora.CliffA.zarhinWordRead U x =
+              Pege.Twist.zarhinMap 0 1 0 (0 : Pege.Twist.V2 →+ ZMod 2) 0 x) ∧
+          (∀ x : Pege.Twist.V2 × Pege.Twist.V2,
+            Pege.Valid Pege.Twist.twistChi8 2 (Pege.Twist.compSub384 x) ↔
+              Synora.CliffA.zarhinWordRead U x = Pege.Twist.zarhinVal1 1 0 0) ∧
+          ((Finset.univ.filter fun x : Pege.Twist.V2 × Pege.Twist.V2 =>
+              Synora.CliffA.zarhinWordRead U x =
+                Pege.Twist.zarhinVal0 0 1 0 (0 : Pege.Twist.V2 →+ ZMod 2) 0).card = 4 ∧
+            (Finset.univ.filter fun x : Pege.Twist.V2 × Pege.Twist.V2 =>
+              Synora.CliffA.zarhinWordRead U x = Pege.Twist.zarhinVal1 1 0 0).card = 6 ∧
+            (Finset.univ.filter fun x : Pege.Twist.V2 × Pege.Twist.V2 =>
+              Synora.CliffA.zarhinWordRead U x = Pege.Twist.zarhinVal2 1 0 0).card = 6) ∧
+          Synora.CliffA.zarhinWordRead U 0 ≠ Pege.Twist.zarhinVal1 1 0 0))) ∧
     ((∀ {α : Type} {M : Submonoid (Function.End α)},
         Synora.CliffA.IsAperiodic M →
         ∀ (H : Type) [Group H], Synora.CliffA.DividesByGroup M H → Subsingleton H) ∧
@@ -3162,6 +3248,61 @@ theorem cliff_a_commutator_dichotomy :
       (∀ (Γ M : Type) [Group Γ] [CommGroup M] [Nontrivial Γ] (χ : Γ →* M),
         ¬ Synora.CliffA.IsAperiodic
             (Synora.CliffA.transitionSubmonoid (Synora.CliffA.cayleyTransportSystem χ)))) ∧
+    ((∀ {L A Γ : Type} [Nonempty L] [Group Γ] [Finite Γ] [CommGroup A]
+        (U : FaceSystem (Synora.CliffA.transportFace L A))
+        (gen : L → Γ) (χ : Γ →* A),
+        Subgroup.closure (Set.range gen) = ⊤ →
+        FullFaceEquiv U (Synora.CliffA.markedTransportSystem gen χ) →
+        (∀ u v : List L,
+          Synora.CliffA.stepWord U u U.init = Synora.CliffA.stepWord U v U.init →
+          Synora.CliffA.wordProd gen u = Synora.CliffA.wordProd gen v) ∧
+        (∃ (M : Submonoid (Function.End (Synora.CliffA.ReachableStates U))ᵐᵒᵖ) (φ : M →* Γ),
+          Function.Surjective φ ∧
+          ∀ l : L, ∃ f : M,
+            (∀ s : Synora.CliffA.ReachableStates U,
+              ((MulOpposite.unop f.1) s).1 = (U.step s.1 l).1) ∧
+            φ f = gen l) ∧
+        (Synora.CliffA.CommutesOnReachable U →
+          (∀ g h : Γ, g * h = h * g) ∧
+          Pege.Complemented Γ ∧
+          (∀ p : ℕ, p.Prime →
+            Synora.CliffA.GaugeZeroLendingAt (Synora.CliffA.cliffAGaugeSystem χ) p) ∧
+          Synora.CliffA.GaugePureAt (Synora.CliffA.cliffAGaugeSystem χ) ∧
+          (∀ a b : ℕ, a ≠ 0 → b ≠ 0 → a.Coprime b →
+            Pege.divDefect (Pege.priceField χ) a b = 0))) ∧
+      (∀ {L A V C : Type} {m : ℕ} (G : Parallaxis.MGSys V C)
+        (encode : L → List (C → Bool)) (obs : Fin m → V)
+        (decode : (Fin m → Bool) → Bool × A) (l₀ : L) (w : List L),
+        let ms := (w.map encode).flatten
+        Synora.CliffA.stepWord (Synora.CliffA.mgsysBlockSystem G encode obs decode) w
+            (Synora.CliffA.mgsysBlockSystem G encode obs decode).init =
+          G.boxesAt (Synora.CliffA.clocksOfMasks ms) ms.length ∧
+        Synora.CliffA.wordTestShadow (Synora.CliffA.mgsysBlockSystem G encode obs decode) l₀ w =
+          decode (fun i => G.val (Synora.CliffA.clocksOfMasks ms) ms.length (obs i))) ∧
+      (∀ {L A W : Type} {m : ℕ} (F : Parallaxis.Heyting.HFrame W) (A₀ : Set W)
+        (encode : L → List Bool) (obs : Fin m → W)
+        (decode : (Fin m → Bool) → Bool × A) (w : List L),
+        Synora.CliffA.stepWord (Synora.CliffA.heytingBlockSystem F A₀ encode obs decode) w A₀ =
+          Synora.CliffA.stepWord (Synora.CliffA.heytingModSystem F A₀) (w.map encode).flatten A₀) ∧
+      (∀ {L A V Γ : Type} {m : ℕ} [Nonempty L] [Group Γ] [Finite Γ] [CommGroup A]
+        (G : Parallaxis.MGSys V Unit) (encode : L → List (Unit → Bool)) (obs : Fin m → V)
+        (decode : (Fin m → Bool) → Bool × A)
+        (gen : L → Γ) (χ : Γ →* A),
+        Subgroup.closure (Set.range gen) = ⊤ →
+        FullFaceEquiv (Synora.CliffA.mgsysBlockSystem G encode obs decode)
+          (Synora.CliffA.markedTransportSystem gen χ) →
+        (∀ g h : Γ, g * h = h * g) ∧
+        Pege.Complemented Γ ∧
+        (∀ p : ℕ, p.Prime →
+          Synora.CliffA.GaugeZeroLendingAt (Synora.CliffA.cliffAGaugeSystem χ) p) ∧
+        Synora.CliffA.GaugePureAt (Synora.CliffA.cliffAGaugeSystem χ) ∧
+        (∀ a b : ℕ, a ≠ 0 → b ≠ 0 → a.Coprime b →
+          Pege.divDefect (Pege.priceField χ) a b = 0)) ∧
+      (∀ (N : ℕ) [NeZero N],
+        FullFaceEquiv (Synora.CliffA.unaryCycleBlockSystem N)
+          (Synora.CliffA.markedTransportSystem
+            (fun _ : Unit => Multiplicative.ofAdd (1 : ZMod N))
+            (MonoidHom.id (Multiplicative (ZMod N)))))) ∧
     (((∀ (V C : Type) (G : Parallaxis.MGSys V C) (W : C → Parallaxis.Clock) (n : ℕ),
           run (Synora.CliffA.clockMaskProto (V := V) W) (Synora.CliffA.mgsysFaceSystem G) n =
             (n, G.boxesAt W n) ∧
@@ -3201,7 +3342,36 @@ theorem cliff_a_commutator_dichotomy :
           (∀ (H : Type) [Group H],
             Synora.CliffA.DividesByGroup
               (Synora.CliffA.transitionSubmonoid (Synora.CliffA.mgsysFaceSystem G)) H →
-            Subsingleton H))) ∧
+            Subsingleton H)) ∧
+        (∀ {L A V C Γ : Type} {m : ℕ} [Group Γ] [Finite Γ] [CommGroup A]
+          (G : Parallaxis.MGSys V C) (encode : L → List (C → Bool)) (obs : Fin m → V)
+          (decode : (Fin m → Bool) → Bool × A)
+          (S : Fin m → Finset (V × C × Bool)),
+          (∀ i : Fin m, Synora.CliffA.HasFiniteBoxSupport G (obs i) (S i)) →
+          ∀ (gen : L → Γ) (χ : Γ →* A) (l : L), gen l ≠ 1 →
+          let U := Synora.CliffA.mgsysBlockSystem G encode obs decode
+          let K := by classical exact (Finset.univ.biUnion S).card
+          (∃ N : ℕ, ∀ k, N ≤ k →
+            Synora.CliffA.wordTestShadow U l (List.replicate k l) =
+              Synora.CliffA.wordTestShadow U l (List.replicate N l)) ∧
+          (∃ (t : ℕ) (w : List L),
+            t ≤ orderOf (gen l) * K + 1 ∧ w.length = t ∧
+            transcript (Synora.CliffA.testWordClock l w) U t ≠
+              transcript (Synora.CliffA.testWordClock l w)
+                (Synora.CliffA.markedTransportSystem gen χ) t) ∧
+          ¬ FullFaceEquiv U (Synora.CliffA.markedTransportSystem gen χ)) ∧
+        (∀ {L A V C Γ : Type} {m : ℕ} [Fintype V] [Fintype C] [Group Γ] [Finite Γ] [CommGroup A]
+          (G : Parallaxis.MGSys V C) (encode : L → List (C → Bool)) (obs : Fin m → V)
+          (decode : (Fin m → Bool) → Bool × A)
+          (gen : L → Γ) (χ : Γ →* A) (l : L), gen l ≠ 1 →
+          (∃ (t : ℕ) (w : List L),
+            t ≤ orderOf (gen l) * (2 * Fintype.card V * Fintype.card C) + 1 ∧ w.length = t ∧
+            transcript (Synora.CliffA.testWordClock l w)
+              (Synora.CliffA.mgsysBlockSystem G encode obs decode) t ≠
+              transcript (Synora.CliffA.testWordClock l w)
+                (Synora.CliffA.markedTransportSystem gen χ) t) ∧
+          ¬ FullFaceEquiv (Synora.CliffA.mgsysBlockSystem G encode obs decode)
+              (Synora.CliffA.markedTransportSystem gen χ))) ∧
       ((∀ (W : Type) (F : Parallaxis.Heyting.HFrame W) (clk : Bool) (A : Set W) (w w' : W),
           F.le w w' → w ∈ Synora.CliffA.boxOp F clk A → w' ∈ Synora.CliffA.boxOp F clk A) ∧
         (∀ w w' : Fin 4, Synora.CliffA.noncommHFrame4.le w w' →
@@ -3229,7 +3399,27 @@ theorem cliff_a_commutator_dichotomy :
           (∀ (H : Type) [Group H],
             Synora.CliffA.DividesByGroup
               (Synora.CliffA.transitionSubmonoid (Synora.CliffA.heytingModSystem F A₀)) H →
-            Subsingleton H))) ∧
+            Subsingleton H)) ∧
+        (∀ {W : Type} (F : Parallaxis.Heyting.HFrame W) (A₀ : Set W)
+          {w : List Bool}, w ≠ [] → ∀ S : Set W,
+          Set.Subset (Synora.CliffA.stepWord (Synora.CliffA.heytingModSystem F A₀) w S)
+            (Synora.CliffA.stepWord (Synora.CliffA.heytingModSystem F A₀) w
+              (Synora.CliffA.stepWord (Synora.CliffA.heytingModSystem F A₀) w S))) ∧
+        (∀ {L A W Γ : Type} {m : ℕ} [Group Γ] [Finite Γ] [CommGroup A]
+          (F : Parallaxis.Heyting.HFrame W) (A₀ : Set W) (encode : L → List Bool)
+          (obs : Fin m → W) (decode : (Fin m → Bool) → Bool × A),
+          (∀ l : L, encode l ≠ []) →
+          ∀ (gen : L → Γ) (χ : Γ →* A) (l : L), gen l ≠ 1 →
+          let U := Synora.CliffA.heytingBlockSystem F A₀ encode obs decode
+          (∃ N : ℕ, 1 ≤ N ∧ ∀ k, N ≤ k →
+            Synora.CliffA.wordTestShadow U l (List.replicate k l) =
+              Synora.CliffA.wordTestShadow U l (List.replicate N l)) ∧
+          (∃ (t : ℕ) (w : List L),
+            t ≤ orderOf (gen l) * (m + 1) + 1 ∧ w.length = t ∧
+            transcript (Synora.CliffA.testWordClock l w) U t ≠
+              transcript (Synora.CliffA.testWordClock l w)
+                (Synora.CliffA.markedTransportSystem gen χ) t) ∧
+          ¬ FullFaceEquiv U (Synora.CliffA.markedTransportSystem gen χ))) ∧
       ((∀ (α : Ordinal.{0}) (s : Bool),
           FullFaceEquiv (Synora.CliffA.mutualRoomSystem α false)
             (Synora.CliffA.mutualRoomSystem α true) ∧
@@ -3238,7 +3428,89 @@ theorem cliff_a_commutator_dichotomy :
         (∀ k : ℕ, Observer.Exact (Observer.tower k) (Ordinal.omega0 * k)) ∧
         (∀ (s : Bool) (γ : Ordinal.{0}), γ < Ordinal.omega0 ^ Ordinal.omega0 →
           ∃ φ : Mutual.Sn, (∀ β, β < γ → Mutual.HM s β Mutual.rho0 φ) ∧
-            ¬ Mutual.HM s γ Mutual.rho0 φ))) :=
+            ¬ Mutual.HM s γ Mutual.rho0 φ) ∧
+        (∀ α : Ordinal.{0},
+          FullFaceEquiv (Synora.CliffA.mutualEvolvingSystem α)
+            (Synora.CliffA.selfEvolvingSystem α)) ∧
+        (∀ {L A Γ : Type} {m : ℕ} [Group Γ] [Finite Γ] [CommGroup A]
+          (α : Ordinal.{0}) (encode : L → List Bool) (obs : Fin m → Mutual.Sn)
+          (decode : (Fin m → Bool) → Bool × A)
+          (gen : L → Γ) (χ : Γ →* A) (l : L), gen l ≠ 1 →
+          let U := Synora.CliffA.mutualBlockSystem (L := L) (A := A) α encode obs decode
+          (∀ w : List L, Synora.CliffA.wordTestShadow U l w =
+            decode (fun i => by classical exact decide (Mutual.HS α Mutual.rho0 (obs i)))) ∧
+          (∃ (t : ℕ) (w : List L),
+            t ≤ 1 ∧ w.length = t ∧
+            transcript (Synora.CliffA.testWordClock l w) U t ≠
+              transcript (Synora.CliffA.testWordClock l w)
+                (Synora.CliffA.markedTransportSystem gen χ) t) ∧
+          ¬ FullFaceEquiv U (Synora.CliffA.markedTransportSystem gen χ))) ∧
+      ((∀ (V C : Type) (m : ℕ) (G : Parallaxis.MGSys V C) (obs : Fin m → V)
+          (S : Fin m → Finset (V × C × Bool)),
+          (∀ i, Synora.CliffA.HasFiniteBoxSupport G (obs i) (S i)) →
+          (∀ (encode : Fin 5 → List (C → Bool))
+            (decode : (Fin m → Bool) → Bool × Multiplicative (ZMod 8)),
+            ¬ FullFaceEquiv (Synora.CliffA.mgsysBlockSystem G encode obs decode)
+                Synora.CliffA.twist384TransportSys) ∧
+          (∀ (encode : Fin 3 → List (C → Bool))
+            (decode : (Fin m → Bool) → Bool × (Multiplicative (ZMod 3) × Multiplicative (ZMod 16))),
+            ¬ FullFaceEquiv (Synora.CliffA.mgsysBlockSystem G encode obs decode)
+                Synora.CliffA.sl23TransportSys)) ∧
+        (∀ (W : Type) (m : ℕ) (F : Parallaxis.Heyting.HFrame W) (A₀ : Set W) (obs : Fin m → W),
+          (∀ (encode : Fin 5 → List Bool), (∀ l, encode l ≠ []) →
+            ∀ (decode : (Fin m → Bool) → Bool × Multiplicative (ZMod 8)),
+            ¬ FullFaceEquiv (Synora.CliffA.heytingBlockSystem F A₀ encode obs decode)
+                Synora.CliffA.twist384TransportSys) ∧
+          (∀ (encode : Fin 3 → List Bool), (∀ l, encode l ≠ []) →
+            ∀ (decode : (Fin m → Bool) → Bool × (Multiplicative (ZMod 3) × Multiplicative (ZMod 16))),
+            ¬ FullFaceEquiv (Synora.CliffA.heytingBlockSystem F A₀ encode obs decode)
+                Synora.CliffA.sl23TransportSys)) ∧
+        (∀ (α : Ordinal.{0}) (m : ℕ) (obs : Fin m → Mutual.Sn),
+          (∀ (encode : Fin 5 → List Bool)
+            (decode : (Fin m → Bool) → Bool × Multiplicative (ZMod 8)),
+            ¬ FullFaceEquiv (Synora.CliffA.mutualBlockSystem α encode obs decode)
+                Synora.CliffA.twist384TransportSys) ∧
+          (∀ (encode : Fin 3 → List Bool)
+            (decode : (Fin m → Bool) → Bool × (Multiplicative (ZMod 3) × Multiplicative (ZMod 16))),
+            ¬ FullFaceEquiv (Synora.CliffA.mutualBlockSystem α encode obs decode)
+                Synora.CliffA.sl23TransportSys)))) ∧
+    ((∀ {m : ℕ} (G : Parallaxis.MGSys (ℕ ⊕ Fin m) Bool),
+        (∀ (n : ℕ) (boxes : (ℕ ⊕ Fin m) → Bool → Bool → Bool),
+          G.f (.inl n) boxes = Synora.CliffA.tapeF boxes n) →
+        (∀ {boxes : (ℕ ⊕ Fin m) → Bool → Bool → Bool} {bits : List Bool},
+          Synora.CliffA.TapeEncodes boxes bits → ∀ bit : Bool,
+          Synora.CliffA.TapeEncodes (Synora.CliffA.mgsysStep G (Synora.CliffA.bitMask bit) boxes)
+            (bits ++ [bit])) ∧
+        (∀ {boxes : (ℕ ⊕ Fin m) → Bool → Bool → Bool} {bits : List Bool},
+          Synora.CliffA.TapeEncodes boxes bits → ∀ bs : List Bool,
+          Synora.CliffA.TapeEncodes
+            (Synora.CliffA.stepWord (Synora.CliffA.mgsysFaceSystem G)
+              (bs.map Synora.CliffA.bitMask) boxes)
+            (bits ++ bs)) ∧
+        (let bits : List Bool := [true, false, true, true, false, false];
+          let st := Synora.CliffA.stepWord (Synora.CliffA.mgsysFaceSystem G)
+            (bits.map Synora.CliffA.bitMask) (fun _ _ _ => true);
+          (List.range 7).map (fun n => (st (.inl n) false false, st (.inl n) true false)) =
+            [(true, false), (false, true), (true, false), (true, false),
+             (false, true), (false, true), (true, true)])) ∧
+      (∀ {L A Γ : Type} [Fintype L] [Group Γ] [CommGroup A] [Fintype A]
+        (gen : L → Γ) (χ : Γ →* A),
+        (∀ l : L, Synora.CliffA.tapeLabelEncode l ≠ []) ∧
+        FullFaceEquiv (Synora.CliffA.tapeBlockSystem gen χ)
+          (Synora.CliffA.markedTransportSystem gen χ)) ∧
+      (let U := Synora.CliffA.tapeBlockSystem Synora.CliffA.twist384Gen Pege.Twist.twistChi8;
+        (∀ l : Fin 5, Synora.CliffA.tapeLabelEncode l ≠ []) ∧
+        FullFaceEquiv U Synora.CliffA.twist384TransportSys ∧
+        (∀ x : Pege.Twist.V2 × Pege.Twist.V2,
+          Synora.CliffA.zarhinWordRead U x =
+            Pege.Twist.zarhinMap 0 1 0 (0 : Pege.Twist.V2 →+ ZMod 2) 0 x) ∧
+        (∀ x : Pege.Twist.V2 × Pege.Twist.V2,
+          Pege.Valid Pege.Twist.twistChi8 2 (Pege.Twist.compSub384 x) ↔
+            Synora.CliffA.zarhinWordRead U x = Pege.Twist.zarhinVal1 1 0 0) ∧
+        Synora.CliffA.zarhinWordRead U 0 ≠ Pege.Twist.zarhinVal1 1 0 0) ∧
+      ((∀ l : Fin 3, Synora.CliffA.tapeLabelEncode l ≠ []) ∧
+        FullFaceEquiv (Synora.CliffA.tapeBlockSystem Synora.CliffA.sl23Gen Pege.Central.chi)
+          Synora.CliffA.sl23TransportSys)) :=
   ⟨⟨fun h =>
       ⟨fun _ hU => Synora.CliffA.gaugeZeroLendingAt_of_passiveFaceEquiv h hU,
        fun _ _ hU => Synora.CliffA.gaugeLendingBoundedAt_of_passiveFaceEquiv h hU,
@@ -3248,13 +3520,42 @@ theorem cliff_a_commutator_dichotomy :
    ⟨fun _ _ _ _ _ χ hab => Synora.CliffA.cliffAGauge_abelian_compaction_wall χ hab,
     fun N _ => Synora.CliffA.cyclicWindingGaugeSys_wall N⟩,
    ⟨Synora.CliffA.twist384_cliffA_breach,
+    Synora.CliffA.twist384_trivial_char_zero_lending,
     Synora.CliffA.sl23_cliffA_breach,
     Synora.CliffA.ut3_lending_two_separation⟩,
+   ⟨⟨fun _ _ _ _ χ => Synora.CliffA.cayley_fullFaceEquiv_abelianAccum χ,
+     fun Γ M _ _ => Synora.CliffA.cayley_trivial_char_equiv_const Γ M,
+     Synora.CliffA.charOnly_twist384_vs_c8_control⟩,
+    ⟨fun gen₁ χ₁ gen₂ χ₂ hg₁ hg₂ =>
+       Synora.CliffA.markedTransport_fullFaceEquiv_iff_iso gen₁ χ₁ hg₁ gen₂ χ₂ hg₂,
+     fun gen₁ χ₁ gen₂ χ₂ hg₁ hg₂ heq =>
+       Synora.CliffA.markedTransport_fullFaceEquiv_prices_eq gen₁ χ₁ hg₁ gen₂ χ₂ hg₂ heq,
+     ⟨Synora.CliffA.twist384Gen_generates, Synora.CliffA.sl23Gen_generates⟩,
+     Synora.CliffA.twist384_q8_word_identification,
+     Synora.CliffA.twist384_word_tests_recover_zarhin.2⟩⟩,
    ⟨fun hap H _ hdiv => Synora.CliffA.subsingleton_of_group_divisor_of_aperiodic hap H hdiv,
     fun _ _ _ _ χ =>
       ⟨⟨Synora.CliffA.cayley_transitionSubmonoid_equiv χ⟩,
        Synora.CliffA.cayley_dividesByGroup_self χ⟩,
     fun _ _ _ _ _ χ => Synora.CliffA.cayley_not_isAperiodic_of_nontrivial χ⟩,
+   ⟨fun U gen χ hgen hreal =>
+      ⟨fun _ _ hact =>
+          Synora.CliffA.realizes_equal_init_action_forces_equal_prod U gen χ hgen hreal hact,
+       by
+         obtain ⟨φ, hsurj, hφ⟩ :=
+           Synora.CliffA.realizes_quotient_of_reachable_actions U gen χ hgen hreal
+         exact ⟨Synora.CliffA.reachableActionMonoid U, φ, hsurj, fun l =>
+           ⟨⟨Synora.CliffA.reachableActionEnd U l, Submonoid.subset_closure ⟨l, rfl⟩⟩,
+            fun _ => rfl, hφ l⟩⟩,
+       fun hcomm =>
+          Synora.CliffA.realizes_commuting_forces_abelian_and_wall U gen χ hgen hreal hcomm⟩,
+    fun G encode obs decode l₀ w =>
+      Synora.CliffA.mgsysBlock_agrees_with_native G encode obs decode l₀ w,
+    fun F A₀ encode obs decode w =>
+      Synora.CliffA.heytingBlock_agrees_with_native F A₀ encode obs decode w,
+    fun G encode obs decode gen χ hgen hreal =>
+      Synora.CliffA.mgsysBlock_singleClock_abelian_wall G encode obs decode gen χ hgen hreal,
+    fun N _ => Synora.CliffA.unaryCycleBlockSystem_fullFaceEquiv N⟩,
    ⟨⟨fun _ _ G W n =>
         ⟨Synora.CliffA.mgsysFaceSystem_clockMask_run G W n,
          Synora.CliffA.mgsysFaceSystem_clockMask_transcript G W n⟩,
@@ -3263,14 +3564,34 @@ theorem cliff_a_commutator_dichotomy :
      fun _ _ _ _ G =>
        ⟨fun _ hf => Synora.CliffA.mgsys_transition_pow_stab G hf,
         Synora.CliffA.mgsys_isAperiodic G,
-        fun H _ hdiv => Synora.CliffA.mgsys_no_nontrivial_group_divisor G H hdiv⟩⟩,
+        fun H _ hdiv => Synora.CliffA.mgsys_no_nontrivial_group_divisor G H hdiv⟩,
+     fun G encode obs decode S hsupp gen χ l hne =>
+       Synora.CliffA.mgsysBlock_finiteSupport_obstruction G encode obs decode S hsupp gen χ l hne,
+     fun G encode obs decode gen χ l hne =>
+       Synora.CliffA.mgsysBlock_finite_obstruction G encode obs decode gen χ l hne⟩,
     ⟨fun _ F clk _ w w' hle hw => Synora.CliffA.boxOp_upward_closed F clk w w' hle hw,
      Synora.CliffA.noncommUpset4_upward_closed,
      Synora.CliffA.noncommHFrame4_face_noncomm,
      fun _ _ F A₀ =>
        ⟨fun _ hf hne => Synora.CliffA.heyting_nonempty_pow_eq_univ F A₀ hf hne,
         Synora.CliffA.heyting_isAperiodic F A₀,
-        fun H _ hdiv => Synora.CliffA.heyting_no_nontrivial_group_divisor F A₀ H hdiv⟩⟩,
-    Synora.CliffA.mutual_trivial_holonomy_and_ordinal_jump⟩⟩
+        fun H _ hdiv => Synora.CliffA.heyting_no_nontrivial_group_divisor F A₀ H hdiv⟩,
+     fun F A₀ _ hw S => Synora.CliffA.heyting_block_increasing F A₀ hw S,
+     fun F A₀ encode obs decode henc gen χ l hne =>
+       Synora.CliffA.heytingBlock_arbitrary_obstruction F A₀ encode obs decode henc gen χ l hne⟩,
+    ⟨Synora.CliffA.mutual_trivial_holonomy_and_ordinal_jump.1,
+     Synora.CliffA.mutual_trivial_holonomy_and_ordinal_jump.2.1,
+     Synora.CliffA.mutual_trivial_holonomy_and_ordinal_jump.2.2,
+     fun α => Synora.CliffA.mutualEvolving_fullFaceEquiv_selfEvolving α,
+     fun α encode obs decode gen χ l hne =>
+       Synora.CliffA.mutualBlock_obstruction α encode obs decode gen χ l hne⟩,
+    Synora.CliffA.named_target_obstructions⟩,
+   ⟨fun G hG =>
+      ⟨fun h bit => Synora.CliffA.tapeEncodes_step G hG h bit,
+       fun h bs => Synora.CliffA.tapeEncodes_stepWord G hG h bs,
+       Synora.CliffA.tape_probe_101100 G hG⟩,
+    fun gen χ => Synora.CliffA.tapeBlockSystem_fullFaceEquiv gen χ,
+    Synora.CliffA.twist384_tapeBlock_realization,
+    Synora.CliffA.sl23_tapeBlock_realization⟩⟩
 
 end Headline

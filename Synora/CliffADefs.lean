@@ -13,28 +13,44 @@ public import Synora.Basic
 public import Synora.CoprimeCatalysisDefs
 
 /-!
-# Cliff A Definitions: Commutator Dichotomy and Causal Transition Monoids (`Synora.CliffADefs`)
+# Cliff A Definitions: Observable Marked Transport, Causal Adapters, and Unbounded Tape Realization (`Synora.CliffADefs`)
 
 Pure, proof-free definitions placing Pillar III, Part 2 (Cliff A, `[R, R] ≠ 1`)
-on `Synora.Face`:
+on a single observable transport interface `transportFace L A` (`R₀(M) ⇌ F ⇌ U`):
 
-1. **Transition monoids and Krohn–Rhodes aperiodicity on any `FaceSystem`:**
-   `stepWord`, `transitionSubmonoid`, `IsAperiodic`, and `DividesByGroup`.
-2. **Unified Cliff A Gauge Face (`cliffAGaugeFace`):**
-   combines the prime-power lending panel `(p, k) ↦ (μ_p(k), ν′_p(k), ν_p(k))`
-   with the coprime-modulus panel `q ↦ (floor χ q, indexGcd χ q)`, together with
-   operational face invariants (`GaugeZeroLendingAt`, `GaugeLendingBoundedAt`,
-   `GaugePureAt`), concrete exteriors (`twist384GaugeSys`, `sl23GaugeSys`,
-   `ut3GaugeSys`, `cyclicWindingGaugeSys`), and the Cayley transport automaton
-   `cayleyTransportSystem`.
-3. **Interactive Causal-Graph Faces (`Γ = 1`):**
-   - `mgsysFace` / `mgsysFaceSystem` for arbitrary finite multi-clock `MGSys`
-     (plus `msysToMGSys` embedding conjunctive `MSys` and the 1-vertex, 2-clock
-     non-commutative witness `noncommMGSys`);
-   - `heytingModFace` / `heytingModSystem` for finite 2D Heyting–GL `HFrame`s
-     under bimodal `(□_i, □_c)` (plus the 4-world non-commutative witness
-     `noncommHFrame4`);
-   - `mutualRoomFace` / `mutualRoomSystem` / `selfRoomSystem` for `Holes.Mutual`.
+1. **Transition monoids, aperiodicity, and finite word clocks:**
+   `stepWord`, `stepEnd`, `transitionSubmonoid`, `IsAperiodic`, `DividesByGroup`,
+   and `wordClock` (definitionally matching `Synora.Feedback.clock` without
+   importing proof modules).
+2. **Observable marked-transport face (`transportFace L A`) and character-only control:**
+   - `markedCharOnlyFace` / `markedCharOnlySystem` / `abelianAccumSystem` for the
+     character-only blindness control (`TwistGamma384` vs. `C₈` on a common alphabet).
+   - `transportFace L A := ⟨L, Bool × A⟩`, `markedTransportSystem gen χ` (reading
+     `(current = 1, χ current)` before applying label `l`), `wordProd`, `returnBit`,
+     `charShadow`, concrete generating sets `twist384Gen` (`Fin 5`) and `sl23Gen`
+     (`Fin 3`), and the 16 explicit Zarhin complement word tests (`commWord`,
+     `pow8Word`, `sqBWord`, `zarhinWordRead`).
+3. **Derived gauge/price face (`cliffAGaugeFace`) and Cayley transport:**
+   `cliffAGaugeSystem`, `GaugeZeroLendingAt`, `GaugeLendingBoundedAt`, `GaugePureAt`,
+   pinned witnesses (`twist384GaugeSys`, `sl23GaugeSys`, `ut3GaugeSys`,
+   `cyclicWindingGaugeSys`), and `cayleyTransportSystem`.
+4. **Native causal-graph faces and stateless block adapters (`MGSys`, `HFrame`, `Holes.Mutual`):**
+   - `mgsysFace`, `mgsysStep`, `mgsysFaceSystem`, `msysToMGSys`, `mgsysBlockSystem`,
+     `HasFiniteBoxSupport`, `noncommMGSys`, `pulseMask2`, `maskSeqProto`, `clockMaskProto`.
+   - `heytingModFace`, `boxOp`, `heytingModSystem`, `heytingBlockSystem`,
+     `noncommHFrame4`, `noncommUpset4`, `modalSeqProto`.
+   - `mutualRoomFace`, `mutualRoomSystem`, `selfRoomSystem`, plus the genuinely
+     evolving-room `mutualFlipFace`, `mutualEvolvingSystem`, `selfEvolvingSystem`,
+     and `mutualBlockSystem` implementing `.flip`'s room exchange and `rho0` reset.
+   - `ReachableStates` and `CommutesOnReachable` for arbitrary realizations on
+     `transportFace L A`.
+5. **Unbounded countable tape `MGSys` realization and single-clock unary counter:**
+   - `bitMask`, `tapeIsFresh`, `tapeF`, `TapeEncodes`, fixed-width binary codecs
+     `encodeNatBits` / `decodeNatBits` / `chunkBits`, and `tapeBlockSystem gen χ`
+     realizing *any* finite marked group `(Γ, gen, χ)` on a countable 2-clock
+     untwisted `MGSys` (`V = ℕ ⊕ Fin (1 + w_A)`, `C = Bool`).
+   - `unaryCounterMGSys` and `unaryCycleBlockSystem N` realizing `C_N` on a
+     single-clock infinite-site `MGSys` (`V = ℕ ⊕ Fin (1 + w_N)`, `C = Unit`).
 -/
 
 @[expose] public section
@@ -43,7 +59,7 @@ namespace Synora.CliffA
 
 open Parallaxis Parallaxis.Heyting Pege Pege.Twist Pege.Lending Pege.Central
 
-/-! ### 1. Transition Monoids, Aperiodicity, and Group Divisors -/
+/-! ### 1. Transition Monoids, Aperiodicity, and Finite Word Clocks -/
 
 /-- Multi-step state transition of a `FaceSystem` along a query word `w : List F.Q`,
 applying queries from left to right. -/
@@ -70,11 +86,158 @@ is a homomorphic image of some subsemigroup `S ≤ M`. -/
 def DividesByGroup {α : Type*} (M : Submonoid (Function.End α)) (H : Type*) [Group H] : Prop :=
   ∃ (S : Subsemigroup M) (φ : S →ₙ* H), Function.Surjective φ
 
-/-! ### 2. Unified Cliff A Gauge Face and Cayley Transport -/
+/-- Finite open-loop clock protocol over `Fin (n + 1)` (definitionally equal to
+`Synora.Feedback.clock`). -/
+def wordClock {F : Face} (q : ℕ → F.Q) (n : ℕ) : Protocol F (Fin (n + 1)) where
+  init := ⟨0, by omega⟩
+  query i := q i.val
+  update i _ := ⟨min n (i.val + 1), by omega⟩
 
-/-- Unified interactive gauge face for Cliff A:
-- `.inl (p, k)` probes prime-power lending `(μ_p(k), ν′_p(k), ν_p(k))`;
-- `.inr q` probes symmetric-choice modulus resolution `(floor χ q, indexGcd χ q)`. -/
+/-- States of a `FaceSystem` reachable from `U.init` by finite query words. -/
+def ReachableStates {F : Face} (U : FaceSystem F) : Set U.State :=
+  {s | ∃ w : List F.Q, stepWord U w U.init = s}
+
+/-- Whether every pair of single-query state transitions of `U` commutes on all
+reachable states. -/
+def CommutesOnReachable {F : Face} (U : FaceSystem F) : Prop :=
+  ∀ (q₁ q₂ : F.Q) (s : U.State), s ∈ ReachableStates U →
+    (U.step (U.step s q₁).1 q₂).1 = (U.step (U.step s q₂).1 q₁).1
+
+/-! ### 2. Observable Marked-Transport Face and Character-Only Control -/
+
+/-- Character-only face over label alphabet `L` and abelian target `A`
+(omits the return-to-identity bit, so transcripts factor through an abelian accumulator). -/
+def markedCharOnlyFace (L A : Type) : Face :=
+  ⟨L, A⟩
+
+/-- Character-only marked group transport: reads `χ (s * gen l)` with no identity-return bit. -/
+def markedCharOnlySystem {L A Γ : Type} [Group Γ] [CommGroup A]
+    (gen : L → Γ) (χ : Γ →* A) : FaceSystem (markedCharOnlyFace L A) where
+  State := Γ
+  init := 1
+  step s l := (s * gen l, χ (s * gen l))
+
+/-- Abelian accumulator on `markedCharOnlyFace L A` tracking only `χ` in `A`. -/
+def abelianAccumSystem {L A Γ : Type} [Group Γ] [CommGroup A]
+    (gen : L → Γ) (χ : Γ →* A) : FaceSystem (markedCharOnlyFace L A) where
+  State := A
+  init := 1
+  step x l := (x * χ (gen l), x * χ (gen l))
+
+/-- Constant 1-state system returning `1 : A` on `markedCharOnlyFace L A`. -/
+def constCharOnlySystem (L A : Type) [CommGroup A] : FaceSystem (markedCharOnlyFace L A) where
+  State := Unit
+  init := ()
+  step _ _ := ((), (1 : A))
+
+/-- Observable marked-transport face over finite label alphabet `L` and abelian
+character alphabet `A`: each query `l : L` returns `(current = 1, χ current)`
+*before* applying label `l`, so a further pulse reads the result of any word. -/
+def transportFace (L A : Type) : Face :=
+  ⟨L, Bool × A⟩
+
+/-- Marked group transport coalgebra `(Γ, gen, χ)` on `transportFace L A`:
+reads `(decide (s = 1), χ s)` before multiplying on the right by `gen l`. -/
+noncomputable def markedTransportSystem {L A Γ : Type} [Group Γ] [CommGroup A]
+    (gen : L → Γ) (χ : Γ →* A) : FaceSystem (transportFace L A) where
+  State := Γ
+  init := 1
+  step s l := (s * gen l, (by classical exact decide (s = 1), χ s))
+
+/-- Product of a finite label word `w : List L` under a generator marking `gen : L → Γ`. -/
+def wordProd {L Γ : Type} [Monoid Γ] (gen : L → Γ) (w : List L) : Γ :=
+  (w.map gen).prod
+
+/-- Finite clock protocol feeding `w : List L` and issuing one final read pulse `l₀`. -/
+def testWordClock {L A : Type} (l₀ : L) (w : List L) :
+    Protocol (transportFace L A) (Fin (w.length + 1)) :=
+  wordClock (fun i => w.getD i l₀) w.length
+
+/-- Observable `(returnBit, charShadow)` at the end of word `w` via `testWordClock`. -/
+def wordTestShadow {L A : Type} (U : FaceSystem (transportFace L A)) (l₀ : L) (w : List L) :
+    Bool × A :=
+  (transcript (testWordClock l₀ w) U w.length).2
+
+/-- Observable return-to-identity bit at the end of word `w`. -/
+def returnBit {L A : Type} (U : FaceSystem (transportFace L A)) (l₀ : L) (w : List L) : Bool :=
+  (wordTestShadow U l₀ w).1
+
+/-- Observable character shadow at the end of word `w`. -/
+def charShadow {L A : Type} (U : FaceSystem (transportFace L A)) (l₀ : L) (w : List L) : A :=
+  (wordTestShadow U l₀ w).2
+
+/-- Five canonical generators of `TwistGamma384 = TwistP 0 1 0 0 0 ⋊ C₃`:
+`0 ↦ a`, `1 ↦ b`, `2 ↦ r₁ (i ∈ Q₈)`, `3 ↦ r₂ (j ∈ Q₈)`, `4 ↦ s (C₃)`. -/
+def twist384Gen : Fin 5 → TwistGamma384
+  | ⟨0, _⟩ => ⟨1, 0, (0, 0), 0, 0⟩
+  | ⟨1, _⟩ => ⟨0, 1, (0, 0), 0, 0⟩
+  | ⟨2, _⟩ => ⟨0, 0, (1, 0), 0, 0⟩
+  | ⟨3, _⟩ => ⟨0, 0, (0, 1), 0, 0⟩
+  | ⟨4, _⟩ => ⟨0, 0, (0, 0), 0, 1⟩
+
+/-- Pinned observable transport system for `TwistGamma384` on `transportFace (Fin 5) (Multiplicative (ZMod 8))`. -/
+noncomputable def twist384TransportSys :
+    FaceSystem (transportFace (Fin 5) (Multiplicative (ZMod 8))) :=
+  markedTransportSystem twist384Gen twistChi8
+
+/-- Explicit positive word in `{2, 3}` realizing `r_v ∈ Q₈` for `v : V2`. -/
+def q8Word (v : V2) : List (Fin 5) :=
+  (if v.1 = 0 then [] else [2]) ++ (if v.2 = 0 then [] else [3])
+
+/-- Marked lift word for the `a`-generator `ã r_u` of `compSub384 (u, w)`. -/
+def liftAWord (x : V2 × V2) : List (Fin 5) :=
+  0 :: q8Word x.1
+
+/-- Marked lift word for the `b`-generator `b̃ r_w` of `compSub384 (u, w)`. -/
+def liftBWord (x : V2 × V2) : List (Fin 5) :=
+  1 :: q8Word x.2
+
+/-- Explicit positive inverse word `(liftAWord x)^15` (since `(ã r_u)^16 = 1`). -/
+def invLiftAWord (x : V2 × V2) : List (Fin 5) :=
+  (List.replicate 15 (liftAWord x)).flatten
+
+/-- Explicit positive inverse word `(liftBWord x)^3` (since `(b̃ r_w)^4 = 1`). -/
+def invLiftBWord (x : V2 × V2) : List (Fin 5) :=
+  (List.replicate 3 (liftBWord x)).flatten
+
+/-- Commutator word `[ã r_u, b̃ r_w]` testing the `θ(x)` coordinate of `zarhinMap`. -/
+def commWord (x : V2 × V2) : List (Fin 5) :=
+  liftAWord x ++ liftBWord x ++ invLiftAWord x ++ invLiftBWord x
+
+/-- Eighth-power word `(ã r_u)^8` testing the `α₀` coordinate of `zarhinMap`. -/
+def pow8Word (x : V2 × V2) : List (Fin 5) :=
+  (List.replicate 8 (liftAWord x)).flatten
+
+/-- Square word `(b̃ r_w)^2` testing the `β(x)` coordinate of `zarhinMap`. -/
+def sqBWord (x : V2 × V2) : List (Fin 5) :=
+  liftBWord x ++ liftBWord x
+
+/-- Operational Zarhin triple read directly from finite `wordClock` return bits on
+any system inhabiting `transportFace (Fin 5) (Multiplicative (ZMod 8))`. -/
+def zarhinWordRead (U : FaceSystem (transportFace (Fin 5) (Multiplicative (ZMod 8))))
+    (x : V2 × V2) : ZMod 2 × ZMod 2 × ZMod 2 :=
+  (if returnBit U 0 (commWord x) then 0 else 1,
+   if returnBit U 0 (pow8Word x) then 0 else 1,
+   if returnBit U 0 (sqBWord x) then 0 else 1)
+
+/-- Three canonical generators of `SL(2,3) ∘ C₁₆`:
+`0 ↦ π (sl 0 2 1 0, 1)`, `1 ↦ π (sl 1 1 0 1, 1)`, `2 ↦ π (1, ofAdd 1)`. -/
+def sl23Gen : Fin 3 → Pege.Central.Γ
+  | ⟨0, _⟩ => Pege.Central.π (Pege.Central.sl 0 2 1 0, 1)
+  | ⟨1, _⟩ => Pege.Central.π (Pege.Central.sl 1 1 0 1, 1)
+  | ⟨2, _⟩ => Pege.Central.π (1, Multiplicative.ofAdd 1)
+
+/-- Pinned observable transport system for `SL(2,3) ∘ C₁₆` on
+`transportFace (Fin 3) (Multiplicative (ZMod 3) × Multiplicative (ZMod 16))`. -/
+noncomputable def sl23TransportSys :
+    FaceSystem (transportFace (Fin 3) (Multiplicative (ZMod 3) × Multiplicative (ZMod 16))) :=
+  markedTransportSystem sl23Gen Pege.Central.chi
+
+/-! ### 3. Derived Cliff A Gauge Face and Cayley Transport -/
+
+/-- Derived gauge/price summary face for Cliff A:
+- `.inl (p, k)` queries prime-power lending `(μ_p(k), ν′_p(k), ν_p(k))`;
+- `.inr q` queries symmetric-choice modulus resolution `(floor χ q, indexGcd χ q)`. -/
 def cliffAGaugeFace : Face :=
   ⟨(ℕ × ℕ) ⊕ ℕ, (ℕ × ℕ × ℕ) ⊕ (ℕ × ℕ)⟩
 
@@ -138,7 +301,8 @@ noncomputable def cyclicWindingGaugeSys (N : ℕ) [NeZero N] : FaceSystem cliffA
 /-- Cayley left-transport face over a group `Γ` with character readout in `M`. -/
 def cayleyFace (Γ M : Type) : Face := ⟨Γ, M⟩
 
-/-- Cayley left-transport `FaceSystem` whose transition monoid realizes `Γ` faithfully. -/
+/-- Cayley left-transport `FaceSystem` whose raw state transition monoid is `Γ`,
+while its observable transcript factors through an abelian accumulator in `M`. -/
 def cayleyTransportSystem {Γ M : Type} [Group Γ] [CommGroup M] (χ : Γ →* M) :
     FaceSystem (cayleyFace Γ M) where
   State := Γ
@@ -147,14 +311,30 @@ def cayleyTransportSystem {Γ M : Type} [Group Γ] [CommGroup M] (χ : Γ →* M
     let g' : Γ := g
     (g' * s, χ (g' * s))
 
-/-! ### 3. Interactive Multi-Clock `MGSys` Face -/
+/-- Abelian accumulator on `cayleyFace Γ M` (`FullFaceEquiv` to `cayleyTransportSystem χ`). -/
+def cayleyAbelianAccum {Γ M : Type} [Group Γ] [CommGroup M] (χ : Γ →* M) :
+    FaceSystem (cayleyFace Γ M) where
+  State := M
+  init := 1
+  step x g :=
+    let g' : Γ := g
+    (χ g' * x, χ g' * x)
+
+/-- Constant 1-state system on `cayleyFace Γ M` (`FullFaceEquiv` to `cayleyTransportSystem 1`). -/
+def cayleyConstSystem (Γ M : Type) [CommGroup M] : FaceSystem (cayleyFace Γ M) where
+  State := Unit
+  init := ()
+  step _ _ := ((), (1 : M))
+
+/-! ### 4. Interactive Multi-Clock `MGSys` Face and Stateless Block Adapter -/
 
 /-- Interactive clock-mask face for a multi-clock system over vertices `V` and clocks `C`:
 `R₀` supplies which clocks fire (`mask : C → Bool`) and receives the vertex truth table. -/
 def mgsysFace (V C : Type) : Face :=
   ⟨C → Bool, V → Bool⟩
 
-/-- Single-tick box-survival transition of `G : MGSys V C` under clock mask `mask : C → Bool`. -/
+/-- Single-tick box-survival transition of `G : MGSys V C` under clock mask `mask : C → Bool`.
+Deflationary (`mgsysStep G mask s ≤ s`), with the idle mask `fun _ => false` acting as `id`. -/
 def mgsysStep {V C : Type} (G : MGSys V C) (mask : C → Bool)
     (boxes : V → C → Bool → Bool) : V → C → Bool → Bool :=
   fun w c b => boxes w c b && (!mask c || (G.f w boxes ^^ b))
@@ -169,6 +349,29 @@ def mgsysFaceSystem {V C : Type} (G : MGSys V C) : FaceSystem (mgsysFace V C) wh
 into a general multi-clock system `MGSys V C`. -/
 def msysToMGSys {V E C : Type} [Fintype E] [DecidableEq V] (S : MSys V E C) : MGSys V C where
   f v boxes := S.ν v ^^ decide (∀ e : E, S.src e = v → (S.a e ^^ boxes (S.tgt e) (S.clk e) (S.b e)) = true)
+
+/-- Stateless block-boundary adapter from `G : MGSys V C` to `transportFace L A`:
+reads ONLY the `m` fixed vertices `obs : Fin m → V` via `G`'s native truth function `G.f`,
+applies the fixed stateless readout map `decode`, and advances `boxes` by the fixed
+nonempty mask word `encode l`. -/
+def mgsysBlockSystem {L A V C : Type} {m : ℕ}
+    (G : MGSys V C)
+    (encode : L → List (C → Bool))
+    (obs : Fin m → V)
+    (decode : (Fin m → Bool) → Bool × A) :
+    FaceSystem (transportFace L A) where
+  State := V → C → Bool → Bool
+  init := fun _ _ _ => true
+  step boxes l :=
+    (stepWord (mgsysFaceSystem G) (encode l) boxes,
+     decode (fun i => G.f (obs i) boxes))
+
+/-- A vertex `v` of `G : MGSys V C` has **fixed finite box support** `S` when `G.f v`
+depends solely on the coordinates in `S`. -/
+def HasFiniteBoxSupport {V C : Type} (G : MGSys V C) (v : V) (S : Finset (V × C × Bool)) : Prop :=
+  ∀ b₁ b₂ : V → C → Bool → Bool,
+    (∀ p ∈ S, b₁ p.1 p.2.1 p.2.2 = b₂ p.1 p.2.1 p.2.2) →
+    G.f v b₁ = G.f v b₂
 
 /-- Concrete 1-vertex, 2-clock `MGSys` whose clock transitions do not commute:
 `f () boxes = (!boxes () 0 false) && boxes () 1 false`. -/
@@ -191,7 +394,11 @@ def clockMaskProto {V C : Type} (W : C → Clock) : Protocol (mgsysFace V C) ℕ
   query n c := W c n
   update n _ := n + 1
 
-/-! ### 4. Interactive 2D Heyting–GL Modal Face (`HFrame`) -/
+/-- Native clock family determined by a finite mask list `ms` (silent after `ms.length`). -/
+def clocksOfMasks {C : Type} (ms : List (C → Bool)) : C → Clock :=
+  fun c t => (ms.getD t (fun _ => false)) c
+
+/-! ### 5. Interactive 2D Heyting–GL Modal Face (`HFrame`) and Stateless Block Adapter -/
 
 /-- Interactive bimodal operator face on a Heyting–GL frame `W`:
 `R₀` chooses a modal clock (`false ↦ □_i`, `true ↦ □_c`) and observes the current proposition `Set W`. -/
@@ -208,6 +415,21 @@ def heytingModSystem {W : Type} (F : HFrame W) (A₀ : Set W) : FaceSystem (heyt
   State := Set W
   init := A₀
   step A clk := (boxOp F clk A, A)
+
+/-- Stateless block-boundary adapter from an arbitrary (finite or infinite) `HFrame W`
+to `transportFace L A`: reads ONLY membership at `m` fixed observed worlds `obs : Fin m → W`,
+applies `decode`, and advances the proposition by the fixed nonempty modal word `encode l`. -/
+noncomputable def heytingBlockSystem {L A W : Type} {m : ℕ}
+    (F : HFrame W) (A₀ : Set W)
+    (encode : L → List Bool)
+    (obs : Fin m → W)
+    (decode : (Fin m → Bool) → Bool × A) :
+    FaceSystem (transportFace L A) where
+  State := Set W
+  init := A₀
+  step S l :=
+    (stepWord (heytingModSystem F A₀) (encode l) S,
+     decode (fun i => by classical exact decide (obs i ∈ S)))
 
 /-- Open-loop protocol applying a fixed list of modal clocks, then repeating `false`. -/
 def modalSeqProto {W : Type} (seq : List Bool) : Protocol (heytingModFace W) ℕ where
@@ -228,7 +450,7 @@ def noncommAcc4 (x y : Fin 4) : Prop :=
 def noncommHFrame4 : HFrame (Fin 4) where
   le := noncommLe4
   acc := noncommAcc4
-  le_refl x := Or.inl rfl
+  le_refl _ := Or.inl rfl
   le_trans := by
     intro x y z hxy hyz
     rcases hxy with rfl | ⟨rfl, rfl⟩
@@ -289,30 +511,225 @@ def noncommHFrame4 : HFrame (Fin 4) where
     intro x y z hxy hyz
     rcases hyz with rfl | ⟨rfl, rfl⟩
     · exact hxy
-    · rcases hxy with ⟨rfl, _⟩ | ⟨h, h2⟩
+    · rcases hxy with ⟨rfl, _⟩ | ⟨_, h2⟩
       · exact Or.inl ⟨rfl, Or.inr (Or.inl rfl)⟩
       · cases h2
 
 /-- Witness upward-closed subset `{2, 3}` on `noncommHFrame4`. -/
 def noncommUpset4 : Set (Fin 4) := {w | w = 2 ∨ w = 3}
 
-/-! ### 5. Interactive Mutual-Observation Face (`Holes.Mutual`) -/
+/-! ### 6. Interactive Mutual-Observation Face and Evolving Room Exchange (`Holes.Mutual`) -/
 
-/-- Interactive face querying a room in `Holes.Mutual` at a fixed ordinal level `α`
-with assignment `ρ` and sentence `φ`. -/
+/-- Fixed-level face querying `Holes.Mutual` with assignment `ρ` and sentence `φ`. -/
 def mutualRoomFace : Face :=
   ⟨(ℕ → Mutual.Sn) × Mutual.Sn, Prop⟩
 
-/-- Mutual-observation room `s : Bool` at ordinal `α` as a `FaceSystem` on `mutualRoomFace`. -/
+/-- Static room `s : Bool` at ordinal `α` on `mutualRoomFace`. -/
 def mutualRoomSystem (α : Ordinal.{0}) (s : Bool) : FaceSystem mutualRoomFace where
   State := Unit
   init := ()
   step _ q := ((), Mutual.HM s α q.1 q.2)
 
-/-- Single self-observing room `Mutual.HS` at ordinal `α` as a `FaceSystem` on `mutualRoomFace`. -/
+/-- Single self-observing room `Mutual.HS` at ordinal `α` on `mutualRoomFace`. -/
 def selfRoomSystem (α : Ordinal.{0}) : FaceSystem mutualRoomFace where
   State := Unit
   init := ()
   step _ q := ((), Mutual.HS α q.1 q.2)
+
+/-- Native interactive face for evolving room exchange in `Holes.Mutual`:
+- `q.1 = true` applies `.flip` (flips room `s ↦ !s` and resets assignment to `Mutual.rho0`);
+- `q.1 = false` stays in room `s` and optionally updates the assignment `(n, ψ)`;
+- `q.2.2` is the sentence queried in the current `(s, ρ)` before the step. -/
+def mutualFlipFace : Face :=
+  ⟨Bool × Option (ℕ × Mutual.Sn) × Mutual.Sn, Prop⟩
+
+/-- Single room-and-assignment transition matching `Mutual.HM`'s `.flip` reset. -/
+def mutualFlipStep (st : Bool × (ℕ → Mutual.Sn))
+    (doFlip : Bool) (upd : Option (ℕ × Mutual.Sn)) : Bool × (ℕ → Mutual.Sn) :=
+  if doFlip then (!st.1, Mutual.rho0)
+  else
+    match upd with
+    | none => st
+    | some (n, ψ) => (st.1, Function.update st.2 n ψ)
+
+/-- Evolving-room `FaceSystem` for `Holes.Mutual` at ordinal `α`: tracks both
+the active room `s : Bool` and assignment `ρ`, resetting `ρ ↦ Mutual.rho0` on `.flip`. -/
+def mutualEvolvingSystem (α : Ordinal.{0}) : FaceSystem mutualFlipFace where
+  State := Bool × (ℕ → Mutual.Sn)
+  init := (false, Mutual.rho0)
+  step st q := (mutualFlipStep st q.1 q.2.1, Mutual.HM st.1 α st.2 q.2.2)
+
+/-- Roomless self-observing `FaceSystem` tracking only the assignment `ρ`. -/
+def selfEvolvingSystem (α : Ordinal.{0}) : FaceSystem mutualFlipFace where
+  State := ℕ → Mutual.Sn
+  init := Mutual.rho0
+  step ρ q :=
+    (if q.1 then Mutual.rho0
+     else
+       match q.2.1 with
+       | none => ρ
+       | some (n, ψ) => Function.update ρ n ψ,
+     Mutual.HS α ρ q.2.2)
+
+/-- Stateless block-boundary adapter from evolving room exchange (`Holes.Mutual`
+at fixed ordinal `α`, with `.flip` steps `Bool` resetting to `Mutual.rho0`) to
+`transportFace L A`: reads `m` fixed sentences `obs : Fin m → Mutual.Sn` in the
+current room before advancing by the encoded flip word `encode l : List Bool`. -/
+noncomputable def mutualBlockSystem {L A : Type} {m : ℕ}
+    (α : Ordinal.{0})
+    (encode : L → List Bool)
+    (obs : Fin m → Mutual.Sn)
+    (decode : (Fin m → Bool) → Bool × A) :
+    FaceSystem (transportFace L A) where
+  State := Bool × (ℕ → Mutual.Sn)
+  init := (false, Mutual.rho0)
+  step st l :=
+    (stepWord (mutualEvolvingSystem α)
+       ((encode l).map fun b => (b, none, Mutual.Sn.bot)) st,
+     decode (fun i => by classical exact decide (Mutual.HM st.1 α st.2 (obs i))))
+
+/-! ### 7. Unbounded Countable Two-Clock `MGSys` Tape Realization & Single-Clock Counter -/
+
+/-- Single-clock pulse mask on `C = Bool` firing only clock `bit : Bool`. -/
+def bitMask (bit : Bool) : Bool → Bool :=
+  fun c => decide (c = bit)
+
+/-- Freshness of tape site `n : ℕ` on `V = ℕ ⊕ Fin m`, `C = Bool`:
+both `false`-polarity boxes at site `n` still survive. -/
+def tapeIsFresh {m : ℕ} (boxes : (ℕ ⊕ Fin m) → Bool → Bool → Bool) (n : ℕ) : Bool :=
+  boxes (.inl n) false false && boxes (.inl n) true false
+
+/-- Native write-once tape truth function at site `n : ℕ`: `false` exactly when
+`n` is fresh and either `n = 0` or `n - 1` is already used. -/
+def tapeF {m : ℕ} (boxes : (ℕ ⊕ Fin m) → Bool → Bool → Bool) (n : ℕ) : Bool :=
+  !(tapeIsFresh boxes n && (decide (n = 0) || !tapeIsFresh boxes (n - 1)))
+
+/-- Exact tape-encoding invariant: the first `bits.length` sites store `bits` via
+which `false`-polarity box died, and all sites `j ≥ bits.length` remain fresh. -/
+def TapeEncodes {m : ℕ} (boxes : (ℕ ⊕ Fin m) → Bool → Bool → Bool) (bits : List Bool) : Prop :=
+  (∀ i (hi : i < bits.length),
+    boxes (.inl i) (bits.get ⟨i, hi⟩) false = false ∧
+    boxes (.inl i) (!(bits.get ⟨i, hi⟩)) false = true) ∧
+  (∀ j, bits.length ≤ j →
+    boxes (.inl j) false false = true ∧ boxes (.inl j) true false = true)
+
+/-- Fixed-width `w`-bit little-endian binary encoding of `n : ℕ`. -/
+def encodeNatBits (w n : ℕ) : List Bool :=
+  (List.range w).map (fun j => n.testBit j)
+
+/-- Little-endian binary decoding of a bit list to `ℕ`. -/
+def decodeNatBits : List Bool → ℕ
+  | [] => 0
+  | b :: bs => (if b then 1 else 0) + 2 * decodeNatBits bs
+
+/-- Split a bit list into consecutive chunks of length `w` (for `0 < w`). -/
+def chunkBits (w : ℕ) (hw : 0 < w) : List Bool → List (List Bool)
+  | [] => []
+  | b :: rest => (b :: rest).take w :: chunkBits w hw ((b :: rest).drop w)
+termination_by bs => bs.length
+decreasing_by
+  simp only [List.length_drop, List.length_cons]
+  omega
+
+/-- Bit width needed to encode elements of a finite type `α` as nonempty bit strings (`≥ 1`). -/
+def bitWidth (α : Type) [Fintype α] : ℕ :=
+  Nat.clog 2 (Fintype.card α) + 1
+
+/-- Nonempty fixed-width binary code for a label `l : L`. -/
+noncomputable def tapeLabelBits {L : Type} [Fintype L] (l : L) : List Bool :=
+  encodeNatBits (bitWidth L) ((Fintype.equivFin L) l).val
+
+/-- Nonempty mask-word encoding of label `l : L` on `C = Bool`. -/
+noncomputable def tapeLabelEncode {L : Type} [Fintype L] (l : L) : List (Bool → Bool) :=
+  (tapeLabelBits l).map bitMask
+
+/-- Decode a bit chunk back into `Option L` via `Fintype.equivFin L`. -/
+noncomputable def decodeLabelChunk {L : Type} [Fintype L] (chunk : List Bool) : Option L :=
+  let k := decodeNatBits chunk
+  if hk : k < Fintype.card L then some ((Fintype.equivFin L).symm ⟨k, hk⟩) else none
+
+/-- Decode a flat recorded tape into a list of labels `List L`. -/
+noncomputable def decodeTapeLabels {L : Type} [Fintype L] (bits : List Bool) : List L :=
+  (chunkBits (bitWidth L) (Nat.succ_pos _) bits).filterMap decodeLabelChunk
+
+/-- Classical readout of the unique recorded bit prefix (if `boxes` satisfies `TapeEncodes`). -/
+noncomputable def readTapeBits {m : ℕ} (boxes : (ℕ ⊕ Fin m) → Bool → Bool → Bool) : List Bool :=
+  by
+    classical
+    exact if h : ∃ bits : List Bool, TapeEncodes boxes bits then Classical.choose h else []
+
+/-- Countable 2-clock untwisted `MGSys` (`V = ℕ ⊕ Fin (1 + bitWidth A)`, `C = Bool`)
+realizing any finite marked group `(Γ, gen, χ)` on `transportFace L A`:
+- tape sites `Sum.inl n` run the purely local write-once tape rule `tapeF`;
+- the `1 + bitWidth A` designated output vertices `Sum.inr i` nonlocally read the
+  recorded prefix from `boxes`, compute the group product `g`, and output
+  `decide (g = 1)` at `i = 0` and bit `j` of `(Fintype.equivFin A (χ g)).val` at `i = 1 + j`. -/
+noncomputable def tapeGroupMGSys {L A Γ : Type} [Fintype L] [Group Γ] [CommGroup A] [Fintype A]
+    (gen : L → Γ) (χ : Γ →* A) : MGSys (ℕ ⊕ Fin (1 + bitWidth A)) Bool where
+  f v boxes :=
+    match v with
+    | .inl n => tapeF boxes n
+    | .inr i =>
+      let g : Γ := wordProd gen (decodeTapeLabels (L := L) (readTapeBits boxes))
+      if hi : i.val = 0 then
+        by classical exact decide (g = 1)
+      else
+        ((Fintype.equivFin A (χ g)).val).testBit (i.val - 1)
+
+/-- Stateless fixed output map decoding the `1 + bitWidth A` observed truth bits into `Bool × A`. -/
+noncomputable def tapeOutputDecode (A : Type) [CommGroup A] [Fintype A]
+    (bits : Fin (1 + bitWidth A) → Bool) : Bool × A :=
+  let n : ℕ :=
+    decodeNatBits ((List.range (bitWidth A)).map fun j =>
+      if hj : j + 1 < 1 + bitWidth A then bits ⟨j + 1, hj⟩ else false)
+  let a : A :=
+    if hn : n < Fintype.card A then (Fintype.equivFin A).symm ⟨n, hn⟩ else 1
+  (bits ⟨0, Nat.succ_pos _⟩, a)
+
+/-- Complete stateless block-adapter realization of `(Γ, gen, χ)` on `transportFace L A`
+using the countable 2-clock untwisted `MGSys` `tapeGroupMGSys gen χ`. -/
+noncomputable def tapeBlockSystem {L A Γ : Type} [Fintype L] [Group Γ] [CommGroup A] [Fintype A]
+    (gen : L → Γ) (χ : Γ →* A) : FaceSystem (transportFace L A) :=
+  mgsysBlockSystem (tapeGroupMGSys gen χ) tapeLabelEncode Sum.inr (tapeOutputDecode A)
+
+/-- Single-clock unary write-once counter freshness at site `n : ℕ` (`C = Unit`). -/
+def unaryIsFresh {m : ℕ} (boxes : (ℕ ⊕ Fin m) → Unit → Bool → Bool) (n : ℕ) : Bool :=
+  boxes (.inl n) () false
+
+/-- Native single-clock unary counter rule at site `n : ℕ`. -/
+def unaryF {m : ℕ} (boxes : (ℕ ⊕ Fin m) → Unit → Bool → Bool) (n : ℕ) : Bool :=
+  !(unaryIsFresh boxes n && (decide (n = 0) || !unaryIsFresh boxes (n - 1)))
+
+/-- Exact unary counter invariant: sites `< t` are burned, sites `≥ t` remain fresh. -/
+def UnaryEncodes {m : ℕ} (boxes : (ℕ ⊕ Fin m) → Unit → Bool → Bool) (t : ℕ) : Prop :=
+  (∀ i < t, boxes (.inl i) () false = false) ∧
+  (∀ j, t ≤ j → boxes (.inl j) () false = true)
+
+/-- Classical readout of the unique unary tick count encoded in `boxes`. -/
+noncomputable def readUnaryCount {m : ℕ} (boxes : (ℕ ⊕ Fin m) → Unit → Bool → Bool) : ℕ :=
+  by
+    classical
+    exact if h : ∃ t : ℕ, UnaryEncodes boxes t then Classical.choose h else 0
+
+/-- Single-clock infinite-site `MGSys` (`C = Unit`, `V = ℕ ⊕ Fin (1 + bitWidth (Multiplicative (ZMod N)))`)
+realizing cyclic group `C_N` (`Multiplicative (ZMod N)`) with identity character on `L = Unit`
+(demonstrating non-vacuity of the commuting / single-clock abelian wall on an infinite bulk). -/
+noncomputable def unaryCycleMGSys (N : ℕ) [NeZero N] :
+    MGSys (ℕ ⊕ Fin (1 + bitWidth (Multiplicative (ZMod N)))) Unit where
+  f v boxes :=
+    match v with
+    | .inl n => unaryF boxes n
+    | .inr i =>
+      let g : Multiplicative (ZMod N) := Multiplicative.ofAdd (readUnaryCount boxes : ZMod N)
+      if i.val = 0 then
+        by classical exact decide (g = 1)
+      else
+        ((Fintype.equivFin (Multiplicative (ZMod N)) g).val).testBit (i.val - 1)
+
+/-- Single-clock block-adapter realization of `C_N` with generator `ofAdd 1` and identity character. -/
+noncomputable def unaryCycleBlockSystem (N : ℕ) [NeZero N] :
+    FaceSystem (transportFace Unit (Multiplicative (ZMod N))) :=
+  mgsysBlockSystem (unaryCycleMGSys N)
+    (fun _ => [fun _ => true]) Sum.inr (tapeOutputDecode (Multiplicative (ZMod N)))
 
 end Synora.CliffA
