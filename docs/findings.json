@@ -1,0 +1,131 @@
+{
+  "digest": "f3b53ecc90213ada8f2e83f84a208b5d8d966d3a0ca993eb9bc87c027659906d",
+  "findings": {
+    "abelian_compaction": {
+      "kind": "theorem",
+      "evidence": {
+        "Headline.exact_abelian_compaction": "comparator/Solution.lean"
+      },
+      "uses": ["coprime_clock_catalysis"],
+      "direct": [],
+      "page": "docs/compaction-and-horizons.md"
+    },
+    "adjoint_recovery": {
+      "kind": "theorem",
+      "evidence": {
+        "Headline.unified_petz_and_friedman_adjoint_recovery": "comparator/Solution.lean"
+      },
+      "uses": ["face_bisim"],
+      "direct": [],
+      "page": "docs/adjoint-recovery-and-horizons.md"
+    },
+    "checker_stack_recovery": {
+      "kind": "theorem",
+      "evidence": {
+        "Headline.incomplete_checker_stack_face_recovery": "comparator/Solution.lean"
+      },
+      "uses": ["adjoint_recovery"],
+      "direct": [],
+      "page": "docs/adjoint-recovery-and-horizons.md"
+    },
+    "commutator_dichotomy": {
+      "kind": "theorem",
+      "evidence": {
+        "Headline.cliff_a_commutator_dichotomy": "comparator/Solution.lean"
+      },
+      "uses": ["abelian_compaction"],
+      "direct": [],
+      "page": "docs/compaction-and-horizons.md"
+    },
+    "coprime_clock_catalysis": {
+      "kind": "theorem",
+      "evidence": {
+        "Headline.coprime_and_clock_catalysis": "comparator/Solution.lean"
+      },
+      "uses": ["face_bisim"],
+      "direct": [],
+      "page": "docs/reference-catalysis.md"
+    },
+    "epistemic_bell": {
+      "kind": "theorem",
+      "evidence": {
+        "Headline.intrinsic_epistemic_bell_and_cliff_b": "comparator/Solution.lean"
+      },
+      "uses": ["face_bisim"],
+      "direct": [],
+      "page": "docs/compaction-and-horizons.md"
+    },
+    "face_bisim": {
+      "kind": "theorem",
+      "evidence": {
+        "Headline.face_bisimulation_sound_and_passive_separation": "comparator/Solution.lean"
+      },
+      "uses": [],
+      "direct": [],
+      "page": "docs/interactive-faces.md"
+    },
+    "feedback_taxonomy": {
+      "kind": "theorem",
+      "evidence": {
+        "Headline.open_loop_bisim_and_feedback_memory_gap": "comparator/Solution.lean"
+      },
+      "uses": ["face_bisim"],
+      "direct": [],
+      "page": "docs/interactive-faces.md"
+    },
+    "four_quadrants": {
+      "kind": "theorem",
+      "evidence": {
+        "Headline.four_quadrant_horizon_and_pure_logical_petz": "comparator/Solution.lean"
+      },
+      "uses": ["adjoint_recovery"],
+      "direct": [],
+      "page": "docs/adjoint-recovery-and-horizons.md"
+    },
+    "godel_heisenberg": {
+      "kind": "theorem",
+      "evidence": {
+        "Headline.godel_heisenberg_read_move_reciprocity": "comparator/Solution.lean"
+      },
+      "uses": ["read_move_reciprocity"],
+      "direct": [],
+      "page": "docs/interactive-faces.md"
+    },
+    "hopf_horizon": {
+      "kind": "theorem",
+      "evidence": {
+        "Headline.hopf_all_n_local_gauge_and_swap_horizon": "comparator/Solution.lean"
+      },
+      "uses": ["epistemic_bell"],
+      "direct": [],
+      "page": "docs/compaction-and-horizons.md"
+    },
+    "quantum_catalysis": {
+      "kind": "theorem",
+      "evidence": {
+        "Headline.quantum_reference_catalysis_beats_unassisted": "comparator/Solution.lean"
+      },
+      "uses": ["face_bisim"],
+      "direct": [],
+      "page": "docs/reference-catalysis.md"
+    },
+    "quantum_gain_mechanisms": {
+      "kind": "theorem",
+      "evidence": {
+        "Headline.quantum_reference_gain_mechanisms": "comparator/Solution.lean"
+      },
+      "uses": ["quantum_catalysis"],
+      "direct": [],
+      "page": "docs/reference-catalysis.md"
+    },
+    "read_move_reciprocity": {
+      "kind": "theorem",
+      "evidence": {
+        "Headline.quantum_read_move_reciprocity": "comparator/Solution.lean"
+      },
+      "uses": ["face_bisim"],
+      "direct": [],
+      "page": "docs/interactive-faces.md"
+    }
+  }
+}

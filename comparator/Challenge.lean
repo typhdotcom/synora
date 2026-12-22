@@ -853,9 +853,9 @@ theorem quantum_reference_catalysis_beats_unassisted :
         (refAccessSystem (dephaseRightDensity V hV cliffRefWitness))) := by
   sorry
 
-/-- **Mechanisms of Quantum-Reference Gain (Theorem 24, ALT Ladders, Lieb Theorem 29,
+/-- **Mechanisms of Quantum-Reference Gain (Local KD Criterion, ALT Ladders, Lieb Concavity,
 Two-Mechanism Certification, Face Observability on `refAccessSystem`, and `SO(9)₂` Global Resolution):**
-1. **Pure-bipartite no-gain, KD nonnegativity vs. independence, `refAccessSystem` observability, and Theorem 24:**
+1. **Pure-bipartite no-gain, KD nonnegativity vs. independence, `refAccessSystem` observability, and local KD criterion:**
    every pure bipartite state saves zero (`refBudget |ψ⟩⟨ψ| = noRefBudget ρ_A`);
    KD independence implies KD nonnegativity (`cliffKDNonnegWitness` is KD-nonnegative yet
    KD-dependent, `cliffKDNegWitness` is KD-negative); trivial reference access fixes the KD test
@@ -863,9 +863,9 @@ Two-Mechanism Certification, Face Observability on `refAccessSystem`, and `SO(9)
    diagnostic); and negative local KD curvature exists iff `¬ IsKDIndependent U ρ`, which exhibits
    a centered negative-curvature direction `G` and an explicit perturbation family `ρ_AB(ε) → ρ ⊗ |0⟩⟨0|`
    achieving strict qubit-reference gain for all `0 < ε < ε₀` (and strict catalysis at any minimizer).
-2. **Memoryless & reference ALT ladders, unconditional Theorem 27, and corrected finite-level bounds:**
-   via one-sided Gibbs lower bounds at a state's measured marginals (distinct from the optimized
-   dual equalities of Theorems 16 and 20), `ladderLevel U 1 = -log(maxOverlapSq U)`,
+2. **Memoryless & reference ALT ladders, unconditional reference-ladder bound, and corrected finite-level bounds:**
+   via one-sided Gibbs lower bounds at a state's measured marginals (distinct from optimized
+   dual equalities), `ladderLevel U 1 = -log(maxOverlapSq U)`,
    `ladderLevel U k` is nondecreasing in `k ≥ 1` and lower-bounds `unassistedPrice U`;
    uniform bounds on `refLadderVal` lower-bound `assistedPrice U β`; `refLadderVal` is unconditionally
    bounded above with `0 < refLadderConst U β k`, so `refLadderLevel U β k ≤ assistedPrice U β`
@@ -874,7 +874,7 @@ Two-Mechanism Certification, Face Observability on `refAccessSystem`, and `SO(9)
    by `S(B) - H₂(B)`, caps the finite-level price saving `P - F_mem(ρ)` by
    `(S(B) - H₂(B)) + (P - L_{2k})` under `(f)_{2k}`, caps `P - F_mem(ρ)` purely by `S(B) - H₂(B)`
    at the price-normalized threshold `exp(-P)`, and universally satisfies `(f)₂` (`k = 1`).
-3. **Lieb concavity, Carlen–Lieb concavity, and Theorem 29:**
+3. **Lieb concavity, Carlen–Lieb concavity, and reference-ladder no-gain criteria:**
    joint concavity of `Re Tr(Cᴴ X^p C Y^{1-p})`, concavity of `(Re Tr((Cᴴ X^{1/k} C)^k))^{1/k}`,
    and `refLadderVal U σ τ k ≤ ladderConst U k` whenever `σ` is a product family `p_x • ω` or
    `σ.marginal` and all `τ.blocks y` are simultaneously diagonalizable in a common basis `V`.
@@ -882,7 +882,7 @@ Two-Mechanism Certification, Face Observability on `refAccessSystem`, and `SO(9)
    `ladderConst cliffU 3 ≤ 548/1000`, `H₂(ρ_B) < S(ρ_B)`, breaks `(g)₆`, keeps `(f)₆`,
    exhibits explicit non-commutativity `([ρ_B, τ₀])_{0,1} = -9298839/254562025 ≠ 0`, and for every
    fixed reference basis `V` its dephasing has identical `diagRefAlg V` transcripts on `refAccessSystem`,
-   loses price gain, satisfies `(g)₆` by Theorem 29, and separates under `fullRefAlg (Fin 2)`.
+   loses price gain, satisfies `(g)₆`, and separates under `fullRefAlg (Fin 2)`.
 5. **Certified Mechanism 2 (`so3_5_S` + `doubleTrineState`) and level-2 price-gap control:**
    `ladderConst so3_5_S 3 ≤ 444/1000`, maximally mixed reference `ρ_B = I/2`
    (`S(ρ_B) = H₂(ρ_B) = log 2`, commuting with every `2 × 2` matrix), exact
@@ -890,7 +890,7 @@ Two-Mechanism Certification, Face Observability on `refAccessSystem`, and `SO(9)
    with zero Rényi gap while beating `unassistedPrice` (refuting omission of `P - L_{2k}`),
    breaks both `(f)₆` and `(g)₆`, exhibits `Y`-block non-commutativity `([τ₀, τ₁])_{0,1} = √3 / 36 ≠ 0`,
    and for every fixed reference basis `V` its dephasing has identical `diagRefAlg V` transcripts on
-   `refAccessSystem`, loses price gain, satisfies `(g)₆` by Theorem 29, and separates under `fullRefAlg (Fin 2)`.
+   `refAccessSystem`, loses price gain, satisfies `(g)₆`, and separates under `fullRefAlg (Fin 2)`.
 6. **Two-way level-witness vs. price-gain separation:**
    `cliffLevelOnlyWitness` breaks `(g)₆` while costing strictly more than `unassistedPrice cliffU`,
    whereas `cliffRefWitness` strictly beats `unassistedPrice cliffU` while keeping `(g)₄`.
@@ -1452,7 +1452,7 @@ theorem coprime_and_clock_catalysis :
   sorry
 
 /-- **Gödel–Heisenberg Read–Move Reciprocity Across `Synora.Face`:**
-1. **Exact `O(λ)` Duhamel bounds & containment bounds fresh distinction (`diakrisis` App. H.1):**
+1. **Exact `O(λ)` Duhamel bounds & containment bounds fresh distinction:**
    for every finite `n`, observable algebra `D : Alg n`, Hermitian `H₀, V` with `H₀ ∈ D + D'`,
    `lam, t : ℝ`:
    - `‖e^{it(H₀ + λV)} - e^{itH₀}‖_{op} ≤ |t| |λ| ‖V‖_{op}`,
@@ -1462,7 +1462,7 @@ theorem coprime_and_clock_catalysis :
      `‖Tr((U ρ₁ Uᴴ - U ρ₂ Uᴴ) O)‖ ≤ 2 ‖Uᴴ O U - Y‖_{op}`,
    - and for every `O ∈ D'`, the evolved exterior trace difference under `H₀ + λV` is bounded
      by `4 |t| |λ| ‖V‖_{op} ‖O‖_{op}`.
-2. **General Theorem 10 (`Q_R` vs. clock splits) & secular protection (`diakrisis` App. N):**
+2. **Conserved vs. clock splits (`Q_R`) & secular protection:**
    `conservedAlg D H₀ hH₀ ≤ D`; at `λ = 0` (`H₀ ∈ D + D'`), every interior unitary `W ∈ D`
    leaves `D'`-expectations invariant and is `FullFaceEquiv` on `quantumMatrixFaceSystem D H₀`;
    if `W ∈ D` commutes with a Hermitian `H`, it commutes with `e^{itH}` for all `t` and is
@@ -1568,7 +1568,7 @@ theorem godel_heisenberg_read_move_reciprocity :
             ‖(U * ρ₁.val * Uᴴ * O).trace - (U * ρ₂.val * Uᴴ * O).trace‖ ≤
               4 * |t| * |lam| * Synora.ReadMoveReciprocity.l2OpNorm V *
                 Synora.ReadMoveReciprocity.l2OpNorm O))) ∧
-    -- 2. General Theorem 10 & secular protection
+    -- 2. Conserved vs. clock splits & secular protection
     ((∀ {n : Type} [Fintype n] [DecidableEq n] (D : Alg n)
         (H₀ : Matrix n n ℂ) (hH₀ : H₀.IsHermitian),
         Synora.ReadMoveReciprocity.conservedAlg D H₀ hH₀ ≤ D ∧
@@ -2480,7 +2480,7 @@ theorem godel_heisenberg_read_move_reciprocity :
           (Synora.ReadMoveReciprocity.frameFaceSystem (fun _ => R.True B) B)))) := by
   sorry
 
-/-- **Exact Abelian Compaction (Pillar III, Part 1)**:
+/-- **Exact Abelian Compaction**:
 1. **Marked Cyclic Extension, Synchronous Interior Bisimulation & Cover Functoriality:**
    compacting any successor ring `G : Graph (Fin N)` produces `compactCycle G` whose
    signed shift `(i, u) ↦ (i + 1, u + t i)` has `N`-th power recording `holonomy t`
@@ -2515,8 +2515,7 @@ theorem godel_heisenberg_read_move_reciprocity :
    representative; on any `C_N`-set `E`, `CoverSplits (bocksteinCocycle N 1) E` holds
    iff it splits on every point stabilizer. Every nonempty finite splitting
    cover satisfies `2^{v_2(N)} ≤ Fintype.card E`, with equality on
-   `C_N ⧸ rotSubgroup N (2^{v_2(N)})` (a Lean model of the mod-2 result in
-   `Hodos.CyclicIndex.bocksteinOrbitFloor`), with transitive index-`k` probes,
+   `C_N ⧸ rotSubgroup N (2^{v_2(N)})` for the mod-2 Bockstein cocycle, with transitive index-`k` probes,
    five-way `2^{v_2(N)}` floor unification for the variable-word odd-parity experiment,
    2-clock realization on `pulseCycleGraph N k`, and both `C₃` and `C₄` controls.
 5. **Dynamic Spatial-Cover Bisimulation & 2-Clock Temporal Compaction:**

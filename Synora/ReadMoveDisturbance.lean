@@ -682,7 +682,7 @@ theorem openLoop_prefix_disturbance_law {D : Alg n} {M : Type}
   exact query_sync_prefix_disturbance_law P hH W hW ρ k
     (fun j hj => congrArg P.query (hmem_sync j hj))
 
-/-- **Internal Frame-Change Characterization (diakrisis Theorem 10(b), (c), (e)):**
+/-- **Internal Frame-Change Characterization:**
 under the split hypothesis `H₀ ∈ D + D'`, an interior unitary `W ∈ U(D)` belongs to the
 conserved algebra `Q_R = conservedAlg D H₀ hH₀` **if and only if** evolving under `H₀` and
 under the frame-transformed Hamiltonian `W† H₀ W` agree on every internal observable `X ∈ D`

@@ -5,7 +5,7 @@ public import Synora.QuantumGainWitnesses
 import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
-# Global `SO(9)₂` Unassisted Price, Strict Qubit Catalysis, and Minimizer Classification (D18)
+# Global `SO(9)₂` Unassisted Price, Strict Qubit Catalysis, and Minimizer Classification
 
 Establishes the global optimization and quantifier-resolution results on the rank-8 modular
 `S`-matrix `so9_2_S` of metaplectic `SO(9)₂`:
@@ -6240,7 +6240,7 @@ private theorem so9_2_supported67_minimizer_isKDIndependent (ρ : Density (Fin 8
       rw [Matrix.mul_apply]; exact Finset.sum_eq_zero fun l _ => by rw [hsupp i l (Or.inl ⟨hi6, hi7⟩), zero_mul]
     rw [hrow0, mul_zero, hdiag0 i hi6 hi7, Complex.ofReal_zero, zero_mul]
 
-/-- **D18 Quantifier Resolution for `SO(9)₂`:**
+/-- **Global Quantifier Resolution for `SO(9)₂`:**
 Every global unassisted minimizer of `so9_2_S` is Kirkwood–Dirac independent. -/
 theorem so9_2_minimizer_isKDIndependent (ρ : Density (Fin 8))
     (hmin : noRefBudget so9_2_S so9_2_isUnitary ρ = unassistedPrice so9_2_S so9_2_isUnitary) :

@@ -5,7 +5,7 @@ public import Synora.QuantumCatalysis
 public import Synora.QuantumGainDefs
 
 /-!
-# Local Qubit-Catalysis Criterion (Theorem 24) and Pure-Bipartite No-Gain
+# Local Qubit-Catalysis Criterion and Pure-Bipartite No-Gain
 
 This module proves:
 1. **Pure-bipartite no-gain (`refBudget_pure_eq_noRefBudget_marginal`):**
@@ -18,7 +18,7 @@ This module proves:
    - `cliffKDNonnegWitness` is KD-nonnegative yet KD-dependent (`cliffKDNonnegWitness_isKDNonneg`,
      `cliffKDNonnegWitness_not_isKDIndependent`), while `cliffKDNegWitness` is KD-negative
      (`cliffKDNegWitness_not_isKDNonneg`).
-3. **Local qubit-catalysis criterion (Theorem 24):**
+3. **Local qubit-catalysis criterion:**
    - `exists_neg_kdCurvature_iff_not_isKDIndependent`:
      `(∃ G, (Gᴴ * ρ.val * G).trace.re = 1 ∧ (ρ.val * G).trace = 0 ∧ kdCurvature U hU ρ G < 0)`
      `↔ ¬ IsKDIndependent U hU ρ`,
@@ -692,7 +692,7 @@ theorem vonNeumannEntropy_convex_comb_ge (ρ σ τ : Density ι) {ε : ℝ}
 
 end Concavity
 
-/-! ### Local Qubit-Catalysis Criterion (Theorem 24) -/
+/-! ### Local Qubit-Catalysis Criterion -/
 
 section Theorem24
 
@@ -840,7 +840,7 @@ private theorem trace_conj_unitary {U : Matrix α α ℂ} (hU : IsUnitary U) (M 
     (U * M * Uᴴ).trace = M.trace := by
   rw [Matrix.trace_mul_cycle, hU.2, Matrix.one_mul]
 
-/-- Forward direction of Theorem 24's algebraic criterion: if `ρ` is KD-independent, then
+/-- Forward direction of the KD algebraic criterion: if `ρ` is KD-independent, then
 `kdCurvature U hU ρ G ≥ 0` for every `G` (Pythagorean identity). -/
 private theorem kdCurvature_nonneg_of_isKDIndependent
     (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ : Density α)
@@ -1074,7 +1074,7 @@ private theorem kdCurvature_nonneg_of_isKDIndependent
       simp only [Complex.sub_re, Complex.add_re, Complex.ofReal_re, kdCurvature, kdInner, K, KY, c]
     linarith
 
-/-- Backward direction of Theorem 24's algebraic criterion: if `¬ IsKDIndependent U hU ρ`,
+/-- Backward direction of the KD algebraic criterion: if `¬ IsKDIndependent U hU ρ`,
 construct the bisector `G = (g + h) / √(2(1+γ))` with `kdCurvature U hU ρ G ≤ -γ < 0`. -/
 private theorem exists_neg_kdCurvature_of_not_isKDIndependent
     (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ : Density α)
@@ -1496,7 +1496,7 @@ private theorem exists_neg_kdCurvature_of_not_isKDIndependent
       rw [hGG1, htr0, norm_zero, zero_pow two_ne_zero]
       linarith
 
-/-- **Algebraic half of Theorem 24:**
+/-- **Algebraic half of the local qubit-catalysis criterion:**
 There exists a mean-zero unit-norm `G` with `kdCurvature U hU ρ G < 0` if and only if
 `ρ` is not Kirkwood–Dirac independent. -/
 theorem exists_neg_kdCurvature_iff_not_isKDIndependent
@@ -1507,7 +1507,7 @@ theorem exists_neg_kdCurvature_iff_not_isKDIndependent
   ⟨fun ⟨G, _, _, hneg⟩ hKD => not_lt_of_ge (kdCurvature_nonneg_of_isKDIndependent U hU ρ hKD G) hneg,
    exists_neg_kdCurvature_of_not_isKDIndependent U hU ρ⟩
 
-/-- Helper `2 × 2` block matrix in Theorem 24's measurement decomposition. -/
+/-- Helper `2 × 2` block matrix in the local qubit-catalysis measurement decomposition. -/
 private noncomputable def kdBlock2 (p r ε : ℝ) (k : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![(((1 - ε) * p : ℝ) : ℂ), (((Real.sqrt (ε * (1 - ε)) : ℝ) : ℂ) * k);
      (((Real.sqrt (ε * (1 - ε)) : ℝ) : ℂ) * star k), (((ε * r : ℝ) : ℂ))]
@@ -1869,7 +1869,7 @@ theorem refAccess_trivial_preserves_isKDIndependent
       ↔ IsKDIndependent U hU (traceRightDensity ρ₂) := by
   rw [(refAccess_trivial_faceEquiv_iff ρ₁ ρ₂).mp hEq]
 
-/-- **Local Qubit-Catalysis Criterion (Theorem 24, explicit family form):**
+/-- **Local Qubit-Catalysis Criterion (explicit family form):**
 If a state `ρ : Density α` is not Kirkwood–Dirac independent for `(X, Y)`, then there exist
 a centered unit-norm direction `G : Matrix α α ℂ` with negative local curvature
 `kdCurvature U hU ρ G < 0`, a positive threshold `ε₀ > 0`, and a one-parameter family
@@ -2558,7 +2558,7 @@ theorem qubit_gain_family_of_not_isKDIndependent (U : Matrix α α ℂ) (hU : Is
     linarith
   nlinarith
 
-/-- **Local Qubit-Catalysis Criterion (Theorem 24):**
+/-- **Local Qubit-Catalysis Criterion:**
 If a state `ρ : Density α` is not Kirkwood–Dirac independent for `(X, Y)`, then there exists
 a bipartite qubit-assisted state `ρ_AB : Density (α × Fin 2)` achieving strictly lower budget
 than `noRefBudget U hU ρ`. -/
@@ -2569,7 +2569,7 @@ theorem qubit_gain_of_not_isKDIndependent (U : Matrix α α ℂ) (hU : IsUnitary
     qubit_gain_family_of_not_isKDIndependent U hU ρ hnot
   exact ⟨ρ_AB (ε₀ / 2), hgain (ε₀ / 2) (by linarith) (by linarith)⟩
 
-/-- Corollary of Theorem 24: if an unassisted minimizer `ρ` is not Kirkwood–Dirac independent,
+/-- Corollary of the local qubit-catalysis criterion: if an unassisted minimizer `ρ` is not Kirkwood–Dirac independent,
 then a single qubit reference strictly beats `unassistedPrice U hU`. -/
 theorem assistedPrice_lt_unassistedPrice_of_minimizer_not_isKDIndependent
     [Nonempty α] (U : Matrix α α ℂ) (hU : IsUnitary U) (ρ : Density α)

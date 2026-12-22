@@ -8,7 +8,7 @@ public import Synora.Feedback
 /-!
 # Cliff A group prices and observable marked transport (`Synora.CliffA`)
 
-Formalizes the group-theoretic half of Pillar III, Part 2 (Cliff A, `[R, R] ≠ 1`)
+Formalizes the group-theoretic half of the commutator dichotomy (`[R, R] ≠ 1`, Cliff A)
 strictly across `Synora.Face`:
 
 1. **Operational face invariance (`cliffAGaugeFace`):**

@@ -11,7 +11,7 @@ public import Synora.ReadMoveReciprocityDefs
 /-!
 # Gödel–Heisenberg Read–Move Reciprocity Across `Synora.Face`
 
-Formalizes Pillar II, Part 4 (`docs/proposal.md` §3.1) directly through `Synora.Face`:
+Formalizes Gödel–Heisenberg read–move reciprocity directly through `Synora.Face`:
 
 1. **Quantitative `O(λ)` Duhamel Bounds (`unitaryFlow_perturbation_opNorm_le`,
    `object_algebra_motion_O_lambda`, `trace_diff_le_two_mul_l2OpNorm_sub`,
@@ -21,7 +21,7 @@ Formalizes Pillar II, Part 4 (`docs/proposal.md` §3.1) directly through `Synora
    object-algebra departure `‖α_{H₀+λV, t}(X) - α_{H₀, t}(X)‖_{op} ≤ 2|t||λ|‖V‖‖X‖`
    and exterior transcript divergence `|Tr((ρ₁(t) - ρ₂(t)) O)| ≤ 4|t||λ|‖V‖‖O‖`
    for every `D'`-agreeing pair `(ρ₁, ρ₂)`.
-2. **General Theorem 10(b, c, e) & Secular Protection (`interior_unitary_world_blind_at_zero`,
+2. **Conserved vs. Clock Splits & Secular Protection (`interior_unitary_world_blind_at_zero`,
    `conserved_unitary_all_orders_blind`, `secular_commutes_of_scalar_on_eigenspaces`;
    internal frame-change converse & `clock_split_internally_resolved_and_frame_vs_state` in
    `Synora.ReadMoveDisturbance`):**
@@ -411,7 +411,7 @@ theorem trace_density_mul_le_l2OpNorm (ρ : Density n) (M : Matrix n n ℂ) :
     _ = (∑ i : n, hH.eigenvalues i) * l2OpNorm M := by rw [← Finset.sum_mul]
     _ = l2OpNorm M := by rw [heig_sum, one_mul]
 
-/-- **Containment bounds fresh distinction (`diakrisis` App. H.1):**
+/-- **Containment bounds fresh distinction:**
 if `ρ₁, ρ₂` agree on `D'`, then for any `O, Y ∈ Matrix n n ℂ` with `Y ∈ D'` and any unitary
 `U`, `‖Tr((conjDensity U ρ₁ - conjDensity U ρ₂) · O)‖ ≤ 2 ‖Uᴴ O U - Y‖_{op}`. -/
 theorem trace_diff_le_two_mul_l2OpNorm_sub {D : Alg n} {ρ₁ ρ₂ : Density n}
@@ -486,7 +486,7 @@ theorem exterior_read_O_lambda {D : Alg n} {H₀ V : Matrix n n ℂ}
 
 end DuhamelBounds
 
-/-! ### Section 2: General Theorem 10 (`Q_R` vs. Clock Splits) & Secular Protection -/
+/-! ### Section 2: Conserved vs. Clock Splits (`Q_R`) & Secular Protection -/
 
 section Theorem10
 
@@ -510,7 +510,7 @@ theorem agreeOnCommutant_conjDensity_interior {D : Alg n} (W : Matrix.unitaryGro
     ← Matrix.mul_assoc (W : Matrix n n ℂ)ᴴ, unitary_conjTranspose_mul W,
     Matrix.one_mul]
 
-/-- **Theorem 10(e) part 1 (World blindness at `λ = 0`):**
+/-- **World blindness at `λ = 0`:**
 for any Hermitian `H₀ ∈ D + D'`, any interior unitary `W ∈ D` (whether conserved in `Q_R`
 or a clock split in `D \ Q_R`), and any state `ρ`, `conjDensity W ρ` and `ρ` are
 `FullFaceEquiv` across `quantumFace D`. -/
@@ -597,7 +597,7 @@ theorem conserved_unitary_all_orders_blind {D : Alg n} {H : Matrix n n ℂ}
         subst hr
         exact hconj_comm (unitaryFlow H hH q.time * q.kick) s₂ (hstep_comm q) }
 
-/-- **Secular protection lemma (`diakrisis` App. N):**
+/-- **Secular protection lemma:**
 if `P : Fin m → Matrix n n ℂ` is a complete orthogonal family of projectors (`∑ P_i = 1`,
 `P_i P_j = δ_{ij} P_i`) and `X` is a function of `H₀` (scalar on each eigenspace,
 `X * P_i = c_i • P_i` and `P_i * X = c_i • P_i`), then `[X, secularPart P V] = 0` for
@@ -720,7 +720,7 @@ theorem wClk_not_mem_conservedAlg {ω : ℝ} (hω : ω ≠ 0) :
     mul_ne_zero (mul_ne_zero (inv_ne_zero hs0) hI) (mul_ne_zero (by norm_num) hωc)
   exact hne hdiff
 
-/-- **Zero-coupling Theorem 10 witness on `Qubit3`:**
+/-- **Zero-coupling witness on `Qubit3`:**
 at `λ = 0` (`ham0 ω`, `ω ≠ 0`), both `wCons ∈ Q_R` and `wClk ∈ O_R \ Q_R` are `FullFaceEquiv`
 to the unsplit state on `quantumFace intAlg`, while `wCons` commutes with `e^{itH₀}` for all
 `t` and `wClk` is resolved internally by `intAlg` (rotating `e^{itH₀}` at `t = π / (2ω)`). -/

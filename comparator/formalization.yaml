@@ -1,13 +1,19 @@
-version: "v0.1"
+version: "v0.3"
 project:
   name: synora
   authors: [typh]
   license: Apache-2.0
 sources:
-  - title: Participatory Horizon Tomography, Unified Adjoint Recovery, and Spacetime–Gauge Compaction
-    id: docs/proposal.md
+  - title: Interactive Faces, Feedback Memory, and Read–Move Reciprocity
+    id: docs/interactive-faces.md
+  - title: Unified Adjoint Recovery and Horizon Quadrants
+    id: docs/adjoint-recovery-and-horizons.md
+  - title: Multi-Currency Reference Catalysis
+    id: docs/reference-catalysis.md
+  - title: Spacetime–Gauge Compaction, Commutator Dichotomy, and Quantum/Hopf Horizons
+    id: docs/compaction-and-horizons.md
 status:
-  scope: The solutions to comparator/Challenge.lean relative to Synora.Basic
+  scope: The solutions to comparator/Challenge.lean relative to Synora.Basic, pure *Defs modules, upstream corpus definitions, and Mathlib
   axioms: [propext, Classical.choice, Quot.sound]
 automation:
   description: AI-assisted formalization and documentation

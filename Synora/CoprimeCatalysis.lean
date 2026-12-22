@@ -6,7 +6,7 @@ public import Synora.Face
 /-!
 # Coprime-Modulus Catalysis vs. Sealed-Surplus Immunity on `Synora.Face`
 
-Formalizes the coprime-modulus catalyst currency (`docs/proposal.md` §3.2) directly
+Formalizes the coprime-modulus catalyst currency directly
 through the single interactive face `modulusFace` (`Synora/CoprimeCatalysisDefs.lean`):
 
 1. **Exact faithfulness of `modulusFace` (`choiceFace_equiv_iff`):** operational

@@ -62,7 +62,7 @@ def kdInner (ρ : Density α) (G H : Matrix α α ℂ) : ℂ :=
 
 /-- Local qubit-catalysis leading coefficient
 `Q(ρ, G) = Tr(Gᴴ ρ G) + |Tr(ρ G)|² - ∑_{p_x > 0} |(ρ G)_{x,x}|² / p_x - ∑_{q_y > 0} |(U ρ G Uᴴ)_{y,y}|² / q_y`
-of `ε log(1/ε)` in Theorem 24. -/
+of `ε log(1/ε)` in the local qubit-catalysis expansion. -/
 noncomputable def kdCurvature (U : Matrix α α ℂ) (hU : IsUnitary U)
     (ρ : Density α) (G : Matrix α α ℂ) : ℝ :=
   let K : Matrix α α ℂ := ρ.val * G

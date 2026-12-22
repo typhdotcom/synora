@@ -15,7 +15,7 @@ public import Synora.CoprimeCatalysisDefs
 /-!
 # Cliff A Definitions: Observable Marked Transport, Causal Adapters, and Unbounded Tape Realization (`Synora.CliffADefs`)
 
-Pure, proof-free definitions placing Pillar III, Part 2 (Cliff A, `[R, R] ≠ 1`)
+Pure, proof-free definitions placing the commutator dichotomy (`[R, R] ≠ 1`, Cliff A)
 on a single observable transport interface `transportFace L A` (`R₀(M) ⇌ F ⇌ U`):
 
 1. **Transition monoids, aperiodicity, and finite word clocks:**

@@ -1556,7 +1556,7 @@ theorem godel_heisenberg_read_move_reciprocity :
             ‖(U * ρ₁.val * Uᴴ * O).trace - (U * ρ₂.val * Uᴴ * O).trace‖ ≤
               4 * |t| * |lam| * Synora.ReadMoveReciprocity.l2OpNorm V *
                 Synora.ReadMoveReciprocity.l2OpNorm O))) ∧
-    -- 2. General Theorem 10 & secular protection
+    -- 2. Conserved vs. clock splits & secular protection
     ((∀ {n : Type} [Fintype n] [DecidableEq n] (D : Alg n)
         (H₀ : Matrix n n ℂ) (hH₀ : H₀.IsHermitian),
         Synora.ReadMoveReciprocity.conservedAlg D H₀ hH₀ ≤ D ∧

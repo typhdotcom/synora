@@ -6,7 +6,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
-# Lieb Concavity, Carlen–Lieb Concavity, and Theorem 29
+# Lieb Concavity, Carlen–Lieb Concavity, and No-Gain Criteria
 
 Proves:
 1. **Parallel-sum variational representation and joint concavity** (`parallelSum_concave`).
@@ -16,7 +16,7 @@ Proves:
    (`carlen_lieb_unitary_pinch_le`): for `k ≥ 1`, `X ↦ (Re Tr((Cᴴ X^{1/k} C)^k))^{1/k}` is
    concave on positive-definite matrices, so averaging over a commuting family of unitaries
    increases `Re Tr((Cᴴ X^{1/k} C)^k)` on positive-semidefinite matrices.
-4. **Theorem 29 (`theorem29_product_sigma`, `theorem29_commuting_weights`):**
+4. **No-gain criteria (`theorem29_product_sigma`, `theorem29_commuting_weights`):**
    for every unitary `U` and every `k ≥ 1`, `refLadderVal U σ τ k ≤ ladderConst U k` whenever
    either (a) `σ` is a product family `σ_x = p_x • ω` (`ω > 0`) or (b) `σ.marginal` and all
    `τ.blocks y` are simultaneously diagonalizable in a common unitary basis `V` on `β`.
@@ -1662,7 +1662,7 @@ theorem carlen_lieb_unitary_pinch_le [Nonempty ι] {γ : Type} [Fintype γ] [Dec
 
 end CarlenLieb
 
-/-! ### 4. Sign Pinching and Theorem 29 -/
+/-! ### 4. Sign Pinching and Reference-Ladder No-Gain Criteria -/
 
 section Theorem29
 
@@ -1966,7 +1966,7 @@ private lemma diag_block_ladder_le_ladderConst [Nonempty α]
     _ = (∑ b : β, ∑ y : α, q_diag y b) * ladderConst U k := (Finset.sum_mul _ _ _).symm
     _ = ladderConst U k := by rw [hq_tot, one_mul]
 
-/-- **Theorem 29(a) (Product `σ` implies no reference-ladder gain at any level `2k`):**
+/-- **Product `σ` implies no reference-ladder gain at any level `2k`:**
 If `σ.blocks x = (p.val x : ℂ) • ω` for a distribution `p : Anamnesis.Dist α` and a
 positive-definite `ω : Matrix β β ℂ`, then `refLadderVal U σ τ k ≤ ladderConst U k`
 for every `τ : CQBlock α β` with `τ.TraceOne` and every `k ≥ 1`. -/
@@ -2232,7 +2232,7 @@ theorem theorem29_product_sigma [Nonempty α] [Nonempty β]
     (fun x _ => p.val x) (fun y b => ((τ.blocks y) b b).re)
     (fun x _ => p.nonneg x) (fun _ => p.sum_eq_one) hq_nn hq_tot)
 
-/-- **Theorem 29(b) (Commuting `σ_B` and `(τ_y)_y` implies no reference-ladder gain at any level `2k`):**
+/-- **Commuting `σ_B` and `(τ_y)_y` implies no reference-ladder gain at any level `2k`:**
 If `σ.marginal` and every `τ.blocks y` are simultaneously diagonalized by a single unitary
 `V : Matrix β β ℂ`, then `refLadderVal U σ τ k ≤ ladderConst U k` for every `k ≥ 1`. -/
 theorem theorem29_commuting_weights [Nonempty α] [Nonempty β]
@@ -2497,9 +2497,9 @@ theorem theorem29_commuting_weights [Nonempty α] [Nonempty β]
   rw [hrhs_eq] at hpinch
   exact hpinch.trans (diag_block_ladder_le_ladderConst U hU hk p_diag dτ hp_nn hp_sum hdτ_nn hdτ_tot)
 
-/-! ### 5. Unconditional Theorem 27 (Boundedness & Positivity of `refLadderConst`) and Dephasing Corollary -/
+/-! ### 5. Unconditional Reference-Ladder Bound (Boundedness & Positivity of `refLadderConst`) and Dephasing Corollary -/
 
-/-- **Uniform upper bound `refLadderVal U σ τ k ≤ 1` (D19):**
+/-- **Uniform upper bound `refLadderVal U σ τ k ≤ 1`:**
 For every unitary `U`, every `k ≥ 1`, and every `σ, τ : CQBlock α β` with `τ.TraceOne`,
 `refLadderVal U σ τ k ≤ 1`, regardless of how near-singular `σ.marginal` is. -/
 theorem refLadderVal_le_one [Nonempty α] [Nonempty β]
@@ -2764,7 +2764,7 @@ theorem refLadderConst_pos [Nonempty α] [Nonempty β]
     exact le_csSup (refLadderVal_bddAbove U hU k hk) ⟨σ, τ, hτ1, rfl⟩
   exact lt_of_lt_of_le (inv_pos.mpr hda) hle
 
-/-- **Unconditional Theorem 27 (Reference ALT ladder lower-bounds `assistedPrice`):**
+/-- **Unconditional reference ALT ladder lower-bounds `assistedPrice`:**
 For every nonempty finite `α, β`, every unitary `U : Matrix α α ℂ`, and every `k ≥ 1`,
 `refLadderLevel U β k ≤ assistedPrice U hU β` (with no side-conditions `hbdd`/`hpos`). -/
 theorem refLadderLevel_le_assistedPrice [Nonempty α] [Nonempty β]
@@ -2847,7 +2847,7 @@ theorem dephaseRightDensity_traceLeft_posDef [Nonempty α] [Nonempty β]
   refine posDef_conj_unitary hV (Matrix.PosDef.diagonal fun b => ?_)
   exact hVB.diag_pos
 
-/-- **Dephasing onto any commutative reference subalgebra forces `(g)_{2k}` (via Theorem 29):**
+/-- **Dephasing onto any commutative reference subalgebra forces `(g)_{2k}`:**
 For every unitary `U`, every `k ≥ 1`, every bipartite density `ρ` with `ρ_B > 0`, and every
 unitary `V` on `β`, `ρ_V := dephaseRightDensity V hV ρ` has `ρ_{V,B} > 0` and satisfies
 `refLadderVal U (cqBlockOfX ρ_V hBV) (cqBlockOfY U hU ρ_V hBV) k ≤ ladderConst U k`. -/

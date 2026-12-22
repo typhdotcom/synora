@@ -9,6 +9,7 @@ keywords = [
   "tomography",
 ]
 license = "Apache-2.0"
+licenseFiles = ["LICENSE"]
 defaultTargets = ["Synora"]
 
 [leanOptions]
@@ -24,52 +25,52 @@ rev = "v4.37.0-rc1"
 [[require]]
 name = "lean4lean"
 git = "https://github.com/typhdotcom/lean4lean"
-rev = "65d0c3f2c3a492dbc192b5b0a2c784ba19e34b56"
+rev = "2a51220dd3db1870ddb78b00449122c5ae97a690"
 
 [[require]]
 name = "incomplete"
 git = "https://github.com/typhdotcom/incomplete"
-rev = "1d3a9c282bde9eee974b45cc7253b57adf741122"
+rev = "d2364e8a4857a54ebf377fe253002b0865e5da93"
 
 [[require]]
 name = "holes"
-git = "https://git.typh.com/typh/holes.git"
-rev = "3e5bbf17531471a147dca1133da611aa651c5f0c"
+git = "https://github.com/typhdotcom/holes"
+rev = "ed1ec850be28519e256b56a6155e51e237f13443"
 
 [[require]]
 name = "parallaxis"
-git = "https://git.typh.com/typh/parallaxis.git"
-rev = "2cabe9decc1cd06d8835d9d0d84bfd3ade3528cc"
+git = "https://github.com/typhdotcom/parallaxis"
+rev = "10fedc6b3b5bfee02920c7deb20a9851b228ed2a"
 
 [[require]]
 name = "pege"
-git = "https://git.typh.com/typh/pege.git"
-rev = "9acee10f88400d9c3db6c66ade911793b6201680"
+git = "https://github.com/typhdotcom/pege"
+rev = "68e27070defd3579959482be0259e8a5b5a98afa"
 
 [[require]]
 name = "anamnesis"
-git = "https://git.typh.com/typh/anamnesis.git"
-rev = "2c11d7700fbc4ec55f2b6e7b1527298439ec1cb7"
+git = "https://github.com/typhdotcom/anamnesis"
+rev = "895f05f547ef41002a4669190d9216a02474c0b0"
 
 [[require]]
 name = "descent"
 git = "https://github.com/typhdotcom/descent"
-rev = "e2fa30fffa745e1bd88616eeeac9ef9110f00feb"
+rev = "a1c086ea4f8886ae5cbe77c537f5dc104aba1fa0"
 
 [[require]]
 name = "amalgam"
-git = "https://git.typh.com/typh/amalgam.git"
-rev = "875bd12f6dbc270e76c99365e3ca9b6200de6f69"
+git = "https://github.com/typhdotcom/amalgam"
+rev = "937aa47eb44f26c0bb0632b7687369e5417a46f1"
 
 [[require]]
 name = "meno"
 git = "https://github.com/typhdotcom/meno"
-rev = "b10cb504d4d8932d15a1207da8c90b236447c3a4"
+rev = "17f2b8c86e5321db1d633c336a42583a9f22eb3a"
 
 [[require]]
 name = "merismos"
-git = "https://git.typh.com/typh/merismos.git"
-rev = "e1391803096837a17d8fa7bf710c0b0440c9d2ef"
+git = "https://github.com/typhdotcom/merismos"
+rev = "a5dcef9e93c28e072893bb663d312a6de070ec80"
 
 [[lean_lib]]
 name = "Synora"

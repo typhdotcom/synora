@@ -6,7 +6,7 @@ public import Synora.Face
 /-!
 # Clock-Dilation Catalysis, Live Feedback Starvation Lifting, and `recipSys` Controls
 
-Formalizes the clock-dilation catalyst currency (`docs/proposal.md` §3.2) directly
+Formalizes the clock-dilation catalyst currency directly
 through `Synora`'s interactive face `R₀(M) ⇌ F ⇌ U`:
 
 1. **Silent-clock reindexing invariance (`reindexed_silent_clock_faceEquiv`,

@@ -8,8 +8,8 @@ public import Synora.Feedback
 /-!
 # Cliff A Causal Walls, Distinguishing Protocols, and Unbounded Tape Realization (`Synora.CliffACausal`)
 
-Causal realization, obstruction, and countable-tape theorems for Pillar III, Part 2
-(Cliff A, `[R, R] ≠ 1`) on the single observable transport face `transportFace L A`:
+Causal realization, obstruction, and countable-tape theorems for the commutator
+dichotomy (`[R, R] ≠ 1`, Cliff A) on the single observable transport face `transportFace L A`:
 
 1. **Universal Krohn–Rhodes Group-Divisor Obstruction & Finite Transition Walls:**
    - `subsingleton_of_group_divisor_of_aperiodic` (any group dividing an aperiodic

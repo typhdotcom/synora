@@ -35,8 +35,7 @@ splitting-cover theory, and the abelian compaction wall on top of
      iff `bocksteinCocycle N 1` splits on `stabilizer C_N e` for every `e : E`,
      yielding the universal lower bound `2 ^ N.factorization 2 ≤ Fintype.card E`
      on every nonempty splitting cover and transitive attainment on
-     `C_N ⧸ rotSubgroup N (2 ^ N.factorization 2)` — a Lean model of the mod-2
-     result in `Hodos.CyclicIndex.bocksteinOrbitFloor`.
+     `C_N ⧸ rotSubgroup N (2 ^ N.factorization 2)` for the mod-2 Bockstein cocycle.
    - Explicit `C₃` control (`unitWinding 3 ≠ 0`, `bocksteinCocycle 3 1` splits on
      `⊤` via `x ↦ x.val % 2`, yet period-1 representative cost returns `some 3`
      vs `some 0`) and `C₄` control (`2 • bocksteinCocycle 4 1 = 0`, yet
@@ -1283,8 +1282,8 @@ theorem bockstein_transitive_cover_attains (N : ℕ) [NeZero N] :
         rw [mul_assoc, inv_mul_cancel, mul_one]⟩⟩
   · rw [← Subgroup.index_eq_card]; exact hidx
 
-/-- **Exact minimum splitting cover degree** (Lean model of the mod-2 result in
-`Hodos.CyclicIndex.bocksteinOrbitFloor`): equals `2 ^ N.factorization 2` across
+/-- **Exact minimum splitting cover degree** for the mod-2 Bockstein cocycle:
+equals `2 ^ N.factorization 2` across
 all nonempty finite `C_N`-sets (and attained on a transitive cover). -/
 theorem bockstein_min_cover_degree (N : ℕ) [NeZero N] :
     sInf {d | ∃ (E : Type) (_ : Fintype E) (_ : MulAction (Multiplicative (ZMod N)) E),

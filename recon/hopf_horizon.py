@@ -3,7 +3,7 @@
 # dependencies = ["numpy"]
 # ///
 r"""
-Recon for Pillar III (Cliff B): Active vs. Passive Hopf Horizon (D4 / Q8 / H8).
+Recon for the Active vs. Passive Hopf Horizon (D4 / Q8 / H8, Cliff B).
 
 Computes exact 2-site and 3-site commutant algebras (End_A(E^{\otimes n})) and
 active/passive operational invariants for:

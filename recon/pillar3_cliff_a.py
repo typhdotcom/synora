@@ -1,4 +1,4 @@
-"""Discovery script for upcoming Pillar III, part 2 (Cliff A).
+"""Discovery script for the commutator dichotomy (Cliff A).
 
 Tests three specific finite examples (discovery evidence only; not imported by any Lean proof):
 1. `TwistGamma384` (SmallGroup(384, 5851) = TwistP(0, 1, 0, 0, 0) |> C_3):

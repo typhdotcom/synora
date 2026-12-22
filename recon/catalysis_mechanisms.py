@@ -1,4 +1,4 @@
-"""Exploratory recon for Pillar II Part 2: KD dependence, ALT ladder, double trine, SO(9)_2."""
+"""Exploratory recon for quantum-reference gain mechanisms: KD dependence, ALT ladder, double trine, SO(9)_2."""
 
 import math
 import numpy as np

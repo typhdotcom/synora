@@ -13,7 +13,7 @@ public import Synora.Basic
 /-!
 # Gödel–Heisenberg Read–Move Reciprocity Definitions
 
-Pure, proof-free definitions supporting Pillar II, Part 4 (`docs/proposal.md` §3.1):
+Pure, proof-free definitions supporting Gödel–Heisenberg read–move reciprocity:
 
 1. **Operator norm & Heisenberg flow (`l2OpNorm`, `heisenbergFlow`, `conservedAlg`, `secularPart`):**
    the `L²`-operator norm on `Matrix n n ℂ`, Heisenberg evolution `e^{itH} X e^{-itH}`,

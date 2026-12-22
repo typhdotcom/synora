@@ -1,4 +1,4 @@
-"""Generate and exact-integer-verify Synora/QuantumGainSO9Data.lean for D18 (SO(9)_2).
+"""Generate and exact-integer-verify Synora/QuantumGainSO9Data.lean for SO(9)_2.
 
 Certifies:
   forall u, v in Delta_5, ladder5(u, v, 16) <= 24998 / 100000 < 1 / 4.

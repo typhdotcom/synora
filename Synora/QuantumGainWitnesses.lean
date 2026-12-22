@@ -8,7 +8,7 @@ public import Synora.QuantumGainSOS
 /-!
 # Certified Mechanism Separation, Two-Way Level vs. Price Separation, and `SO(9)₂` Refutation
 
-Certifies all concrete witness separations for Pillar II, Part 2 using pure kernel arithmetic
+Certifies concrete witness separations for quantum-reference gain mechanisms using pure kernel arithmetic
 (fixed-scale integer interval arithmetic `IV` at `S = 10^10` and rational entropy bounds `Q`):
 
 1. **Mechanism 1 (`cliffU` + `cliffRefWitness`):**
@@ -1974,8 +1974,8 @@ theorem cliffRefWitness_comm_entry :
 
 /-- **Mechanism 1 face-observability (`cliffU` + `cliffRefWitness`):**
 in every fixed reference basis `V`, dephasing `cliffRefWitness` produces a state with identical
-`diagRefAlg V` transcripts that loses price gain, satisfies the level-6 reference inequality `(g)₆`
-by Theorem 29, and is distinguished by full reference access `fullRefAlg (Fin 2)`. -/
+`diagRefAlg V` transcripts that loses price gain, satisfies the level-6 reference inequality `(g)₆`,
+and is distinguished by full reference access `fullRefAlg (Fin 2)`. -/
 theorem cliffRefWitness_refAccess_mechanism (V : Matrix (Fin 2) (Fin 2) ℂ) (hV : IsUnitary V) :
     FaceEquiv (RefAlgebraProtocols (α := Fin 2) (diagRefAlg V))
       (refAccessSystem cliffRefWitness)
@@ -2352,8 +2352,8 @@ theorem doubleTrine_level2_refutes_omitting_price_gap :
 
 /-- **Mechanism 2 face-observability (`so3_5_S` + `doubleTrineState`):**
 in every fixed reference basis `V`, dephasing `doubleTrineState` produces a state with identical
-`diagRefAlg V` transcripts that loses price gain, satisfies the level-6 reference inequality `(g)₆`
-by Theorem 29, and is distinguished by full reference access `fullRefAlg (Fin 2)`. -/
+`diagRefAlg V` transcripts that loses price gain, satisfies the level-6 reference inequality `(g)₆`,
+and is distinguished by full reference access `fullRefAlg (Fin 2)`. -/
 theorem doubleTrine_refAccess_mechanism (V : Matrix (Fin 2) (Fin 2) ℂ) (hV : IsUnitary V) :
     FaceEquiv (RefAlgebraProtocols (α := Fin 3) (diagRefAlg V))
       (refAccessSystem doubleTrineState)

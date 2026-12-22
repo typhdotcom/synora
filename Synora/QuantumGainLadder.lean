@@ -14,17 +14,17 @@ This module proves:
    - `vonNeumannEntropy_convex_comb_le`: `S((1-ε) A + ε B) ≤ (1-ε) S(A) + ε S(B) + h₂(ε)`,
    - `gibbs_variational_le`, `gibbs_variational_eq`,
    - `noRefBudget_ge_gibbs_of_posDef`: one-sided Gibbs lower bound evaluated at the measured
-     marginals `(D_p, D_q)` (a one-sided specialization of Theorem 16's optimized dual equality),
+     marginals `(D_p, D_q)` (a one-sided specialization of the optimized Gibbs dual equality),
    - `refBudget_ge_gibbs`, `refBudget_ge_branch_gibbs`: one-sided Gibbs lower bounds evaluated
-     at the measured CQ marginals `(ρ_XB, ρ_B, ρ_YB)` (one-sided specializations of Theorem 20's
-     optimized dual equality).
+     at the measured CQ marginals `(ρ_XB, ρ_B, ρ_YB)` (one-sided specializations of the
+     reference-assisted optimized dual equality).
 2. **Three-matrix Hadamard three-lines interpolation & symmetric Lie–Trotter:**
    - `hadamard_three_matrix_alt`,
    - `tendsto_trace_symm_trotter_three`.
-3. **Memoryless ALT ladder (Theorem 22):**
+3. **Memoryless ALT ladder:**
    - `ladderVal_mono`, `ladderConst_one_eq_maxOverlapSq`, `ladderLevel_one_eq_mu`,
    - `ladderLevel_mono`, `ladderLevel_le_unassistedPrice`.
-4. **Reference ALT ladder (Theorem 27):**
+4. **Reference ALT ladder:**
    - `refLadderVal_unit_eq_ladderVal`, `refLadderConst_unit_eq_ladderConst`,
      `refLadderLevel_unit_eq_ladderLevel`, `refLadderLevel_le_assistedPrice_of_bdd`
      (upgraded to unconditional `refLadderLevel_le_assistedPrice` in `QuantumGainLieb`).
@@ -416,7 +416,7 @@ theorem gibbs_variational_eq [Nonempty ι] (H : Matrix ι ι ℂ) (hH : H.IsHerm
 /-- **One-sided Gibbs lower bound for any positive-definite state `σ`:**
 `-log Tr exp(log D_p + Uᴴ log D_q U) ≤ noRefBudget U hU σ`, where `p_x = σ_{xx}` and `q_y = (U σ Uᴴ)_{yy}`.
 This is the one-sided Gibbs variational inequality evaluated at the measured marginals `(D_p, D_q)`,
-as distinguished from Theorem 16's optimized dual equality over all trial distributions `(p, q)`. -/
+as distinguished from the optimized Gibbs dual equality over all trial distributions `(p, q)`. -/
 theorem noRefBudget_ge_gibbs_of_posDef [Nonempty α] (U : Matrix α α ℂ) (hU : IsUnitary U)
     (σ : Density α) (hσ : σ.val.PosDef) :
     let Dp : Matrix α α ℂ := (dephased σ).val
@@ -580,7 +580,7 @@ theorem matPow_blockDiagCQ {A : α → Matrix β β ℂ} (hA : ∀ x, (A x).IsHe
 /-- **One-sided Gibbs lower bound for any bipartite density `ρ`:**
 `-log Tr exp(log ρ_XB - I ⊗ log ρ_B + (Uᴴ ⊗ I) log ρ_YB (U ⊗ I)) ≤ refBudget U hU ρ`.
 This is the one-sided Gibbs variational inequality evaluated at the measured CQ marginals
-`(ρ_XB, ρ_B, ρ_YB)`, as distinguished from Theorem 20's optimized dual equality. -/
+`(ρ_XB, ρ_B, ρ_YB)`, as distinguished from the reference-assisted optimized dual equality. -/
 theorem refBudget_ge_gibbs [Nonempty α] [Nonempty β] (U : Matrix α α ℂ) (hU : IsUnitary U)
     (ρ : Density (α × β)) :
     let H : Matrix (α × β) (α × β) ℂ :=
@@ -704,7 +704,7 @@ theorem refBudget_ge_gibbs [Nonempty α] [Nonempty β] (U : Matrix α α ℂ) (h
   simp only [refBudget]
   linarith
 
-/-- Branch-wise version of Theorem 20 (omitting `I ⊗ log ρ_B`):
+/-- Branch-wise Gibbs lower bound (omitting `I ⊗ log ρ_B`):
 `-log Tr exp(log ρ_XB + (Uᴴ ⊗ I) log ρ_YB (U ⊗ I)) - S(ρ_B) ≤ refBudget U hU ρ`. -/
 theorem refBudget_ge_branch_gibbs [Nonempty α] [Nonempty β] (U : Matrix α α ℂ) (hU : IsUnitary U)
     (ρ : Density (α × β)) :
@@ -2463,7 +2463,7 @@ end TrotterLinfty
 
 end HadamardTrotter
 
-/-! ### Memoryless ALT Ladder (Theorem 22) and Reference ALT Ladder (Theorem 27) -/
+/-! ### Memoryless ALT Ladder and Reference ALT Ladder -/
 
 section Ladders
 
@@ -2571,7 +2571,7 @@ theorem ladderVal_one (U : Matrix α α ℂ) (p q : Anamnesis.Dist α) :
   · intro i _ hi; simp [Matrix.diagonal_apply_ne _ (Ne.symm hi)]
   · simp
 
-/-- **Theorem 22(a):** `ladderConst U 1 = maxOverlapSq U`, so `ladderLevel U 1 = -log maxOverlapSq U`. -/
+/-- **Level-1 ALT constant:** `ladderConst U 1 = maxOverlapSq U`, so `ladderLevel U 1 = -log maxOverlapSq U`. -/
 theorem ladderConst_one_eq_maxOverlapSq [Nonempty α] (U : Matrix α α ℂ) :
     ladderConst U 1 = maxOverlapSq U := by
   let a0 : α := Classical.arbitrary α
@@ -2952,7 +2952,7 @@ private lemma continuous_ladderVal_mix (U : Matrix α α ℂ)
     hmul_cont fDp (fun ε => Uᴴ * fDq ε * U) hfDp hfB
   exact hmat_cont (fun ε => (fDp ε * (Uᴴ * fDq ε * U)) ^ n) (hpow_cont _ hfM n)
 
-/-- **Theorem 22(b):** Memoryless ALT ladder is bounded above by `1` and bounded below by `maxOverlapSq`
+/-- **Memoryless ALT ladder bounds:** Memoryless ALT ladder is bounded above by `1` and bounded below by `maxOverlapSq`
 at level 1, and `ladderLevel U k ≤ unassistedPrice U hU` for every `k ≥ 1`. -/
 theorem ladderVal_le_one (U : Matrix α α ℂ) (hU : IsUnitary U)
     (p q : Anamnesis.Dist α) (k : ℕ) (hk : 1 ≤ k) :
@@ -3112,7 +3112,7 @@ theorem ladderConst_pos [Nonempty α] (U : Matrix α α ℂ) (hU : IsUnitary U) 
     rw [hval]; positivity
   exact lt_of_lt_of_le hu_pos (le_csSup hbdd ⟨(u, u), rfl⟩)
 
-/-- **Theorem 22(c):** The memoryless ALT ladder `L_{2k}(U)` is nondecreasing in `k ≥ 1`. -/
+/-- **Memoryless ALT ladder monotonicity:** The memoryless ALT ladder `L_{2k}(U)` is nondecreasing in `k ≥ 1`. -/
 theorem ladderLevel_mono [Nonempty α] (U : Matrix α α ℂ) (hU : IsUnitary U)
     {k m : ℕ} (hk : 1 ≤ k) (hkm : k ≤ m) :
     ladderLevel U k ≤ ladderLevel U m := by
@@ -3130,7 +3130,7 @@ theorem ladderLevel_mono [Nonempty α] (U : Matrix α α ℂ) (hU : IsUnitary U)
   simp only [ladderLevel]
   exact neg_le_neg (Real.log_le_log hcm_pos hcle)
 
-/-- **Theorem 22(d):** Every level of the memoryless ALT ladder lower-bounds `unassistedPrice U hU`:
+/-- **Memoryless ALT ladder lower bound:** Every level of the memoryless ALT ladder lower-bounds `unassistedPrice U hU`:
 `ladderLevel U k ≤ unassistedPrice U hU` for all `k ≥ 1`. -/
 theorem ladderLevel_le_unassistedPrice [Nonempty α] (U : Matrix α α ℂ) (hU : IsUnitary U)
     (k : ℕ) (hk : 1 ≤ k) :
@@ -3851,7 +3851,7 @@ private lemma neg_log_le_refBudget_of_posDef [Nonempty α] [Nonempty β]
     have hZ_pos := trace_matExp_pos hH_herm
     exact (neg_le_neg (Real.log_le_log hZ_pos hZ_le)).trans (refBudget_ge_gibbs U hU ρ)
 
-/-- **Theorem 27 (Reference ALT ladder lower-bounds `assistedPrice`):**
+/-- **Reference ALT ladder lower-bounds `assistedPrice`:**
 If `refLadderVal U σ τ k ≤ B` for every `σ, τ : CQBlock α β` with `τ.TraceOne` (and `0 < B`),
 then `-Real.log B ≤ assistedPrice U hU β`. In particular, when the `refLadderVal` set is bounded
 above by `refLadderConst U β k`, `refLadderLevel U β k ≤ assistedPrice U hU β`. -/
@@ -3943,7 +3943,7 @@ theorem neg_log_le_assistedPrice_of_refLadderVal_le [Nonempty α] [Nonempty β]
     exact h0
   exact ge_of_tendsto htend_rhs (Eventually.of_forall hlim)
 
-/-- Conditional form of Theorem 27 (unconditional version without `hbdd`/`hpos` is proved in
+/-- Conditional reference-ladder bound (unconditional version without `hbdd`/`hpos` is proved in
 `Synora.QuantumGainLieb.refLadderLevel_le_assistedPrice`). -/
 theorem refLadderLevel_le_assistedPrice_of_bdd [Nonempty α] [Nonempty β]
     (U : Matrix α α ℂ) (hU : IsUnitary U) (k : ℕ) (hk : 1 ≤ k)
@@ -4491,7 +4491,7 @@ theorem trace_mul_posSemidef_re_nonneg {ι : Type} [Fintype ι] [DecidableEq ι]
   have hre := hB'.1.coe_re_apply_self i
   exact Complex.zero_le_real.mp (hre.symm ▸ hd)
 
-/-- **Corrected finite-level `(f)_{2k}` price-saving cap (D19):**
+/-- **Corrected finite-level `(f)_{2k}` price-saving cap:**
 If `(f)_{2k}` holds at level `k` (`branchLadderVal U σ τ k ≤ ladderConst U k * Tr(ρ_B²)`), then
 the true price saving `P(U) - F_mem(ρ)` is bounded by the Rényi-2 gap **plus** the finite-level
 ladder defect `P(U) - L_{2k}(U)`:
@@ -4509,7 +4509,7 @@ theorem price_saving_le_renyi2_gap_add_level_gap [Nonempty α] [Nonempty β]
   simp only [ladderLevel]
   linarith
 
-/-- **Pure Rényi-2 saving cap at the asymptotic price threshold `c = exp(-P(U))` (D19):**
+/-- **Pure Rényi-2 saving cap at the asymptotic price threshold `c = exp(-P(U))`:**
 If `branchLadderVal U σ τ k ≤ Real.exp (-unassistedPrice U hU) * Tr(ρ_B²)`, then
 `unassistedPrice U hU - refBudget U hU ρ ≤ S(ρ_B) - H₂(ρ_B)`. -/
 theorem price_saving_le_renyi2_gap_of_price_threshold [Nonempty α] [Nonempty β]
@@ -4524,7 +4524,7 @@ theorem price_saving_le_renyi2_gap_of_price_threshold [Nonempty α] [Nonempty β
   rw [Real.log_exp, neg_neg] at hbase
   exact hbase
 
-/-- **Universal level-2 `(f)₂` bound (D19):**
+/-- **Universal level-2 `(f)₂` bound:**
 For EVERY unitary `U` and EVERY bipartite density `ρ` with `ρ_B > 0`, `(f)₂` holds automatically:
 `branchLadderVal U (cqBlockOfX ρ hB) (cqBlockOfY U hU ρ hB) 1 ≤ ladderConst U 1 * Tr(ρ_B²)`.
 Combined with `doubleTrineState` (which has `S(ρ_B) - H₂(ρ_B) = 0` yet `F_mem < P`), this shows
